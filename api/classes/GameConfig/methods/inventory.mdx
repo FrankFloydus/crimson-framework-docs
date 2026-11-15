@@ -35,7 +35,7 @@ Take the medkit to fill the one-cell backpack. The authority keeps the flare ava
 extends Node
 
 const WORLD_ID: StringName = &"aid_station"
-const WORLD_PATH: String = "res://levels/aid_station.tscn"
+const WORLD_PATH: String = "res://aid_station.tscn"
 const BAG_SIZE: Vector2i = Vector2i.ONE
 
 @export var medkit_button: Button
@@ -78,12 +78,19 @@ class AidStationPickups extends InventoryPickupSource:
 
 
 func _ready() -> void:
+    if medkit_button == null or flare_button == null or status == null:
+        push_error("Assign both supply buttons and the Status label in the Inspector.")
+        return
     medkit_button.disabled = true
     flare_button.disabled = true
 
     var station: WorldDefinition = WorldDefinition.at(WORLD_ID, WORLD_PATH)
     var config: InventoryConfig = InventoryConfig.backpack(BAG_SIZE)
     _game = Game.campaign(station).inventory(config.pickups(AidStationPickups.new())).boot(self)
+    var booted: GameResult = _game.boot_result()
+    if not booted.ok:
+        status.text = booted.message
+        return
     var started: GameResult = await _game.play()
     if not started.ok:
         status.text = started.message

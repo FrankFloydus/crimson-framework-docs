@@ -1,0 +1,41 @@
+---
+title: "Call a method"
+description: "Invoke a Godot method on a typed receiver and pass its result to the next action."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Drag from a typed object or value pin into empty canvas and choose a method. The card takes its name and data pins from the method. Replace, for example, calls `String.replace()`.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/call-method.png" alt="String Replace method card showing Target, What, Forwhat, Result, and execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Calls the method with the current inputs. |
+| Target | Receiver type | The object or value the method operates on. Replace requires a `String`. On a compatible object call, Target (Self) defaults to the script's owner. Static and global calls omit this pin. |
+| What, Forwhat | `String` inputs on Replace | The text to find and its replacement. Other methods show their own argument names and types. |
+| Right arrow | Execution output | Continues after the engine completes the call. |
+| Result | Declared return type | Replace returns a new `String`. Methods returning `void` omit this pin. |
+
+## Format a status message
+
+Add Replace from a String constant with the value `STATUS_PENDING`. Set What to `_` and Forwhat to one space.
+
+| Wire | Source → destination |
+| --- | --- |
+| Execution | On Ready → Replace → Print |
+| Data | Replace → Result to Print → Message |
+
+Output shows `STATUS PENDING`. The original string still contains the underscore.
+
+## Follow the return contract
+
+- Every method card needs execution, including reads such as Replace. Run the method before reading Result on that path.
+- Unwired optional arguments use the saved defaults for that method. A variadic method also offers an Additional Arguments array.
+- A missing receiver or rejected argument stops the path with a diagnostic. A method can also complete with a valid `null`, `false`, or Godot `Error` result. Handle that result according to the method's own contract.
+
+[Godot String.replace](https://docs.godotengine.org/en/4.7/classes/class_string.html#class-string-method-replace) · [Receivers and argument defaults](/visual-scripting/reference/godot-calls#supply-arguments-and-defaults)

@@ -1,0 +1,32 @@
+---
+title: "Delay"
+description: "Suspend an Event Graph path and continue when a timer expires."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Delay to wait a set number of seconds before a path continues. Other events can run during the wait.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/delay.png" alt="Delay card with an execution input, Seconds at 0.25, and one outgoing execution arrow" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Reads Seconds and starts the wait. |
+| Seconds | `float` input | Defaults to `0.25`. Must be finite and greater than or equal to zero. A zero-second delay still yields. |
+| Then | Execution output | Continues when the timer fires. |
+
+## Show a door’s status before and after a wait
+
+Wire Print → Delay → Print using Print from Debug. With `Door opening` before the wait, `Door ready` after it, and Seconds set to `1.0`, the first message appears immediately and the second appears about one second later.
+
+## Where it can wait
+
+- Use it on a top-level Event Graph path with an owner active in the scene tree. A nested synchronous call or loop body reports an error.
+- The timer waits while the scene tree is paused. Leaving the tree or removing the script cancels the pending path.
+- Each arrival can start a separate wait. The runtime supports up to 64 pending waits per script instance. An event that fires every frame can build up waits quickly.
+
+[Await Signal](/visual-scripting/nodes/flow/await-signal) · [Inspect a path that resumes later](/visual-scripting/debugging#inspect-a-path-that-resumes-later)

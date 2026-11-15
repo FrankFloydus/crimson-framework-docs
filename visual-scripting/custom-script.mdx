@@ -1,0 +1,60 @@
+---
+title: "Add GDScript to a graph"
+description: "Use a Custom Script card for a short calculation or native call while keeping the graph's inputs and outputs visible."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+The card runs when execution reaches it. The GDScript body reads inputs by name and assigns results to output names. Use it for a calculation, text formatting, or a few related calls. Behavior with its own scene lifecycle belongs on a separate Godot script. [Custom Script node](/visual-scripting/nodes/graph/custom-script)
+
+## Declare pins and their defaults
+
+You can mix pins defined in Details and pins defined in the source. Every input and output name must be a unique GDScript identifier within the card. `owner`, `graph`, and GDScript's reserved names are already in use. GDScript completion recognizes both kinds of pin.
+
+| Where you define it | How it behaves |
+| --- | --- |
+| Details → Inputs | Add a name and type. Read it directly in the body. An incoming wire supplies the value. With no wire, use the editable input field on the card when available. |
+| Details → Outputs | Add a name and type. Assign to that name in the body. The value starts at its type's GDScript default on each invocation. |
+| `#@input` | Declare the pin and its fallback together. An incoming wire supplies the value and skips the initializer. With no wire, Godot evaluates the initializer on each invocation, or uses the type's default if you leave out the initializer. |
+| `#@output` | Declare the pin and any initial value in code. Assign to it in the body to change what leaves the card. The value is available to connected consumers after the card completes. |
+
+For either directive, place it on a line by itself at the left margin. Put `var name: Type` immediately below it, with any initializer on the same line. Use an explicit type such as `int`, `Vector3`, `Variant`, `Array`, `AudioStream`, or a named project script known to Godot. For source-declared collections, use `Array` or `Dictionary` as the annotation. A plain `var` in the body declares a local value.
+
+<Frame caption="This Custom Script reads the typed amount input and assigns a String to the message output.">
+  <img src="/images/visual-scripting/custom-script.png" alt="Custom Script editor showing a typed integer input and a typed string output declared with directives" />
+</Frame>
+
+A source-owned pin appears in Details and is edited in Edit Code. Renaming a pin created in Details preserves its existing wires. Changing a source initializer also preserves wires. If a source edit would break a connection, the editor retains the previous graph and identifies the wire to disconnect.
+An incoming `null` also counts as a supplied value on an object pin. When choosing between a fallback resource and a caller-supplied resource, disconnect the wire to use the fallback. If both choices may produce `null`, handle it in the body before calling methods on the object. To change a source pin's name, disconnect its wires, rename the declaration and its uses, apply, and reconnect to the new pin. To change a Details pin's type, check its incoming and outgoing connections and update the code that consumes it.
+
+## Use the scene node and graph from code
+
+| Name | Use |
+| --- | --- |
+| `owner` | The Godot scene node that owns the visual script. Its available members follow the script's base class. Use it for operations such as `owner.get_node(...)`. |
+| `graph` | The current instance's variables, the current graph's local variables, authored functions, and custom events. Read or assign `graph.variable_name`. Call a function or fire an event as `graph.declaration_name(...)`. |
+| Pin names | The inputs and outputs of this invocation. Pass any pin value a helper needs as an argument. |
+
+Call graph functions and custom events with all their declared arguments in order. A graph function with one output returns that value. A graph function with several outputs returns a `Dictionary`. A custom event supplies its arguments to the event entry in the Event Graph. A named `func` at the left margin defines a helper you can call from the body. The helper can also access `owner` and `graph`. Pass body-local variables and pin values to helpers as arguments. If a graph declaration's name conflicts with GDScript, the completion context exposes an alias. [Variables, functions, and events](/visual-scripting/graph-language)
+
+Values you assign to graph variables belong to the current script instance. On two nodes using one `.crimsonscript`, a write to `graph.magazine_rounds` changes only the node that ran the card. A function's local graph variables are available through `graph` when the card lives in that function. Keep their values inside the current invocation, and use an instance variable for state which must survive the call. `owner` is typed as the graph's base class. For example, `owner.volume_db` is available on an `AudioStreamPlayer3D` graph. For a different receiver, add a typed input and wire a scene reference or object value to it.
+
+When you create a scene node in code, add it to the scene tree explicitly if it belongs there. For example, on a Node3D owner, `var alarm_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()` creates the object, and `owner.add_child(alarm_player)` gives it a place in the scene. To pass it to downstream graph nodes, declare a typed `AudioStreamPlayer3D` output and assign the reference. Use a graph resource input for assets that must travel with a Godot export of selected scenes or resources. [Scene nodes and object lifetime](/visual-scripting/reference/scene-nodes) · [Godot nodes and scene instances](https://docs.godotengine.org/en/stable/tutorials/scripting/nodes_and_scene_instances.html)
+
+## Apply edits and diagnose errors
+
+- Type `owner.` or `graph.`, or press Ctrl+Space, to request suggestions from Godot's GDScript language server. Completion uses the declared types in the script, including the inputs and outputs you have drafted in the current editor.
+- Use the diagnostics icon at the upper right of the code editor to open GDScript diagnostics. Errors and warnings refer to lines in the visible body. A name missing after you rename a variable, function, or event usually means the code still uses its previous name.
+- Click Apply to commit the body and pin changes to the graph and queue autosave. Click Cancel to close without applying. When a pin edit is rejected, you can resolve the diagnostic in the open editor. If Godot's language server is unavailable, you can still edit and apply the body. Check Output after playing to catch runtime errors. The exported game runs the script without a language server. [Godot language server](https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html#lsp-dap-support)
+
+The body runs synchronously and continues through its execution output when it completes successfully. Assign the output names in the body, and keep `return` in helper functions. For work that spans frames, put Delay or Await Signal on an Event Graph path and wire its outgoing execution arrow to the next action. To inspect a Custom Script at a graph breakpoint, watch its inputs before it runs and check its outputs at the next card. [Debug a running graph](/visual-scripting/debugging)
+
+Use the following checks when a draft looks right and the result still differs:
+
+| What you see | Where to check |
+| --- | --- |
+| The code editor marks a name or type in red | Open GDScript diagnostics and fix the first error at its visible line. For `owner` members, check the graph's base class. For `graph` members, request completion after the dot and match the declaration and parameter types. |
+| A pin change opens diagnostics when you click Apply | Check for a duplicate pin name or a connected pin that the edit would remove or change incompatibly. Dismiss diagnostics with Escape to keep the draft open, then correct the declaration. If you need to change a wire first, save the draft elsewhere before closing the code editor. |
+| The runtime says Custom Script did not finish | Read the first GDScript error in Godot's Output. The outgoing execution arrow is skipped when the card fails. Pause before the call and check its incoming values, including any object references that can be `null`. |
+| An output carries zero or an empty value on one path | Check every conditional path for an assignment to the output. A typed output uses its initial value when the body leaves it untouched. If the action has no usable result, return that fact through a separate `bool` output and let the graph branch. |
+| Godot rejects a helper name such as `_init` | Use an ordinary named helper such as `configure_sound`. For scene startup, wire On Ready to the card. |

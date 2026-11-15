@@ -1,0 +1,69 @@
+---
+title: "Show Steam broadcast status"
+description: "Tell a player when Steam is broadcasting their game and inspect a Steam video descriptor."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Video can report whether Steam is broadcasting the local game. It can also return the stream URL for a Steam video your signed-in player can access. These are separate operations. The broadcast status is useful for a lobby indicator. A stream URL belongs to a video playback integration. [Valve's Steam Video interface](https://partner.steamgames.com/doc/api/ISteamVideo)
+
+Use the room from [Connect with Spacewar](/steam/connect). To test an active broadcast, use an [owned test AppID](/steam/your-app) with a Steam broadcast configured, then ask a test viewer to open it. Add a Button named `RefreshBroadcast` under `CanvasLayer/Menu` with the text “Refresh broadcast status.”
+
+## 1. Show local broadcast status
+
+Add this code to `steam_room.gd` and call `_set_up_broadcast_status()` near the end of `_ready()`. Read an initial snapshot and refresh it when Steam reports changes to the upload. The button lets you check a new viewer count during the same upload. [SteamVideo.broadcast_status()](/api/classes/SteamVideo/methods/broadcast_status) · [Steam Video signals](/api/classes/SteamVideo#signals)
+
+```gdscript
+var _steam_video: SteamVideo
+
+
+func _set_up_broadcast_status() -> void:
+    _steam_video = _steam.video()
+    var refresh: Button = $CanvasLayer/Menu/RefreshBroadcast
+    if _steam_video == null:
+        refresh.disabled = true
+        _status.text = "Steam Video is unavailable."
+        return
+    _steam_video.broadcast_started.connect(_refresh_broadcast_status)
+    _steam_video.broadcast_stopped.connect(_on_broadcast_stopped)
+    refresh.pressed.connect(_refresh_broadcast_status)
+    _refresh_broadcast_status()
+
+
+func _on_broadcast_stopped(_reason: int) -> void:
+    _refresh_broadcast_status()
+
+
+func _refresh_broadcast_status() -> void:
+    var current: SteamBroadcastStatusResult = _steam_video.broadcast_status()
+    if not current.ok:
+        _status.text = current.message
+        return
+    if current.value.uploading:
+        _status.text = "Steam broadcast active. Viewers: %d" % current.value.viewers
+    else:
+        _status.text = "No active Steam broadcast."
+```
+
+Try it. Confirm the idle state before streaming. Have your test viewer connect, then check that the upload status changes. Press Refresh broadcast status to check the current viewer count. Stop the upload and verify the label returns to idle.
+
+## 2. Look up an entitled video
+
+If your Steam app also distributes a video, add this code to the room and call `_check_training_video()` from a button. Set Video App Id on the room's root to the AppID of an entitled video on your test account. The video has its own AppID. On success you can pass `descriptor.value` to a player built for that Steam stream format. [SteamVideo.stream_url()](/api/classes/SteamVideo/methods/stream_url)
+
+```gdscript
+@export var video_app_id: int
+
+
+func _check_training_video() -> void:
+    if _steam_video == null or video_app_id <= 0:
+        _status.text = "Assign the Steam video's AppID."
+        return
+    var descriptor: SteamStringResult = await _steam_video.stream_url(video_app_id)
+    if not descriptor.ok:
+        _status.text = descriptor.message
+        return
+    _status.text = "Steam returned a video stream URL." if not descriptor.value.is_empty() else "Steam returned an empty video URL."
+```
+
+Try it. Request a stream URL from an account with access to the video and check the returned status. Use the failure message to diagnose a missing entitlement or video configuration. For supported 360-degree video, fetch the projection metadata separately. [SteamVideo.projection_settings()](/api/classes/SteamVideo/methods/projection_settings)

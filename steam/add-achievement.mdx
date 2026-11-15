@@ -1,0 +1,37 @@
+---
+title: Award your own Steam achievement
+sidebarTitle: 6. Award your own achievement
+description: "Publish an achievement for your own AppID and give the existing training objective its new API name."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Your training room now runs under [your own AppID](/steam/your-app). Give it an achievement named Training Complete. The room already knows how to read an achievement, submit an unlock, and show what Steam saved. This lesson gives that code its own Steamworks definition.
+
+## 1. Create the definition
+
+Open your application in Steamworks. Under Edit Steamworks Settings, open Stats & Achievements and add an achievement. Give it these values. [Valve's achievement setup guide](https://partner.steamgames.com/doc/features/achievements/ach_guide)
+
+| Field | Value |
+| --- | --- |
+| API Name | `TRAINING_COMPLETE` |
+| Display Name | Training Complete |
+| Description | Complete the training room exercise. |
+| Set By | Client |
+| Icons | Your unlocked and locked artwork |
+
+The API name is the identifier the game sends. Steam uses the display name and artwork for the player's achievements list and notification. Client lets the running game submit the unlock. Save the definition, then publish the settings from the Publish tab. Publishing these settings makes them available to your development builds. The game can stay unreleased. [Preview and publish achievements](https://partner.steamgames.com/doc/features/achievements/ach_guide#previewing-and-publishing)
+
+**Check.** In Steamworks, confirm that `TRAINING_COMPLETE` is in the published configuration for your AppID and that you have the intended artwork and display text.
+
+## 2. Give the room its new API name
+
+Open `steam_room.tscn` and select Main. Set Achievement API Name to `TRAINING_COMPLETE`. Keep Steam App ID set to your own number. Save the scene and [launch the same room under your AppID](/steam/your-app#4-repeat-the-host-and-guest-test). The exported field lets the same objective use a different Steam definition without changing the code. [Read the definition](/api/classes/SteamStats/methods/achievement)
+
+**Check.** Sign in with a licensed test account that has yet to earn this achievement. The menu should show `Training Complete: locked`. If it says the achievement is unavailable, compare the exact API name and AppID against your published Steamworks settings.
+
+## 3. Check the unlock and read it back
+
+Press Complete training. Use the same three checks as you did for Winner. See Steam confirm the unlock, look for the Overlay popup, then close and relaunch the game with the same account. The menu should show `Training Complete: unlocked` as soon as it reads the achievement. If another licensed test account has yet to complete the objective, its menu should still show `locked`. [Steam achievement and Overlay checks](/steam/testing#check-the-overlay-and-achievements)
+
+[Previous · Use your own AppID](/steam/your-app) · [Next · Export the tutorial game to Steam](/steam/shipping) · [Continue with other Steam features](/steam/client-services)

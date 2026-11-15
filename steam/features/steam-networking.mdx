@@ -1,0 +1,69 @@
+---
+title: "Inspect a Steam connection"
+description: "Prepare Steam relay access and sample the route, latency, and quality of a live Game peer."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Datagram Relay can route compatible connections over Valve's network. Crimson's Steam transport chooses the connection path, while the networking service exposes what was actually observed. Add these checks to the two-player project from [Host and join on Steam](/steam/listen-servers). [Valve's Steam Datagram Relay guide](https://partner.steamgames.com/doc/features/multiplayer/steamdatagramrelay)
+
+## 1. Prepare the relay before joining
+
+Add a Prepare Relay button to the room menu and connect its `pressed` signal to `_prepare_relay`. This requests relay setup early, so Steam can test connectivity while the player is at the menu. The initial request and the eventual readiness are two different events. [SteamNetworking.warm_relay()](/api/classes/SteamNetworking/methods/warm_relay) · [SteamRelayStatus](/api/classes/SteamRelayStatus)
+
+```gdscript steam_room.gd
+func _prepare_relay() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    var network: SteamNetworking = _steam.networking()
+    if not network.relay_status_changed.is_connected(_show_relay_status):
+        network.relay_status_changed.connect(_show_relay_status)
+    var requested: Error = network.warm_relay()
+    if requested != OK:
+        _status.text = error_string(requested)
+        return
+    _show_relay_status(network.relay_status())
+
+
+func _show_relay_status(snapshot: SteamRelayStatus) -> void:
+    if snapshot == null:
+        return
+    if snapshot.availability == SteamRelayStatus.CURRENT:
+        _status.text = "Steam relay is ready."
+    else:
+        _status.text = "Steam relay availability %d. Measuring: %s" % [
+            snapshot.availability, str(snapshot.measuring)
+        ]
+```
+
+**Check.** Press Prepare Relay before hosting. The status displays Steam's current availability and updates when it changes. `CURRENT` means Steam can use relay access now. Direct connections may still be selected.
+
+## 2. Inspect the path your game uses
+
+Add an Inspect Host Route button and connect its `pressed` signal to the handler below. On the guest, Godot reserves peer ID 1 for the multiplayer authority. A host diagnostic can pass an admitted guest's current ID from its session roster to `peer_path()` instead. [SteamNetworking.peer_path()](/api/classes/SteamNetworking/methods/peer_path) · [SteamConnectionPath](/api/classes/SteamConnectionPath)
+
+```gdscript steam_room.gd
+const AUTHORITY_PEER_ID: int = 1
+
+
+func _inspect_host_route() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    var measured: SteamConnectionPathResult = _steam.networking().peer_path(AUTHORITY_PEER_ID)
+    if not measured.ok:
+        _status.text = measured.message
+        return
+    var sample: SteamConnectionPath = measured.value
+    var route_label: String = "Unknown"
+    match sample.kind:
+        SteamConnectionPath.DIRECT:
+            route_label = "Direct"
+        SteamConnectionPath.RELAY:
+            route_label = "Relay"
+    var ping_label: String = "%d ms" % sample.ping_ms if sample.ping_ms >= 0 else "waiting for latency"
+    _status.text = "%s · %s · %.1f%% delivery deficit" % [
+        route_label, ping_label, sample.packet_loss * 100.0
+    ]
+```
+
+**Check.** Host and join the training room. On the guest, press Inspect Host Route and look for Direct or Relay once Steam classifies the route. Resample after a moment if latency is still pending. Press the button again after leaving. The sample should be unavailable because that session has ended. The delivery percentage is Steam's estimate of the recent local in-order delivery deficit.

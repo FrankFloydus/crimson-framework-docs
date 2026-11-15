@@ -1,0 +1,27 @@
+---
+title: "Do N"
+description: "Allow a limited number of arrivals before the path needs Reset."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Do N for a quota, such as two console requests before an operator resets the counter.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/do-n.png" alt="Do N card with Count at its default of 1, a Reset execution input, and one execution output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Reads Count and compares it to the number of accepted arrivals. |
+| Count | `int` input | Defaults to `1`. Zero or a negative value blocks every arrival. |
+| Reset | Execution input | Clears the counter without running Then. |
+| Then | Execution output | Runs when the arrival fits the current quota. The card counts the arrival before taking this exit. |
+
+## Allow two scan requests
+
+Wire scan requests to Do N → In and a quota reset event to Reset. Set Count to `2`. The first two requests reach Then. The third stops at Do N. A reset allows two more.
+
+Count is read on each arrival. Raising it can allow more arrivals without clearing the tally. Lowering it can block the next arrival immediately. The tally is per card and per script instance. [Do Once](/visual-scripting/nodes/flow/do-once)

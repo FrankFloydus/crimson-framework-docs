@@ -1,0 +1,35 @@
+---
+title: "Erase Dictionary Key"
+description: "Remove the pair for a key and handle requests for keys that are already missing."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Erase Dictionary Key to remove an entire entry, such as a radio contact that has gone offline. Find it under Collections → Dictionaries.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/erase-dictionary-key.png" alt="Erase Dictionary Key node with Dictionary and Key inputs, Result and Succeeded outputs, and two execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| In | Execution input | Runs the edit once when execution reaches the card. |
+| Dictionary | Input · `Dictionary` | Source table. Defaults to an empty dictionary. |
+| Key | Input · `Variant` | Identifier to remove. Defaults to `null`, which is invalid for the edit. |
+| Then | Execution output | Continues on both success and failure. |
+| Result | Output · `Dictionary` | Shallow copy without the pair on success, or the input dictionary on failure. |
+| Succeeded | Output · `bool` | True when the supported key existed and was removed. |
+
+## Remove a radio contact
+
+1. Feed [Make Dictionary](/visual-scripting/nodes/values/make-dictionary) with the String pair `pilot` and `Falcon` into Dictionary. Connect the `pilot` literal to Key.
+2. Connect On Ready → Erase Dictionary Key → Branch and feed Succeeded into Condition.
+3. Add a Debug → Print to each branch. On True, print `Contact removed`. On False, print `Contact already absent`.
+
+The first path prints `Contact removed`. Change the erase key to a separate `dispatcher` literal to see `Contact already absent`.
+
+## Read the updated table
+
+Read Result after Then and assign it to the source variable to keep the deletion, or feed it to [Get Dictionary Value](/visual-scripting/nodes/values/get-dictionary-value) to inspect the edited table. A key that is missing or invalid produces Succeeded `false`. Use [Set Dictionary Value](/visual-scripting/nodes/values/set-dictionary-value) when you want an existing key to retain an empty value.

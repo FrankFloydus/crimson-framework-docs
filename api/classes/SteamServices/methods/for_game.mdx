@@ -33,7 +33,7 @@ A failed setup exposes its diagnostic. Closed games and games without Steam retu
 
 ### Join the first public arena with room for a player
 
-Press Find game to join the first public arena with a free seat. The search uses the [game's Steam provider and lobby namespace](/steam/listen-servers#find-an-open-game).
+Assign a running GameRuntime configured with the same Steam provider namespace and world ID as the public host. Assign the Find Game button and status label. Start the public host before trying the guest lookup. [Find an open game](/steam/listen-servers#find-an-open-game)
 
 ```gdscript
 extends Node

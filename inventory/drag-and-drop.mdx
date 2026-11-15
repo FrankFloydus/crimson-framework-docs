@@ -1,81 +1,21 @@
 ---
 title: "Drag and drop items"
-description: "Move items with the mouse, preview valid cells, and keep the old placement when a drop fails."
+description: "Build a drag in four steps, from picking up a cell to committing a move."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-This backpack opens with a medkit and a radio. A drag keeps track of the cell you grabbed so an item can follow the pointer from any of its occupied cells. The excerpts below show how the complete script reads, checks, and commits a move.
+Continue with the scene and `backpack.gd` from [Build a grid backpack](/inventory/quickstart). Keep the existing controls. Run the scene with F6 after each step so you can see what that step adds. Each run starts with the same medkit and upright radio.
 
-## Record the grabbed cell
+## 1. Record the grabbed cell
 
-When the drag starts, convert the pointer position to a cell and look up its placement with [`item_at()`](/api/classes/SpatialInventory/methods/item_at). An empty cell returns `null`.
+Godot asks `_get_drag_data()` what the player is picking up. The pointer position is local to the backpack. Convert it to a grid cell with `_cell_at()` and look up the item with `item_at()`. Returning `null` makes an empty cell ignore the drag. [Godot's drag callback](https://docs.godotengine.org/en/4.7/classes/class_control.html#class-control-private-method-get-drag-data) · [`item_at()`](/api/classes/SpatialInventory/methods/item_at)
 
-```gdscript
-var cell: Vector2i = _cell_at(at_position)
-var item: InventoryItemView = _bag.item_at(cell)
-if item == null:
-    return null
+The radio starts at `(2, 0)`. Grab its lower cell at `(2, 1)` and the offset from its top-left cell is `(0, 1)`. Save that offset with the item ID so the pointer can keep holding the lower cell throughout the move. Save the source so the backpack can recognize its own drags. `_dragging` lets the last step show feedback when one of these drags ends.
 
-var drag: ItemDrag = ItemDrag.new()
-drag.source = self
-drag.id = item.id
-drag.grab_offset = cell - item.origin
-drag.rotated = item.rotated
-```
+Append this block to `backpack.gd`.
 
-Grabbing the radio's lower cell records an offset of `(0, 1)`. The ghost uses that offset while the item stays in its original cells.
-
-## Check the destination
-
-Subtract the grab offset from the hovered cell to find the proposed top-left cell. [`check_move()`](/api/classes/SpatialInventory/methods/check_move) checks the whole footprint at that position. The dragged item's own cells count as free, so the new placement can overlap its old one.
-
-```gdscript
-var origin: Vector2i = _cell_at(at_position) - drag.grab_offset
-return _bag.check_move(drag.id, origin, drag.rotated) == OK
-```
-
-## Commit and redraw
-
-On drop, [`try_move()`](/api/classes/SpatialInventory/methods/try_move) checks the destination again and commits the move if it still fits. On `OK`, redraw from the latest placements. An invalid drop leaves the original placement intact.
-
-```gdscript
-var origin: Vector2i = _cell_at(at_position) - drag.grab_offset
-var error: Error = _bag.try_move(drag.id, origin, drag.rotated)
-```
-
-## Run the draggable backpack
-
-Use a `Control` root with this complete script. It creates and draws the backpack.
-
-```gdscript
-extends Control
-
-const BAG_SIZE: Vector2i = Vector2i(4, 3)
-const CELL_PIXELS: int = 80
-const GRID_ORIGIN: Vector2 = Vector2(24, 64)
-const TITLE_POSITION: Vector2 = Vector2(24, 24)
-const STATUS_GAP: float = 16.0
-const ITEM_INSET: float = 3.0
-const TEXT_INSET: Vector2 = Vector2(10, 25)
-const MEDKIT_ID: StringName = &"medkit_17"
-const MEDKIT_SIZE: Vector2i = Vector2i(2, 1)
-const RADIO_ID: StringName = &"radio_02"
-const RADIO_SIZE: Vector2i = Vector2i(1, 2)
-const CELL_COLOR: Color = Color("#263546")
-const GRID_COLOR: Color = Color("#526780")
-const ITEM_COLOR: Color = Color("#29716d")
-const GHOST_COLOR: Color = Color("#398e88aa")
-const ITEM_NAMES: Dictionary[StringName, String] = {
-    MEDKIT_ID: "Medkit",
-    RADIO_ID: "Radio",
-}
-
-var _bag: SpatialInventory
-var _status: Label
-var _dragging: bool = false
-
-
+```gdscript backpack.gd
 class ItemDrag extends RefCounted:
     var source: Control
     var id: StringName
@@ -83,43 +23,7 @@ class ItemDrag extends RefCounted:
     var rotated: bool
 
 
-func _ready() -> void:
-    custom_minimum_size = GRID_ORIGIN + Vector2(BAG_SIZE * CELL_PIXELS) + Vector2(0, CELL_PIXELS)
-    mouse_filter = Control.MOUSE_FILTER_STOP
-    _add_label("Rearrange the backpack", TITLE_POSITION)
-    var status_position: Vector2 = GRID_ORIGIN + Vector2(0, BAG_SIZE.y * CELL_PIXELS + STATUS_GAP)
-    _status = _add_label("Drag an item to a free position.", status_position)
-
-    _bag = Inventory.grid(BAG_SIZE)
-    if _bag.add(MEDKIT_ID, MEDKIT_SIZE) != OK or _bag.add(RADIO_ID, RADIO_SIZE) != OK:
-        _status.text = "The starter items did not fit."
-        return
-    queue_redraw()
-
-
-func _add_label(caption: String, at: Vector2) -> Label:
-    var label: Label = Label.new()
-    label.text = caption
-    label.position = at
-    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(label)
-    return label
-
-
-func _draw() -> void:
-    if _bag == null:
-        return
-    for row: int in range(BAG_SIZE.y):
-        for column: int in range(BAG_SIZE.x):
-            var cell: Rect2 = _rect_at(Vector2i(column, row), Vector2i.ONE)
-            draw_rect(cell, CELL_COLOR)
-            draw_rect(cell, GRID_COLOR, false)
-
-    var font: Font = get_theme_default_font()
-    for item: InventoryItemView in _bag.items():
-        var bounds: Rect2 = _rect_at(item.origin, _occupied_size(item))
-        draw_rect(bounds.grow(-ITEM_INSET), ITEM_COLOR)
-        draw_string(font, bounds.position + TEXT_INSET, ITEM_NAMES[item.id])
+var _dragging: bool = false
 
 
 func _get_drag_data(at_position: Vector2) -> Variant:
@@ -133,37 +37,81 @@ func _get_drag_data(at_position: Vector2) -> Variant:
     drag.id = item.id
     drag.grab_offset = cell - item.origin
     drag.rotated = item.rotated
+    _dragging = true
+    _status.text = "Grabbed %s at %s (offset %s)." % [_names[item.id], cell, drag.grab_offset]
+    return drag
+```
 
+**Try it.** Start a drag from the radio's lower cell. The status reads `Grabbed Radio at (2, 1) (offset (0, 1)).` Starting from its upper cell gives offset `(0, 0)`. Drag from an empty cell and no `Grabbed` message appears. Releasing anywhere leaves the radio in its original cells.
+
+<Frame caption="Dragging from the lower cell records a one-row offset from the item's origin.">
+  <img src="/images/inventory/drag-grabbed.png" alt="Backpack status reports Grabbed Radio at (2, 1) (offset (0, 1))." />
+</Frame>
+
+## 2. Keep the preview under the grabbed cell
+
+Godot places the drag preview's root at the pointer. Put a translucent rectangle inside that root and move the rectangle up by the grab offset in pixels. For the radio's lower cell, that is one cell up. The pointer stays over the lower part of the preview as you move it. `set_drag_preview()` takes care of removing this preview when the drag ends. [Godot's drag preview](https://docs.godotengine.org/en/4.7/classes/class_control.html#class-control-method-set-drag-preview)
+
+Add `_show_drag_preview(item, drag.grab_offset)` on its own indented line just before `return drag` in `_get_drag_data()`. Append this helper.
+
+```gdscript backpack.gd
+func _show_drag_preview(item: InventoryItemView, grab_offset: Vector2i) -> void:
     var preview: Control = Control.new()
     var ghost: ColorRect = ColorRect.new()
-    ghost.color = GHOST_COLOR
-    ghost.position = -Vector2(drag.grab_offset * CELL_PIXELS)
+    ghost.color = Color("#398e88aa")
+    ghost.position = -Vector2(grab_offset * CELL_PIXELS)
     ghost.size = Vector2(_occupied_size(item) * CELL_PIXELS)
     ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
     preview.add_child(ghost)
     set_drag_preview(preview)
-    _status.text = "Moving %s." % ITEM_NAMES[item.id]
-    _dragging = true
-    return drag
+```
 
+**Try it.** Run the scene again. Grab the radio's lower cell and move toward the right edge of the grid. The translucent rectangle is two cells tall and the pointer stays in its lower half. On release, the preview vanishes. The solid radio remains where it started.
 
+<Frame caption="The preview follows the pointer while the committed radio stays in its original column.">
+  <img src="/images/inventory/drag-preview.png" alt="A translucent two-cell radio preview follows the pointer beside the original radio." />
+</Frame>
+
+## 3. Check the destination
+
+Godot calls `_can_drop_data()` over a potential destination. Subtract the grab offset from the hovered cell to recover the proposed top-left cell. Holding the lower cell over `(3, 2)` therefore proposes `(3, 1)` as the origin. `check_move()` checks every cell the radio would occupy and leaves the grid as it was. [Godot's drop preview callback](https://docs.godotengine.org/en/4.7/classes/class_control.html#class-control-private-method-can-drop-data) · [`check_move()`](/api/classes/SpatialInventory/methods/check_move)
+
+Append the following callback. The status shows whether the grid would allow the move and which origin it checked.
+
+```gdscript backpack.gd
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
     var drag: ItemDrag = data as ItemDrag
     if drag == null or drag.source != self:
         return false
+
     var origin: Vector2i = _cell_at(at_position) - drag.grab_offset
-    return _bag.check_move(drag.id, origin, drag.rotated) == OK
+    var fits: bool = _bag.check_move(drag.id, origin, drag.rotated) == OK
+    _status.text = "Drop at %s." % origin if fits else "Blocked at %s." % origin
+    return fits
+```
 
+**Try it.** Run again and grab the lower cell at `(2, 1)`. While holding it, move to `(3, 2)` for `Drop at (3, 1).` Move to `(0, 1)` for `Blocked at (0, 0).` That second origin overlaps the medkit. Release over either cell. The radio still starts at `(2, 0)` because the drop action comes in the next step.
 
+<Frame caption="The preview remains movable while the status reports that the proposed placement is blocked.">
+  <img src="/images/inventory/drag-blocked-preview.png" alt="The dragged radio overlaps the medkit and the status reads Blocked at (0, 0)." />
+</Frame>
+
+## 4. Commit and redraw
+
+Godot calls `_drop_data()` when the user releases over an accepted destination. `try_move()` checks again against the current grid, then commits the move if it still fits. The `changed` signal you connected in the first lesson redraws the backpack from the new placement. [Godot's drop callback](https://docs.godotengine.org/en/4.7/classes/class_control.html#class-control-private-method-drop-data) · [`try_move()`](/api/classes/SpatialInventory/methods/try_move)
+
+Append these two methods. Godot skips `_drop_data()` when the destination rejects the item. Handle the drag-end notification to replace stale hover feedback with the actual outcome. [Godot's drag-end notification](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-constant-notification-drag-end)
+
+```gdscript backpack.gd
 func _drop_data(at_position: Vector2, data: Variant) -> void:
     var drag: ItemDrag = data as ItemDrag
     var origin: Vector2i = _cell_at(at_position) - drag.grab_offset
-    var error: Error = _bag.try_move(drag.id, origin, drag.rotated)
-    if error != OK:
+    var result: Error = _bag.try_move(drag.id, origin, drag.rotated)
+    if result != OK:
         _status.text = "The item stayed in its original cells."
         return
-    _status.text = "%s moved to %s." % [ITEM_NAMES[drag.id], origin]
-    queue_redraw()
+
+    _status.text = "%s moved to %s." % [_names[drag.id], origin]
 
 
 func _notification(what: int) -> void:
@@ -171,22 +119,12 @@ func _notification(what: int) -> void:
         _dragging = false
         if not get_viewport().gui_is_drag_successful():
             _status.text = "The item stayed in its original cells."
-
-
-func _cell_at(point: Vector2) -> Vector2i:
-    return Vector2i(((point - GRID_ORIGIN) / CELL_PIXELS).floor())
-
-
-func _rect_at(origin: Vector2i, footprint: Vector2i) -> Rect2:
-    return Rect2(GRID_ORIGIN + Vector2(origin * CELL_PIXELS), Vector2(footprint * CELL_PIXELS))
-
-
-func _occupied_size(item: InventoryItemView) -> Vector2i:
-    if item.rotated:
-        return Vector2i(item.footprint.y, item.footprint.x)
-    return item.footprint
 ```
 
-Run the scene and drag the radio by its lower cell to the bottom-right cell. The radio's top-left cell moves to `(3, 1)`. Drag it back over the medkit or outside the grid to check that it stays put.
+**Try it.** Run the scene again. Grab the radio's lower cell and release at `(3, 2)`. This time the solid radio moves to `(3, 1)`, leaving its old cells empty. Then grab its lower cell at `(3, 2)` and release at `(0, 1)`. The radio stays on the right and the status reads `The item stayed in its original cells.`
 
-To add item quantities or choose a rotation, see [Items and stacks](/inventory/items). To move between separate grids, see [Inventory transactions](/inventory/transactions).
+<Frame caption="The backpack draws the radio in its new committed cells after the successful drop.">
+  <img src="/images/inventory/radio-moved.png" alt="The radio occupies the two bottom cells of the rightmost column." />
+</Frame>
+
+The completed backpack uses one `SpatialInventory` for packing, rotation, moving, and removal. Add quantities with [items and stacks](/inventory/items), move between grids with [containers and equipment](/inventory/containers-and-equipment), or find other placement operations in the [SpatialInventory reference](/api/classes/SpatialInventory).

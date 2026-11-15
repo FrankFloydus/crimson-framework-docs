@@ -23,7 +23,7 @@ cloud() -> SteamCloud
 
 ### Resume a campaign at the last saved Steam Cloud checkpoint
 
-Reaching a campaign checkpoint saves its ID to [Steam Cloud](/steam/client-services#save-a-profile-to-cloud). Press Continue to resume from the last saved checkpoint.
+Enable Cloud for your app. Assign the live SteamClient, Continue button, and status label. Invoke save_checkpoint with a checkpoint ID when play reaches it. Connect continue_requested to your own campaign loader before testing Continue. [Verify Steam Cloud](/steam/client-services#save-a-profile-to-cloud)
 
 ```gdscript
 extends Control

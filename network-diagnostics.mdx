@@ -5,11 +5,13 @@ description: "Read a live connection snapshot and test movement under delay, pac
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-When a guest reports a hitch, check when the last update arrived, how far the server has caught up with the player's inputs, and where it placed that player. [`Game.network_diagnostics()`](/api/classes/Game/methods/network_diagnostics) reads a snapshot for a debug panel in your own game.
+Start with the window where the problem happens. A guest can check whether the server is still acknowledging its input and how recently server state arrived. A fixed-world listen host or dedicated server can check how many remote peers are admitted. [`Game.network_diagnostics()`](/api/classes/Game/methods/network_diagnostics) gives you these values for a debug panel or an automated check.
 
 ## Add a connection HUD
 
-Attach this script to a `Label` inside a `CanvasLayer` under the same `Main` node that boots your game. Give it room for several lines. Start the host and join with a second window. The label changes from **Waiting for a session** to a peer count and round-trip time. With prediction enabled, the guest can also see its outstanding input count and both positions. [Create a LAN game](/multiplayer-quickstart) · [Enable networked movement](/networked-movement)
+Use an entry scene that boots a [LAN game](/multiplayer-quickstart). Add a `CanvasLayer` as a child of the same entry node, then add a `Label` to the layer. Position the label near the upper left and leave room for four lines. Because it lives under the entry, the HUD stays visible as the game loads or leaves its level.
+
+Attach this script to the label and run two copies. Before starting, the HUD says `Waiting for a session`. Once connected, it shows the local player's number and the count of admitted remote peers. A predicted guest also shows input and position data. [Enable prediction](/networked-movement)
 
 ```gdscript
 extends Label
@@ -32,7 +34,7 @@ func _refresh() -> void:
         return
 
     var snapshot: GameNetworkDiagnostics = game.network_diagnostics()
-    if snapshot.role == GameNetworkDiagnostics.IDLE:
+    if snapshot == null or snapshot.role == GameNetworkDiagnostics.IDLE:
         text = "Waiting for a session"
         return
 
@@ -45,38 +47,56 @@ func _refresh() -> void:
 
     text = "%s | Remote peers: %d | RTT: %s" % [player, snapshot.connected_peers, round_trip]
     if snapshot.movement_mode == GameNetworkDiagnostics.GUEST_PREDICTED:
-        text += "\nPending inputs: %d | Last confirmed: %d" % [
-            snapshot.pending_inputs, snapshot.acknowledged_input
+        text += "\nPending inputs: %d | Last confirmed: %d | State age: %d ms" % [
+            snapshot.pending_inputs, snapshot.acknowledged_input, snapshot.state_age_ms
         ]
         text += "\nServer: %s\nLocal: %s" % [
             snapshot.authority_position, snapshot.predicted_position
         ]
 ```
 
-[`Game.for_node()`](/api/classes/Game/methods/for_node) finds the game that owns this part of the scene tree. The timer refreshes the local [diagnostics snapshot](/api/classes/GameNetworkDiagnostics) four times per second.
+[`Game.for_node()`](/api/classes/Game/methods/for_node) finds the game that owns the label. The timer samples the local snapshot four times per second, including while the booted game waits for the player to start a session.
 
-- **Player** is the one-based spawn slot. A dedicated server has no local player. **Remote peers** counts admitted peers on this connection. An ENet guest connects to the server, so this number does not count all actors in the world. [Player number](/api/classes/GameNetworkDiagnostics/properties/player_number) · [Connected peers](/api/classes/GameNetworkDiagnostics/properties/connected_peers)
-- **RTT** is the estimated round-trip time for ENet. The guest shows its server link. The server shows the highest guest estimate. Other transports leave this unavailable. [Round-trip estimate](/api/classes/GameNetworkDiagnostics/properties/round_trip_ms)
-- **Pending inputs** are commands the server has yet to account for. With delay, a healthy link can have pending inputs even when acknowledgments keep advancing. If they stop advancing, check the age of the most recent server state. [Pending inputs](/api/classes/GameNetworkDiagnostics/properties/pending_inputs) · [Acknowledged input](/api/classes/GameNetworkDiagnostics/properties/acknowledged_input) · [State age](/api/classes/GameNetworkDiagnostics/properties/state_age_ms)
-- **Server** is the latest received authoritative position. **Local** is the guest's current predicted position. Compare them after releasing input. While moving, the samples represent different times. Use the correction distance to see the size of the last reconciliation. [Server position](/api/classes/GameNetworkDiagnostics/properties/authority_position) · [Predicted position](/api/classes/GameNetworkDiagnostics/properties/predicted_position) · [Correction distance](/api/classes/GameNetworkDiagnostics/properties/correction_distance)
+<Frame caption="A prediction-enabled guest at rest in the test room. The equal positions show where the guest and server agree. Inputs can still be in flight.">
+  ![The guest HUD shows Player 2, one remote peer, an 8 ms RTT, seven pending inputs, and the same server and local positions.](/images/network/connection-hud.png)
+</Frame>
+
+## Read the snapshot
+
+| Readout | What it tells you |
+| --- | --- |
+| Player number | The local player's one-based spawn slot. A dedicated server has no local player. [Player number](/api/classes/GameNetworkDiagnostics/properties/player_number) |
+| Remote peers | Admitted remote peers visible from this process. A guest usually counts its server connection even when it can see several actors. [Connected peers](/api/classes/GameNetworkDiagnostics/properties/connected_peers) |
+| RTT | ENet's estimated round-trip time in milliseconds. A server reports the highest guest estimate. Other transports can report it as unavailable. [Round-trip estimate](/api/classes/GameNetworkDiagnostics/properties/round_trip_ms) |
+| Pending and last confirmed inputs | Outstanding inputs and the most recent one accounted for by the server. Pending inputs can rise under delay while confirmations keep advancing. [Pending inputs](/api/classes/GameNetworkDiagnostics/properties/pending_inputs) · [Acknowledged input](/api/classes/GameNetworkDiagnostics/properties/acknowledged_input) |
+| State age | Time since this guest received authoritative state. A value of `-1` means the sample is unavailable. [State age](/api/classes/GameNetworkDiagnostics/properties/state_age_ms) |
+| Server and local positions | The latest authoritative position and the guest's current prediction. During motion these samples come from different times. Release input and let them settle before comparing. [Authoritative position](/api/classes/GameNetworkDiagnostics/properties/authority_position) · [Predicted position](/api/classes/GameNetworkDiagnostics/properties/predicted_position) |
+
+## Check a problem in a running game
+
+1. Start with no added delay. Move the guest, release the controls, and check that server and local positions settle together.
+2. If the guest hitches, watch whether the last confirmed input keeps advancing. If it stops while state age keeps rising, check the guest's link to the host and whether the host is still processing the session.
+3. If updates keep arriving but the guest repeatedly changes position, compare [Correction Distance](/api/classes/GameNetworkDiagnostics/properties/correction_distance) alongside [Corrections](/api/classes/GameNetworkDiagnostics/properties/corrections). Try repeating the motion at a fixed wall or floor. Verify that the authority and guest use compatible movement settings and matching static geometry. [Prediction setup](/networked-movement#prepare-a-level-for-prediction)
 
 ## Test prediction and recovery in the demo
 
-The next two sections are for developers running the Crimson demo project. The demo's **Network Debugger** and simulator shape the selected guest's same-machine ENet connection. For a project using the addon on its own, use the HUD above.
+The following simulator controls are part of the Crimson demo project and apply to its same-machine ENet guests. If you have the demo and its Windows launchers, you can use them to reproduce hitches without changing your own game.
 
-From PowerShell in the directory containing the Windows demo launchers, run `./Run-LAN.bat 2` to start a listen host and one guest. The `2` is an argument to `Run-LAN.bat`. Double-click the batch file for four windows. If the default UDP port is unavailable, the launcher chooses an available port for the entire run. Focus the guest and press **F8** or controller **View** to open its **Network Debugger**. Select **Focus game** to move while the tool stays open. Press **F8** again to bring the debugger forward.
+From PowerShell in the directory with the demo's Windows launchers, run `./Run-LAN.bat 2` to start a listen host and one guest. Focus the guest and press F8 or controller View to open its Network Debugger. Select Focus game to move while the tool stays open. Press F8 again to bring the debugger forward.
 
-1. In **Simulator**, apply **Clear** and walk toward a wall. Open **Monitor** to see the server and local positions. After you release input, the positions should settle together.
-2. Apply **150 ms RTT + 10% loss** and repeat. Expect a higher measured round-trip time (RTT) and drops in the relay counters. The guest still responds to input promptly and stops at the wall.
-3. Try **Slow 3G** from **Profile**. For your own link, edit upload and download in kilobits per second, one-way delay and jitter in milliseconds, and loss as a percentage. Use `0` for an unlimited rate. Click **Apply** to test it. Enter a name and click **Save profile** to reuse it across windows and later batch launches.
-4. In **Lag spike**, set **Extra one-way delay (ms)** to **300**, **Duration (ms)** to **1000**, and **Start delay (ms)** to **2000**. Click **Start lag spike** and focus the game. The relay temporarily adds delay to packets in the selected directions.
-5. Open **Scenarios**, select **Profile cycle** or **Uplink interruption**, and click **Load template**. Select **Run scenario** for one pass or check **Loop** to repeat it. You can edit the stages with a profile, a duration, and an optional outage per stage. **Events** records each change. Finishing or stopping the scenario restores the previously applied profile.
-6. Face open floor. In **Connection outage**, set **Direction** to **Uplink**, **Duration (ms)** to **1400**, and **Start delay (ms)** to **2000**. Click **Start outage**, focus the game, and hold a movement key as the countdown ends. Watch the server acknowledgment and outstanding inputs recover when forwarding resumes.
-7. Click **Drop link** and wait for the connection to time out, then click **Reconnect**. The guest joins the same host again. Use **Disconnect** to compare a normal leave.
+| Condition to reproduce | What to do in Simulator | What to watch |
+| --- | --- | --- |
+| A clean baseline | Apply Clear, walk toward a wall, then release input. | In Monitor, server and local positions settle together. |
+| A slow or lossy link | Apply 150 ms RTT + 10% loss, then repeat. Try Slow 3G to limit the rate as well. | Measured RTT and relay drop counters rise, but acknowledgments should continue. |
+| A custom link | Set upload and download in kilobits per second, one-way delay and jitter in milliseconds, and loss as a percentage. Use `0` for an unlimited rate, then Apply. | Check your settings in Monitor. Name and save the profile to use it again. |
+| A brief spike | In Lag spike, set extra one-way delay to 300 ms, duration to 1,000 ms, and start delay to 2,000 ms. Start the spike and focus the game. | Confirmations may slow temporarily as the relay adds delay in the configured directions. |
+| A temporary outage | In Connection outage, choose Uplink, set 1,400 ms for duration and 2,000 ms for start delay, and start the outage. Focus the game and try moving. | The server's input confirmation stops advancing and catches up after forwarding resumes. |
+| Repeated changes | In Scenarios, load Profile cycle or Uplink interruption. Run once or enable Loop. | Events records profile changes. Ending the scenario restores the previous profile. |
+| A full disconnect | Drop link and wait for timeout, then select Reconnect. | The guest connects to the same host again. Disconnect is available for a normal leave. |
 
-The simulation controls apply to ENet guests on the same machine. Use `Run-Dedicated.bat` to repeat the guest checks with a headless server. The monitor's RTT is a measurement, while the simulator's configured delay is the amount it adds to the connection. During movement, the server and local positions refer to different points in time. Compare them after stopping.
+Use `Run-Dedicated.bat` to repeat a guest test against the demo's headless server. The simulator's configured delay is what the relay adds. Monitor's RTT is what ENet measures.
 
-## Run a network test without windows
+## Run the demo's network test without windows
 
 The demo's headless runner joins a local ENet host and executes a JSON plan. Use it to repeat a network scenario, drive the demo player's authored controls, and assert what the game and relay report. Start a local host from the demo directory that contains `project.godot`. Replace the executable path and use a free UDP port. On a fresh demo project, run one Godot editor import before starting the host.
 

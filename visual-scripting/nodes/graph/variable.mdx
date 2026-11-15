@@ -1,0 +1,29 @@
+---
+title: "Get and Set Variable"
+description: "Read or update a typed variable from a graph."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a Get card to supply a variable's current value and a Set card to update it at a specific point in the execution path.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/variable.png" alt="Get and Set Variable card and its visible pins in the Crimson editor" />
+</Frame>
+
+## Pins
+
+| Card | Pins | What happens |
+| --- | --- | --- |
+| Get | Typed value out | Reads the variable when a connected action asks for it. This card has no execution arrows. |
+| Set | Execution in, typed Value in, execution out | Writes the supplied value, then continues out of the execution arrow. A wire overrides the input's inline value. |
+
+## Add the cards
+
+Drag a declaration onto the graph to create a getter. Hold Ctrl when you drop to create a setter. Dropping onto a compatible pin can make the connection at the same time.
+
+Set message → Print, with Get message → Print / Message, prints the updated value. The getter reads when Print runs, after the setter.
+
+## Scope
+
+An instance variable belongs to one node using the script. A function's local variable starts from its default on each call. Enabling Show in Inspector exposes an instance variable for per-node overrides when editing a scene. A runtime Set changes only the live instance. [Variables and defaults](/visual-scripting/graph-language#variables-and-state)

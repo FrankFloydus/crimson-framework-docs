@@ -1,0 +1,57 @@
+---
+title: "Invite a Remote Play Together guest"
+description: "Open the Remote Play Together picker and see when a guest connects to the host's local game."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Remote Play streams a game you already have running to another device. Remote Play Together lets a friend share that host process. The friend sees the host's video and contributes input to the host's local game. Give each player a local seat if you want them to control different characters. [Valve's Remote Play guide](https://partner.steamgames.com/doc/features/remoteplay)
+
+Use a rendered Steam launch of an [owned test AppID](/steam/your-app) with Remote Play Together available and the Overlay enabled. Steam must be online, and your friend needs to be able to accept a Together invitation. This exercise observes streams in the room from [Connect with Spacewar](/steam/connect) after switching it to your AppID. Add a Button named `ShareRoom` under `CanvasLayer/Menu` with the text “Invite Remote Play guest.”
+
+## 1. Show the current streams
+
+Add this excerpt to `steam_room.gd` and call `_set_up_remote_play()` near the end of `_ready()` after Steam is ready. Subscribe before taking the first snapshot. A player may already be streaming by the time the menu opens. [SteamRemotePlay.sessions()](/api/classes/SteamRemotePlay/methods/sessions) · [Remote Play session signals](/api/classes/SteamRemotePlay#signals)
+
+```gdscript
+var _streams: SteamRemotePlay
+
+
+func _set_up_remote_play() -> void:
+    _streams = _steam.remote_play()
+    if _streams == null or not _streams.is_available():
+        _status.text = "Remote Play is unavailable."
+        return
+    _streams.session_connected.connect(_on_stream_connected)
+    _streams.session_disconnected.connect(_on_stream_disconnected)
+    _show_stream_count()
+
+
+func _on_stream_connected(stream: SteamRemotePlaySession) -> void:
+    _show_stream_count()
+    print("Steam stream %d connected. Together: %s" % [stream.session_id, stream.together])
+
+
+func _on_stream_disconnected(_session_id: int) -> void:
+    _show_stream_count()
+
+
+func _show_stream_count() -> void:
+    _status.text = "%d connected Steam streams" % _streams.sessions().size()
+```
+
+Try it. Run the room. A normal desktop launch with no connected devices shows `0 connected Steam streams`. A device already streaming this game appears in the initial count.
+
+## 2. Invite a friend and observe their arrival
+
+Add this function to the script. At the end of `_set_up_remote_play()`, get the button at `$CanvasLayer/Menu/ShareRoom` and connect its `pressed` signal to `_invite_remote_player`. The Steam picker lets the player choose who can access the session. [SteamRemotePlay.open_together_overlay()](/api/classes/SteamRemotePlay/methods/open_together_overlay)
+
+```gdscript
+func _invite_remote_player() -> void:
+    var result: Error = _streams.open_together_overlay()
+    _status.text = "Choose a friend in Steam." if result == OK else error_string(result)
+```
+
+Try it. Invite your friend and have them accept. Check that they see the room and the host's stream count goes up. Then ask them to disconnect and watch the count go down. If invite submission succeeds but the count stays at zero, the stream has yet to connect.
+
+In a local co-op game, bind a seat to `session_id` when a Together stream arrives and release it when that stream disconnects. To distinguish simultaneous keyboards and mice, enable `set_separate_input(true)` and poll the typed events with `poll_input()` in `_process()`. Route each batch by session ID and clear held keys when its stream disconnects. Controllers can use the game's usual local player assignment. [SteamRemotePlaySession.session_id](/api/classes/SteamRemotePlaySession/properties/session_id) · [Separate keyboard and mouse input](/api/classes/SteamRemotePlay/methods/set_separate_input) · [Read the input batch](/api/classes/SteamRemotePlay/methods/poll_input)

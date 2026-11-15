@@ -1,0 +1,106 @@
+---
+title: Unlock a Spacewar achievement
+sidebarTitle: 4. Unlock an achievement
+description: "Read Spacewar's Winner achievement, submit an unlock, and verify it survives a restart."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Keep the menu and room from [Host and join a lobby](/steam/listen-servers). Now give the player a training objective. The first test uses Winner, an achievement Valve already defined for Spacewar. The unlock changes the signed-in account's Spacewar progression, so use an account you control and run it there deliberately. If Winner is already unlocked, you can check the readback with that account and use a fresh account to see the first-unlock popup. [Valve's Spacewar example](https://partner.steamgames.com/doc/sdk/api/example) · [Steam achievements](https://partner.steamgames.com/doc/features/achievements)
+
+## Read the current state
+
+Add a Label named `TrainingStatus` under `CanvasLayer/Menu`. Add these declarations beside the others in `steam_room.gd`.
+
+```gdscript steam_room.gd
+## Exact Steamworks API name. Valve calls this achievement Winner.
+@export var achievement_api_name: String = "ACH_WIN_ONE_GAME"
+
+@onready var _training_status: Label = $CanvasLayer/Menu/TrainingStatus
+
+var _steam_stats: SteamStats
+```
+
+At the end of `_ready()`, add the following two lines. `stats()` opens the current app's stats and achievements. `achievement()` reads the cached state for the signed-in account by its API name. Steam supplies the player-facing name separately.
+
+```gdscript steam_room.gd
+    _steam_stats = _steam.stats()
+    _read_achievement()
+```
+
+Append this method.
+
+```gdscript steam_room.gd
+func _read_achievement() -> void:
+    var achievement: SteamAchievement = null
+    if _steam_stats != null:
+        achievement = _steam_stats.achievement(StringName(achievement_api_name))
+    if achievement == null:
+        _training_status.text = "Achievement unavailable: %s" % achievement_api_name
+        return
+    var state: String = "unlocked" if achievement.unlocked else "locked"
+    _training_status.text = "%s: %s" % [achievement.display_name, state]
+```
+
+**Check.** Relaunch the menu with the [Spacewar command](/steam/setup#launch-a-local-connection-check). You should see `Winner: locked` or `Winner: unlocked` in Steam's current language. Both are useful reads. If the achievement is unavailable, check that the menu reports AppID `480` online and verify the exact API name. [Read an achievement](/api/classes/SteamStats/methods/achievement)
+
+<Frame caption="The training room menu reads the account's existing Winner state from Steam.">
+  <img src="/images/steam/achievement.png" alt="The training room menu displays the Steam connection and the Winner achievement state." />
+</Frame>
+
+## Award it from an action
+
+Add a Button named `CompleteTraining` below TrainingStatus. Set its text to `Complete training` and turn on Disabled. This button stands in for a successful training objective. In your game, connect the handler to the point where you know the objective was completed.
+
+Add these declarations to the script.
+
+```gdscript steam_room.gd
+const STEAM_RESULT_OK: int = 1
+
+@onready var _training_button: Button = $CanvasLayer/Menu/CompleteTraining
+
+var _unlock_pending: bool = false
+```
+
+In `_ready()`, between `_steam_stats = _steam.stats()` and `_read_achievement()`, connect the button and Steam's result signals. Connect before enabling the button so each submission already has listeners. In `_read_achievement()`, add `_training_button.disabled = true` inside the `achievement == null` branch, before `return`. Add `_training_button.disabled = achievement.unlocked` at the end of that method.
+
+```gdscript steam_room.gd
+    if _steam_stats != null:
+        _steam_stats.stats_stored.connect(_on_stats_stored)
+        _steam_stats.achievement_stored.connect(_on_achievement_stored)
+    _training_button.pressed.connect(_complete_training)
+```
+
+Append these methods. An accepted submission means Steam agreed to try storing the unlock. The store signal reports Steam's result for stats and achievements across this app. The achievement signal identifies the specific achievement and distinguishes a full unlock from progress toward it.
+
+```gdscript steam_room.gd
+func _complete_training() -> void:
+    var achievements: SteamAchievements = _steam.achievements()
+    if achievements == null:
+        _training_status.text = "Steam achievements are unavailable."
+        return
+    var request: SteamStatsSubmissionResult = achievements.unlock(achievement_api_name)
+    if not request.ok:
+        _training_status.text = request.message
+        return
+    _unlock_pending = true
+    _training_button.disabled = true
+    _training_status.text = "Unlock submitted. Waiting for Steam…"
+
+
+func _on_stats_stored(steam_result: int) -> void:
+    if _unlock_pending and steam_result != STEAM_RESULT_OK:
+        _unlock_pending = false
+        _training_button.disabled = false
+        _training_status.text = "Steam could not store the unlock (%d)." % steam_result
+
+
+func _on_achievement_stored(api_name: String, current: int, maximum: int) -> void:
+    if _unlock_pending and api_name == achievement_api_name and current == 0 and maximum == 0:
+        _unlock_pending = false
+        _read_achievement()
+```
+
+**Check.** Run with the Overlay flag and press Complete training while Winner is locked. You should see the submission message, followed by `Winner: unlocked`. The Overlay should show the first unlock. Close the game and start it again with the same account. The menu should report `Winner: unlocked` before you press anything. That last check verifies the state survived the process restart. If the waiting message stays on screen, check that Steam is still online and restart to read the stored state before trying again. [Submit an unlock](/api/classes/SteamAchievements/methods/unlock) · [Steam stats signals](/api/classes/SteamStats#signals) · [Check Overlay readiness](/steam/testing#check-the-overlay-and-achievements)
+
+[Previous · Host and join a lobby](/steam/listen-servers) · [Next · Use your own AppID](/steam/your-app)

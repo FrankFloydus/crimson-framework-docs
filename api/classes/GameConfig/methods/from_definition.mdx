@@ -29,21 +29,28 @@ static from_definition(definition: GameDefinition) -> GameConfig
 
 ### Start a world from an existing game definition
 
-Boot from your existing definition and start its saved world offline. [Move an existing project to code-first actions](/migration#keep-a-saved-game-definition)
+Assign an existing GameDefinition resource to the persistent scene root. Running the scene boots that definition and reports when its offline world is mounted. [Keep a saved game definition](/migration#keep-a-saved-game-definition)
 
 ```gdscript
 extends Node
 
 @export var previous_definition: GameDefinition
 
+var _game: Game
+
 
 func _ready() -> void:
     if previous_definition == null:
-        push_error("Assign the existing game definition before starting.")
+        push_error("Assign Previous Definition in the Inspector.")
         return
 
-    var game: Game = GameConfig.from_definition(previous_definition).boot(self)
-    var started: GameResult = await game.play()
+    _game = GameConfig.from_definition(previous_definition).boot(self)
+    var booted: GameResult = _game.boot_result()
+    if not booted.ok:
+        push_error(booted.message)
+        return
+
+    var started: GameResult = await _game.play()
     if not started.ok:
         push_error(started.message)
         return

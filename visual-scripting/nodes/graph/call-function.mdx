@@ -1,0 +1,29 @@
+---
+title: "Call a function"
+description: "Run a named graph and use its returned values."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a function call to give a named graph the values it needs and read its results on the calling path.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/call-function.png" alt="Call a function card and its visible pins in the Crimson editor" />
+</Frame>
+
+## Pins
+
+| Pin | Direction | Meaning |
+| --- | --- | --- |
+| Unlabeled left arrow | Execution in | Starts the call. |
+| Declared parameters | Data in | Each input appears with its name and type. Unwired arguments use their available inline or signature defaults. |
+| Declared results | Data out | Values supplied by the function's Return. |
+| Unlabeled right arrow | Execution out | Continues after the function runs. |
+
+## Wiring
+
+In the card shown above, `status_message` accepts Message and returns Text. Wire On Ready → status_message → Print and Text → Print / Message. The call finishes before Print reads Text.
+
+## When results are available
+
+Every path that supplies results should reach Return with those values. Reading an action result before its call runs can stop the consuming path. A pure function is a data-only call and evaluates when a connected action reads it. [Function signatures and locals](/visual-scripting/reference/callable-graphs)

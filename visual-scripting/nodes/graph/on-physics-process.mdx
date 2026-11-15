@@ -1,0 +1,31 @@
+---
+title: "On Physics Process"
+description: "Run collision and physics work on Godot's fixed physics ticks."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Physics Process for a graph that moves a physics body or makes decisions at the same rate as physics. Godot calls it on each physics tick while the owner's physics processing is active.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-physics-process.png" alt="On Physics Process card with an execution arrow and a float Delta pin" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the connected path on Godot's `_physics_process()` callback. |
+| Delta | `float` output | The physics step in game seconds. It follows the configured physics tick rate and Godot's time scale. |
+
+## Move a lift on physics ticks
+
+The graph owner is an `AnimatableBody3D` with a `CollisionShape3D` and a visible mesh. Turn off Sync to Physics on the owner to use Move And Collide. Set the float Multiply card's B to `2.0` meters per second. Connect Delta to A and Result to Make Vector3 → Y. Leave X and Z at `0.0`. Connect the vector to Move And Collide → Motion and wire the event arrow into that action. The lift rises in physics steps and stops advancing when a solid ceiling blocks its travel.
+
+<Frame caption="Delta converts the lift's speed into a distance for the current tick. Move And Collide receives that distance along Y.">
+  <img src="/images/visual-scripting/nodes/on-physics-process-lift.png" alt="On Physics Process runs Move And Collide. Delta times 2.0 enters Make Vector3 Y, and the vector output connects to Motion." />
+</Frame>
+
+Use On Process for visual updates that need to run on each displayed frame. A physics tick and a displayed frame can occur at different rates.
+
+[On Process](/visual-scripting/nodes/graph/on-process) · [Godot Node._physics_process](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-physics-process) · [AnimatableBody3D Sync to Physics](https://docs.godotengine.org/en/4.7/classes/class_animatablebody3d.html#class-animatablebody3d-property-sync-to-physics)

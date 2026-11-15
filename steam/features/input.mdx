@@ -1,0 +1,123 @@
+---
+title: "Read a Steam Input action"
+description: "Start Steam Input with your app's action manifest, detect a controller, and display its current binding."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Input turns a player's controller bindings into named game actions such as Reload. A digital action reports a press. An analog action reports a value such as a stick position. A glyph is a picture of the physical control bound to an action. If the player changes the binding, the same action can still drive the reload and the on-screen prompt can show the new button. [Valve's Steam Input guide](https://partner.steamgames.com/doc/features/steam_controller/getting_started_for_devs)
+
+Use a rendered Steam launch of your [test AppID](/steam/your-app) and a controller recognized by Steam.
+
+## Prepare the Reload action
+
+If your app already has Steam Input actions, choose one of its digital actions. Use that action and its set in place of `reload` and `Gameplay` in the code below. For a fresh test, save the following as a loose file named `training_input.vdf`, such as alongside your test executable. The `Button` block defines the digital Reload action. The English labels appear in the Steam controller interface. [Valve's action manifest guide](https://partner.steamgames.com/doc/features/steam_controller/action_manifest_file) · [In-game actions format](https://partner.steamgames.com/doc/features/steam_controller/iga_file)
+
+```text training_input.vdf
+"Action Manifest"
+{
+    "configurations" { }
+    "actions"
+    {
+        "Gameplay"
+        {
+            "title" "#TrainingGameplay"
+            "Button" { "reload" "#TrainingReload" }
+        }
+    }
+    "localization"
+    {
+        "english"
+        {
+            "TrainingGameplay" "Training gameplay"
+            "TrainingReload" "Reload"
+        }
+    }
+}
+```
+
+The sample leaves the default layout blank. Once Step 1 starts Steam Input for your game, open the game's controller layout in Steam and assign Reload to a controller button in Training gameplay. Save that personal layout. [Edit a controller layout in Steam](https://partner.steamgames.com/doc/features/steam_controller/getting_started_for_players)
+
+## 1. Start Steam Input and find a controller
+
+In the room from [Connect with Spacewar](/steam/connect), add this excerpt and call `_start_controller_test()` near the end of `_ready()` once Steam is ready. Set Steam Input Manifest on the room's root node to the absolute filesystem path to `training_input.vdf`. Leave it empty to use the AppID's existing Steam configuration. [SteamInput.start()](/api/classes/SteamInput/methods/start) · [SteamInput.controllers()](/api/classes/SteamInput/methods/controllers) · [Steam Input signals](/api/classes/SteamInput#signals)
+
+```gdscript
+@export var steam_input_manifest: String
+
+var _steam_input: SteamInput
+var _test_controller: SteamController
+
+
+func _start_controller_test() -> void:
+    _steam_input = _steam.input()
+    if _steam_input == null:
+        _status.text = "Steam Input is unavailable."
+        return
+    var result: Error = _steam_input.start(steam_input_manifest)
+    if result != OK:
+        _status.text = error_string(result)
+        return
+    _steam_input.controller_connected.connect(_on_controller_changed)
+    _steam_input.controller_disconnected.connect(_on_controller_changed)
+    _on_controller_changed(null)
+
+
+func _on_controller_changed(_controller: SteamController) -> void:
+    var controllers: Array[SteamController] = _steam_input.controllers()
+    _test_controller = controllers[0] if not controllers.is_empty() else null
+    _status.text = "Controller connected." if _test_controller != null else "Connect a Steam controller."
+```
+
+Try it. Plug in a controller and look for `Controller connected.` Disconnect it and check that the prompt asks you to connect again. This lesson uses the first controller. A multiplayer input screen can assign each returned controller view to a local seat.
+
+## 2. Select the action set and read Reload
+
+Add the declarations and process method below. At the end of `_on_controller_changed()`, call `_select_gameplay_actions()`. A controller uses the actions in its active set. Check `active` as well as `pressed` so an unbound action cannot look like a successful press. [SteamController.use_action_set()](/api/classes/SteamController/methods/use_action_set) · [SteamController.digital()](/api/classes/SteamController/methods/digital)
+
+```gdscript
+const GAMEPLAY_SET: StringName = &"Gameplay"
+const RELOAD_ACTION: StringName = &"reload"
+
+
+func _select_gameplay_actions() -> void:
+    if _test_controller == null:
+        return
+    var result: Error = _test_controller.use_action_set(GAMEPLAY_SET)
+    if result != OK:
+        _status.text = error_string(result)
+
+
+func _process(_delta: float) -> void:
+    if _test_controller == null:
+        return
+    var sample: SteamDigitalInputResult = _test_controller.digital(RELOAD_ACTION)
+    if not sample.ok or not sample.value.active:
+        _status.text = "Check the Reload action binding."
+        return
+    _status.text = "Reload pressed." if sample.value.pressed else "Release or press Reload."
+```
+
+Try it. Press and release the bound control. The status should report the press only while you hold the control. To trigger one reload per press in your game, compare the current `pressed` value to the previous frame and react when it becomes true. Read a stick action with `analog()` instead. [SteamController.analog()](/api/classes/SteamController/methods/analog)
+
+## 3. Display the actual button binding
+
+Add a TextureRect named `ReloadGlyph` under `CanvasLayer/Menu`. Add the functions below. After `_select_gameplay_actions()` in `_on_controller_changed()`, call `_refresh_reload_glyph()`. In `_start_controller_test()`, connect `_steam_input.bindings_changed` to `_on_bindings_changed`. Steam supplies the icon for the player's current binding. [SteamController.glyph()](/api/classes/SteamController/methods/glyph) · [SteamInput.bindings_changed](/api/classes/SteamInput#bindings_changed)
+
+```gdscript
+func _on_bindings_changed(controller: SteamController) -> void:
+    if controller == _test_controller:
+        _refresh_reload_glyph()
+
+
+func _refresh_reload_glyph() -> void:
+    var glyph: TextureRect = $CanvasLayer/Menu/ReloadGlyph
+    glyph.texture = null
+    if _test_controller == null:
+        return
+    var result: SteamTextureResult = _test_controller.glyph(RELOAD_ACTION)
+    if result.ok:
+        glyph.texture = result.value
+```
+
+Try it. Verify the icon matches the controller button. Save a different Reload binding in Steam's controller layout and return to the game. The icon should change, and the new button should update the status. Clear the glyph when the controller disconnects. Use `open_binding_panel()` if you want to offer that editor from inside the game. [SteamController.open_binding_panel()](/api/classes/SteamController/methods/open_binding_panel)

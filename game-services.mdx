@@ -1,142 +1,148 @@
 ---
 title: "Game scopes and service overrides"
-description: "Pass a game into your scene, resolve the nearest scope, and provide a transport when you need to."
+description: "Give a scene the right game handle, resolve a local game, and replace its direct LAN transport."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Boot once from a persistent node such as `Main`. [`Game.configure(LEVEL, PLAYER).boot(self)`](/api/classes/Game/methods/configure) gives you a [`Game`](/api/classes/Game) handle for that scene branch. Pass it directly to menus and other consumers you wire up in the boot script.
+A game scope is the scene branch that owns a booted game and its services. A match and a separate preview can each have a scope. Each menu should act on the game it belongs to.
 
-## Scene requirements
+## Choose how a script gets its game
 
-The examples use `res://scope_level.tscn` with two `Marker3D` nodes at distinct positions under `SpawnPoints`, and `res://scope_player.tscn` with one `Camera3D`. Both scenes have `Node3D` roots. Each script runs in its own `Node` scene.
+| Where you call from | Use |
+| --- | --- |
+| A menu, HUD, or controller wired up by the owner | Pass the typed `Game` handle returned by boot. |
+| A node already under the game owner | Use [Game.for_node(node)](/api/classes/Game/methods/for_node). It walks up the scene tree and returns the nearest live scope, or `null`. |
+| A process-wide tool with no owning scene branch | Use [Game.current()](/api/classes/Game/methods/current). It returns the explicitly selected game or the sole live game. It returns `null` when several live games have no explicit default. |
 
 ## Find the game from a pause menu
 
-Assign a **Return to title** button and a status label to the script. The parent starts the game. When the player presses the button, [`Game.for_node(return_button)`](/api/classes/Game/methods/for_node) finds the nearest game above it in the scene tree. Wait for `game.leave()` to finish before showing **Title screen** so the old session has time to close.
+Build a small fixed-world test with a saved `Node3D` level, a direct `SpawnPoints` child that contains a `Marker3D`, and a saved `Node3D` player scene that contains a `Camera3D`. For a visible check, put a mesh in view from the spawn. In a separate scene make a `Node` root, a `VBoxContainer` named `Menu`, and a `Button` named `Return` and `Label` named `Status` inside the menu. Set the button text to Return to title.
 
-```gdscript
+Attach this script to the new scene root and assign Level and Player in the Inspector. The root boots and starts the session. The menu button can resolve that same game through its own ancestry.
+
+```gdscript title="return_to_title.gd"
 extends Node
 
-const LEVEL: PackedScene = preload("res://scope_level.tscn")
-const PLAYER: PackedScene = preload("res://scope_player.tscn")
+@export var level: PackedScene
+@export var player: PackedScene
 
-@export var return_button: Button
-@export var status_label: Label
+@onready var _return_button: Button = $Menu/Return
+@onready var _status: Label = $Menu/Status
 
 
 func _ready() -> void:
-    return_button.disabled = true
-    return_button.pressed.connect(_return_to_title)
-    var game: Game = Game.configure(LEVEL, PLAYER).boot(self)
-    var started: GameResult = await game.play()
-    if not started.ok:
-        status_label.text = started.message
+    _return_button.disabled = true
+    var game: Game = Game.configure(level, player).boot(self)
+    var booted: GameResult = game.boot_result()
+    if not booted.ok:
+        _status.text = booted.message
         return
 
-    status_label.text = "Session ready"
-    return_button.disabled = false
+    var started: GameResult = await game.play()
+    if not started.ok:
+        _status.text = started.message
+        return
+
+    _status.text = "Session ready"
+    _return_button.pressed.connect(_return_to_title)
+    _return_button.disabled = false
 
 
 func _return_to_title() -> void:
-    var game: Game = Game.for_node(return_button)
+    var game: Game = Game.for_node(_return_button)
     if game == null:
-        status_label.text = "No game owns this button."
+        _status.text = "The game is unavailable."
         return
 
-    return_button.disabled = true
+    _return_button.disabled = true
     var result: GameResult = await game.leave()
-    if not result.ok:
-        status_label.text = result.message
-        return_button.disabled = false
-        return
-
-    return_button.hide()
-    status_label.text = "Title screen"
+    if result.ok:
+        _status.text = "Title screen"
+    else:
+        _status.text = result.message
+        _return_button.disabled = false
 ```
+
+Run this scene. Once the session is ready, click Return to title. The level disappears, the label changes to Title screen, and the Main scene stays open. `leave()` finishes before the menu displays the result. [Leave a game](/api/classes/Game/methods/leave)
 
 ## Select a game from a debug panel
 
-Assign a **Use match as default** check button. The script boots two games on separate branches, `Preview` and `Match`. A debug panel outside both branches can use [`Game.set_default()`](/api/classes/Game/methods/set_default) to choose the match. Toggle the button off and [`Game.current()`](/api/classes/Game/methods/current) returns `null` because both games are still attached and neither is selected.
+A debug panel outside both scopes can read [Game.current()](/api/classes/Game/methods/current) after calling [Game.set_default()](/api/classes/Game/methods/set_default). Use this only when the tool needs a process-wide selection. A node under Preview should still resolve the preview with `Game.for_node(self)` even if Match is the default.
 
-```gdscript
+In a new test scene, add a `Node` root with two empty `Node` children named `Preview` and `Match`. Add a `CheckButton` child named `UseMatch` with the text Use match as default. Assign a saved level and player as described in the pause-menu setup. The scopes stay idle, so neither mounts a level for this test.
+
+```gdscript title="select_match_scope.gd"
 extends Node
 
-const LEVEL: PackedScene = preload("res://scope_level.tscn")
-const PLAYER: PackedScene = preload("res://scope_player.tscn")
+@export var level: PackedScene
+@export var player: PackedScene
 
-@export var use_match_button: CheckButton
-
-var _match_owner: Node
+@onready var _match_owner: Node = $Match
+@onready var _use_match: CheckButton = $UseMatch
 
 
 func _ready() -> void:
-    var preview_owner: Node = Node.new()
-    preview_owner.name = "Preview"
-    add_child(preview_owner)
-
-    _match_owner = Node.new()
-    _match_owner.name = "Match"
-    add_child(_match_owner)
-
-    var config: GameConfig = Game.configure(LEVEL, PLAYER)
-    var preview: Game = config.boot(preview_owner)
+    _use_match.disabled = true
+    var config: GameConfig = Game.configure(level, player)
+    var preview: Game = config.boot($Preview)
     var match_game: Game = config.boot(_match_owner)
     if not preview.boot_result().ok or not match_game.boot_result().ok:
-        push_error("Could not attach both game scopes.")
-        use_match_button.disabled = true
+        push_error("Could not attach the preview and match games.")
         return
 
-    use_match_button.set_pressed_no_signal(false)
-    use_match_button.toggled.connect(_select_default)
+    _use_match.set_pressed_no_signal(false)
+    _use_match.toggled.connect(_select_default)
+    _use_match.disabled = false
 
 
 func _select_default(use_match: bool) -> void:
-    var selected: Game
-    if use_match:
-        selected = Game.for_node(_match_owner)
-        if selected == null:
-            use_match_button.set_pressed_no_signal(false)
-            push_warning("The match scope has retired.")
-            return
+    var selected: Game = Game.for_node(_match_owner) if use_match else null
+    if use_match and selected == null:
+        _use_match.set_pressed_no_signal(false)
+        push_warning("The match scope has retired.")
+        return
 
-    var status: int = Game.set_default(selected)
-    if status != OK:
-        use_match_button.set_pressed_no_signal(not use_match)
-        push_error("Could not update the default game.")
+    var selection_result: Error = Game.set_default(selected)
+    if selection_result != OK:
+        _use_match.set_pressed_no_signal(not use_match)
+        push_error("Could not select the match game.")
         return
 
     var current: Game = Game.current()
-    if current == null:
-        print("No default game selected.")
-    else:
-        print("Match selected. Current phase: %d" % current.get_phase())
+    print("Match is the current game." if current != null else "Choose a game scope.")
 ```
+
+With two scopes attached, enable Use match as default and check for Match is the current game in Output. Turn it off and check for Choose a game scope. Clearing the default returns to automatic lookup. It remains ambiguous while both scopes are alive.
 
 ## Know when a handle expires
 
-[`game.leave()`](/api/classes/Game/methods/leave) ends the session or cancels a pending start. The owner remains attached, so the same game can start another session. When the owner exits the scene tree, Crimson retires its attachment. A retained game handle and its scoped services cannot act on a replacement game. Boot again after the new owner enters the tree and give consumers the new handle.
+A game and its services belong to the owner where you booted it. Leaving a session keeps the owner and its attachment available for another start. Removing the owner from the scene tree retires that attachment. Keeping a reference to the old game or a service does not carry that scope into the new scene. Pass the new game handle to consumers after boot or resolve it under the new owner. [Game lifecycle](/game-runtime)
 
 ## Override the LAN transport
 
-LAN uses ENet by default. To choose how the game opens a connection, give it a [`GameProvider`](/api/classes/GameProvider). In `_register()`, use [`session_transport()`](/api/classes/GameBindings/methods/session_transport) to tell Crimson how to create a fresh transport for this game. This example returns the usual ENet transport and prints when it creates it, so you can see the override run.
+LAN uses ENet by default. Override the transport when you need an adapter for a direct LAN game. For instance, a test can build a fresh adapter for one game without changing how the Host button starts it.
 
-Pass the provider to [`provider()`](/api/classes/GameConfig/methods/provider) before `boot(self)`. The rest of the script still calls `game.host()` normally. Run the scene and look for `Created the test transport.` followed by `Test host ready.`.
+Subclass [GameProvider](/api/classes/GameProvider). In `_register()`, give [GameBindings.session_transport()](/api/classes/GameBindings/methods/session_transport) a factory that returns a fresh `SessionTransport`. The runtime calls the factory during boot and owns the resulting adapter for that attachment. A configured Steam or other online provider already owns the connection, so choose it or the direct transport override.
 
-```gdscript
+Create a new `Node` scene, attach this script, and assign the saved fixed-world level and player from the pause-menu setup. Assign a free local UDP port to Test Port if the default is already in use. The example returns an ENet adapter and logs its creation so you can see exactly when it ran.
+
+```gdscript title="test_transport.gd"
 extends Node
 
-const LEVEL: PackedScene = preload("res://scope_level.tscn")
-const PLAYER: PackedScene = preload("res://scope_player.tscn")
 const LOOPBACK_ADDRESS: String = "127.0.0.1"
 
-var game: Game
+@export var level: PackedScene
+@export var player: PackedScene
+@export_range(1, 65535) var test_port: int = 24831
+
+var _game: Game
 
 
 class TestTransportProvider extends GameProvider:
     func _register(bindings: GameBindings) -> void:
-        var status: int = bindings.session_transport(_make_transport)
-        if status != OK:
+        var registered: Error = bindings.session_transport(_make_transport)
+        if registered != OK:
             push_error("Could not register the test transport.")
 
 
@@ -147,14 +153,19 @@ class TestTransportProvider extends GameProvider:
 
 func _ready() -> void:
     var provider: GameProvider = TestTransportProvider.new()
-    game = Game.configure(LEVEL, PLAYER).lan().provider(provider).boot(self)
+    var config: GameConfig = Game.configure(level, player).lan().on_port(test_port)
+    _game = config.provider(provider).boot(self)
+    var booted: GameResult = _game.boot_result()
+    if not booted.ok:
+        push_error(booted.message)
+        return
 
-    var result: GameResult = await game.host(LOOPBACK_ADDRESS)
-    if not result.ok:
-        push_error(result.message)
+    var hosted: GameResult = await _game.host(LOOPBACK_ADDRESS)
+    if not hosted.ok:
+        push_error(hosted.message)
         return
 
     print("Test host ready.")
 ```
 
-Crimson creates the transport during boot. Return a new transport each time. Use this override with direct LAN play. Steam and other configured online providers supply their own connection. [Migrate an existing project](/migration)
+Run this scene and check Output for Created the test transport followed by Test host ready. The host binds to your own machine. Stop the scene to release that game and its session. [GameConfig.provider()](/api/classes/GameConfig/methods/provider) · [Multiplayer quickstart](/multiplayer-quickstart)

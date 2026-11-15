@@ -1,0 +1,77 @@
+---
+title: "Move the lobby to your own AppID"
+sidebarTitle: "5. Use your own AppID"
+description: "Set up an unreleased Steamworks app and rerun the same two-player lobby under its own AppID."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Keep the Godot project from [Unlock a Spacewar achievement](/steam/read-achievement). Give the same training room your own Steam identity. Then check that both accounts can connect and join under that ID. The next lesson plugs your own achievement into the objective you already built.
+
+## 1. Get your game's AppID
+
+If your game already has an AppID in Steamworks, open that app and copy its numeric ID. Otherwise, take these steps.
+
+1. Sign in to Steamworks as the person authorized to publish the game. For a new partner account, follow Steam Direct through the agreements, identity verification, and bank and tax paperwork. [Valve onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)
+2. Use an available app credit. If you need a new credit, Valve charges a Steam Direct fee of USD 100 or the local equivalent for each new app. In an existing partner account, an administrator pays the fee and the account that paid redeems that credit. [Steam Direct fee](https://partner.steamgames.com/doc/gettingstarted/appfee)
+3. On the Steamworks home page, choose Create new app... under Create A New Application. Create the game application, open its page, and copy the assigned AppID. [Steamworks home](https://partner.steamgames.com/) · [Create an application](https://partner.steamgames.com/doc/store/application)
+
+Keep the app unreleased for this test. You can leave the store page unpublished and use two licensed accounts with local builds. When the next lesson asks you to publish Steamworks settings, that makes the new configuration available to Steam clients. The public release is a separate process. [Test before release](https://partner.steamgames.com/doc/store/testing) · [Release process](https://partner.steamgames.com/doc/store/releasing)
+
+**Check.** The Steamworks app page shows your game's name and its assigned numeric AppID. Keep that number for the Inspector and the development launch command.
+
+## 2. Give both Steam accounts access
+
+Keep the two Steam accounts from the previous lesson. Each account needs its own license for this AppID.
+
+- For a teammate, use Users & Permissions → Add/Manage Users. After the teammate accepts the invitation, confirm it and add their account to the group that contains this app. Visibility Only grants access to the app through its developer license, called a Dev Comp package. Open the app's All Associated Packages, DLC, Demos And Tools page to check the package. Verify that the game appears in both accounts' Steam libraries. [Manage Steamworks users](https://partner.steamgames.com/doc/gettingstarted/managing_users) · [Developer test access](https://partner.steamgames.com/doc/store/testing)
+- For an external tester using the same AppID, Valve can approve a Release State Override key for pre-release access. Have the tester redeem the key on their own Steam account. [Valve's key rules](https://partner.steamgames.com/doc/features/keys)
+
+**Check.** Sign in on each PC and confirm the game appears in both Steam Libraries before opening Godot.
+
+## 3. Switch the existing room script
+
+Open `steam_room.gd`, the script attached to Main in `steam_room.tscn`. Replace the Test Group export and its comment with this property.
+
+```gdscript
+## AppID for this game in Steamworks.
+@export var steam_app_id: int
+```
+
+Replace `_settings()` with this method. This sets the expected AppID for the connection and keeps the lobby private. The rest of the room script stays in use.
+
+```gdscript steam_room.gd
+func _settings() -> SteamConfig:
+    var settings: SteamConfig = SteamConfig.new()
+    settings.app_id = steam_app_id
+    return settings
+```
+
+Set Steam App ID on Main to the number you copied. Clear Achievement API Name for now. Winner belongs to Spacewar, so the achievement row will show that it is unavailable until you add your own definition. Save the scene and use the same project on both PCs. [Expected launch AppID](/api/classes/SteamConfig/properties/app_id)
+
+**Check.** Reopen `steam_room.tscn` and confirm the Inspector shows your AppID and an empty Achievement API Name. The next step gives the staged Godot executable the same AppID.
+
+## 4. Repeat the host and guest test
+
+On both PCs, close the previous game window. Keep Steam running and sign in with the account you granted access. Use the staged Godot directory from the setup lesson. Replace the two example paths in the PowerShell commands and enter your AppID when prompted. The command updates `steam_appid.txt` in that folder and starts the room with the same AppID in the Overlay flag. [Local launch setup](/steam/setup#launch-with-an-appid) · [Valve's launch and license requirements](https://partner.steamgames.com/doc/sdk/api#SteamAPI_Init)
+
+```powershell
+$steamTestEngine = 'C:\SteamTest\Godot'
+$steamTestProject = 'C:\Games\SteamTutorial'
+[uint32]$steamAppId = Read-Host 'Enter your Steam AppID'
+if ($steamAppId -eq 0 -or $steamAppId -eq 480) {
+    throw 'Enter the AppID assigned to your game.'
+}
+
+Push-Location -LiteralPath $steamTestEngine
+try {
+    Set-Content -LiteralPath 'steam_appid.txt' -Value $steamAppId -Encoding ascii
+    & .\Godot_v4.7-stable_win64_console.exe --path $steamTestProject res://steam_room.tscn -- "--crimson-steam-overlay=$steamAppId"
+} finally {
+    Pop-Location
+}
+```
+
+**Check.** Wait for both menus to report your AppID and `Online: true`. Click Host on the first PC, then Invite and choose the guest in Steam's friend picker. Accept in Steam on the second PC, then click Join in the game when the invitation appears. The guest should report `Joined the training room.` and see the level. If a menu cannot start, check the AppID in the Inspector, the staged file and flag, and the license on the signed-in account. [Troubleshoot Steam](/steam/testing#diagnose-common-failures)
+
+[Previous · Unlock a Spacewar achievement](/steam/read-achievement) · [Next · Add your own achievement](/steam/add-achievement)

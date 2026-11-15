@@ -1,0 +1,38 @@
+---
+title: "Set Array Item"
+description: "Replace the item at an existing index and read the edited copy."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Set Array Item to replace one item in an ordered list, such as an unavailable checkpoint on a patrol route. Find it under Collections → Arrays.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/set-array-item.png" alt="Set Array Item node showing the execution arrows, Array, Index, and Value inputs, and Result and Succeeded outputs" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| In | Execution input | Runs the edit once when execution reaches the card. |
+| Array | Input · `Array` | Source array. Defaults to `[]`. |
+| Index | Input · `int` | Position to replace. Defaults to `0`. |
+| Value | Input · `Variant` | Replacement item. Defaults to `null`. |
+| Then | Execution output | Continues after publishing the result and status, including on failure. |
+| Result | Output · `Array` | Shallow copy with the replacement on success, or the input array on failure. |
+| Succeeded | Output · `bool` | True when the index exists and the replacement fits the array's element type. |
+
+## Reroute a patrol
+
+1. Connect [Make Array](/visual-scripting/nodes/values/make-array) containing the String `Airlock` to Array. Leave Index at `0` and wire `Workshop` to Value.
+2. Connect On Ready → Set Array Item → Debug → Print.
+3. Feed Result into [Get Array Item](/visual-scripting/nodes/values/get-array-item) at index `0`. Feed the lookup's Value to Print → Message.
+
+The output prints `Workshop`. Change the edit's Index to `1` to see `Airlock` from the unchanged array.
+
+## Store the edited result
+
+Read Result after the card executes. Use a variable setter on Then to keep the result in a variable. To handle a rejected edit separately, branch on Succeeded. Use [Append Array Item](/visual-scripting/nodes/values/append-array-item) to grow the array. An index equal to the current length is outside the range for replacement.
+
+A successful edit has its own array positions. Objects and nested collections in the copy still refer to the same values as the input.

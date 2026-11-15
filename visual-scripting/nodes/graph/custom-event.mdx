@@ -1,0 +1,27 @@
+---
+title: "Custom Event and Emit"
+description: "Start an Event Graph path with a typed payload."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a custom event to give the Event Graph a named entry point. Emit supplies its parameters from another path on the same script instance.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/custom-event.png" alt="Custom Event and Emit card and its visible pins in the Crimson editor" />
+</Frame>
+
+## Pins
+
+| Card | Pins | What happens |
+| --- | --- | --- |
+| Emit alarm_raised | Execution in, Location `String` in, execution out | Calls the event with the supplied location, then continues when the event returns. |
+| On alarm_raised | Execution out, Location `String` out | Starts the event path and makes the supplied location available. |
+
+The fields shown belong to this event's declaration. Other events expose their own parameter names and types.
+
+## Wiring
+
+Set Location to `Engine room` on the emit card. On the event entry, connect the execution arrow to Print and Location → Message. When Emit runs, Output shows `Engine room` before the emitter's outgoing path continues.
+
+Emit invokes the event synchronously. A nested event entered this way cannot suspend with Delay or Await Signal. A Godot-dispatched event can wait when it starts a supported top-level Event Graph path. [Event signatures and dispatch](/visual-scripting/reference/callable-graphs#start-a-custom-event-with-typed-values) · [Wait rules](/visual-scripting/nodes/flow/delay)

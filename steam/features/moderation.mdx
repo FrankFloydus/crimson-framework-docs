@@ -1,0 +1,46 @@
+---
+title: Review and act on a Steam report
+description: Submit match evidence, review the returned report, and tie any sanction to an authorized decision.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Let a player report an opponent after a training match, then review that report in your backend. Steam stores the report and can apply an app-scoped sanction when an authorized reviewer approves it. Use your own AppID and [publisher backend](/steam/publisher), with two test accounts you control. Keep the first test to report submission and a denied sanction. [Valve game bans and anti-cheat](https://partner.steamgames.com/doc/features/anticheat) · [Valve reporting service](https://partner.steamgames.com/doc/webapi/ICheatReportingService)
+
+## 1. Connect your review policy
+
+Before publisher boot, assign `settings.moderation_policy` to your [SteamModerationPolicy](/api/classes/SteamModerationPolicy). For the report action, look up the match in your database. Check the verified reporter participated and that the target was another player in that match. For a suspension or ban, resolve the target from the stored review, check the staff member's authority, and reserve a durable audit record. Return the approval for that exact request only after those checks. Record the result in the audit store even when the Steam outcome is unresolved. [Authorize a request](/api/classes/SteamModerationPolicy/methods/_authorize) · [Record its outcome](/api/classes/SteamModerationPolicy/methods/_record_outcome)
+
+**Check.** Pass your policy a report for a match the account did not play. Confirm it denies the action before your tool submits anything to Steam.
+
+## 2. Send a report tied to a match
+
+Append this excerpt to `steam_backend.gd`. Pass the verified reporter, the target Steam ID from a server match record, and the reason code from your game's report menu. Use a positive reason code. Store the receipt ID with the match evidence your own tool will display to reviewers.
+
+```gdscript steam_backend.gd
+func submit_match_report(
+    reporter: SteamIdentity, target_id: String, match_id: String, reason_code: int
+) -> String:
+    var evidence: SteamCheatEvidence = SteamCheatEvidence.player(match_id, reason_code, reporter)
+    var submitted: SteamCheatReportResult = await _publisher.moderation().report(target_id, evidence)
+    if not submitted.ok:
+        print(submitted.message)
+        return ""
+    return submitted.value.report_id
+```
+
+**Check.** Submit an approved report from the test match and confirm the backend stores the returned decimal report ID. Query the relevant Unix-time window with [reports()](/api/classes/SteamPublisherModeration/methods/reports). Continue with the returned [cursor](/api/classes/SteamCheatReportPage/properties/next_report_id) if another page is needed. [Build report evidence](/api/classes/SteamCheatEvidence/methods/player) · [Submit a report](/api/classes/SteamPublisherModeration/methods/report)
+
+## 3. Review before sanctioning
+
+Show the match and report together to the reviewer. The function below belongs to your authorized operator action. It takes the report ID and human-reviewed reason from the stored decision. Keep duration in seconds. Reserve the audit record in your policy before it approves this action. A successful receipt acknowledges a Steam action. View the player's current access in your game to verify its effect. [Suspend on a report](/api/classes/SteamPublisherModeration/methods/suspend)
+
+```gdscript steam_backend.gd
+func apply_reviewed_suspension(report_id: String, duration_seconds: int, reason: String) -> void:
+    var result: SteamModerationReceiptResult = await _publisher.moderation().suspend(
+        report_id, duration_seconds, reason
+    )
+    print("Steam acknowledged the suspension." if result.ok else result.message)
+```
+
+**Check.** Try the review action with a denied policy and verify the account can still connect. Test a real sanction only on a controlled account and applicable test AppID with Valve's policy requirements met. Confirm that the audit entry identifies the action and its result. The same reviewed workflow supports [ban()](/api/classes/SteamPublisherModeration/methods/ban) and [remove_ban()](/api/classes/SteamPublisherModeration/methods/remove_ban).

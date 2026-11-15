@@ -1,0 +1,27 @@
+---
+title: "Call a macro"
+description: "Reuse a graph fragment with named execution routes."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a macro when the caller needs to distinguish several execution exits from one reusable graph fragment.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/call-macro.png" alt="Call a macro card and its visible pins in the Crimson editor" />
+</Frame>
+
+## Pins
+
+| Pin | Direction | Meaning |
+| --- | --- | --- |
+| Default or named entries | Execution in | Opens the corresponding route on Macro Entry. |
+| Declared parameters | Data in | Values available inside the called graph. |
+| Named exits | Execution out | A matching Return route resumes this caller here. |
+| Declared results | Data out | Values the macro supplied on that route, when configured. |
+
+## Wiring
+
+For `route_access`, connect a Boolean to Allowed. The macro uses a [Branch](/visual-scripting/nodes/flow/branch) and routes True to its Accepted return and False to Denied. The caller can connect each exit to a separate response.
+
+A macro can expose several execution inputs as well as outputs. Each route must match at the call card and inside the macro. For a callable Godot method with one continuation, use a [function](/visual-scripting/nodes/graph/call-function). [Macro signatures and extraction](/visual-scripting/reference/callable-graphs)

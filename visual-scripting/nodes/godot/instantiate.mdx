@@ -1,0 +1,28 @@
+---
+title: "Instantiate"
+description: "Create a fresh node tree from a PackedScene resource."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Drop a saved scene asset on the canvas and choose Instantiate, or search for Instantiate from a `PackedScene` output.
+
+<Frame caption="The scene asset is assigned in Target. An enum variable supplies the runtime Edit State.">
+  <img src="/images/visual-scripting/nodes/instantiate.png" alt="Instantiate card with a PackedScene target, an Edit State input wired from a variable, and a Result output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Creates a fresh instance of the scene. |
+| Target | `PackedScene` input | The saved scene used as a template. Feed it a scene asset or a `PackedScene` wire. |
+| Edit State | `PackedScene.GenEditState` input | Defaults to Disabled (`GEN_EDIT_STATE_DISABLED`). Use that default at runtime. |
+| Result | `Node` output | The detached root of the new scene instance. Read it after the call runs. |
+| Right arrow | Execution output | Continues after Godot completes the call. |
+
+## Put the instance in the scene tree
+
+Wire On Ready → Instantiate → Add Child. Connect Result to Add Child → Node and use Parent to choose the destination. The runtime scene tree shows a new copy of the scene beneath that parent. A fresh call makes another copy.
+
+If you need a property declared on the scene root's subtype, cast Result to that type before accessing it. [Add Child](/visual-scripting/nodes/godot/add-child) · [Godot PackedScene.instantiate](https://docs.godotengine.org/en/4.7/classes/class_packedscene.html#class-packedscene-method-instantiate)

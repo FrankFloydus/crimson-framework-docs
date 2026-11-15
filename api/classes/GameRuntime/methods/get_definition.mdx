@@ -25,7 +25,7 @@ get_definition() -> GameDefinition
 
 ### Show the rules in a co-op pause menu
 
-The pause screen tells players how many seats the match has and whether friends can still join.
+Attach to a Control used as the pause menu. Its owner supplies the running GameRuntime, and the menu supplies a rules Label and Resume button. Press the action assigned to ui_cancel after the local player spawns. The menu shows the running match's capacity, port, and drop-in policy.
 
 ```gdscript
 extends Control

@@ -1,0 +1,56 @@
+---
+title: "Create your first graph"
+sidebarTitle: "First graph"
+description: "Run one event and see how an execution wire and a data wire work together."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+import { VisualScriptExample } from '/snippets/visual-script-example.jsx';
+import { graph } from '/snippets/visual-graphs/first-graph-message.mdx';
+
+Make one graph print a message in Godot. You need a project with [Crimson installed](/installation) and one scene with a `Node` root.
+
+## Connect the event to an action
+
+1. Save the scene as `first_graph.tscn`. Select the root in the Scene dock and choose Attach Script. Select Crimson Visual Script in Language and keep Inherits set to `Node`. Create the script, then click its icon in the Scene dock if the graph did not open.
+2. Right-click the Event Graph canvas and search for On Ready. Click the result to place it. Right-click again, search for Print, and choose the result under Debug.
+3. Drag from the white arrow on the right of On Ready to the white arrow on the left of Print. Type `Graph ready` in Message and press Enter.
+4. Save the scene and press F6 to run it. Open Output at the bottom of the Godot editor if it does not appear automatically. Look for `Graph ready` once, then stop the scene with F8.
+
+<Frame caption="On Ready starts Print through the white execution wire. The Message field supplies the text.">
+  <img src="/images/visual-scripting/tutorials/ready-action.png" alt="On Ready connected to Print with Graph ready set in the Message field" />
+</Frame>
+
+## Supply the message through a wire
+
+1. Add String from Constants. The new card appears as Literal. Enter `Graph ready from a wire` in Value and press Enter.
+2. Drag the colored Result pin on Literal to the Message pin on Print. Leave the white wire from On Ready connected.
+3. Press F6 again. Output now shows `Graph ready from a wire` once. The data wire supplies the new text while On Ready still decides when Print runs.
+
+<Tabs>
+  <Tab title="Visual Script">
+    <VisualScriptExample graph={graph} label="On Ready and a String literal connected to Print" />
+
+    To use this example directly, choose **Copy graph**. In Godot, open the Event Graph of a Crimson Visual Script on your `Node` and press Ctrl+V on the canvas. If the script already has On Ready, find the imported Custom Event and add its Emit node to your existing start flow. Save the script and run the scene.
+  </Tab>
+  <Tab title="GDScript">
+    The equivalent script prints the same message when its node is ready. Attach it to the scene root in place of the Visual Script if you want to run the GDScript version.
+
+    ```gdscript
+    extends Node
+
+    const READY_MESSAGE: String = "Graph ready from a wire"
+
+
+    func _ready() -> void:
+        print(READY_MESSAGE)
+    ```
+  </Tab>
+</Tabs>
+
+<Frame caption="Output in Godot after the scene runs with the wired message.">
+  <img src="/images/visual-scripting/tutorials/output-dock.png" alt="Godot Output displays Graph ready from a wire once after playing the saved scene" />
+</Frame>
+
+[How graphs run](/visual-scripting/graph-language) · [Graph editor controls](/visual-scripting/editor)

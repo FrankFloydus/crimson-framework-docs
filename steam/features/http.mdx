@@ -1,0 +1,53 @@
+---
+title: Read a web response
+description: Fetch JSON through Steam HTTP and show the difference between a failed connection and an HTTP error.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Show a server clock in the training room by making a small HTTPS request. Steam HTTP sends requests from the game process and returns the response to Godot. The public Steam server-info endpoint needs neither credentials nor a private AppID, so you can use Spacewar for both checkpoints. [Valve Steam HTTP](https://partner.steamgames.com/doc/api/ISteamHTTP) · [Server-info endpoint](https://partner.steamgames.com/doc/webapi/ISteamWebAPIUtil#GetServerInfo)
+
+## 1. Fetch a response
+
+In the [connected training room](/steam/connect), add a button named `CheckClock` under `CanvasLayer/Menu` and give it the text Check Steam clock. Append this function to `steam_room.gd`. At the end of successful Steam setup in `_ready()`, add `$CanvasLayer/Menu/CheckClock.pressed.connect(_check_steam_clock)`.
+
+```gdscript steam_room.gd
+const STEAM_CLOCK_URL: String = "https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/"
+const CLOCK_TIMEOUT_MS: int = 5000
+
+func _check_steam_clock() -> void:
+    var http: SteamHttp = _steam.http()
+    if http == null or not http.is_available():
+        print("Steam HTTP is unavailable.")
+        return
+
+    var response: SteamHttpResponseResult = await http.with_timeout(CLOCK_TIMEOUT_MS).fetch(STEAM_CLOCK_URL)
+    if not response.ok:
+        print("Request failed: ", response.message)
+        return
+    print("HTTP ", response.value.get_status())
+```
+
+`fetch()` sends a GET and waits while Steam receives the response. `response.ok` reports whether transport completed. A server can still return an HTTP error such as 404, so keep the numerical status in the output. [Steamworks.http()](/api/classes/Steamworks/methods/http) · [fetch()](/api/classes/SteamHttpOptions/methods/fetch)
+
+**Check.** Run, click Check Steam clock, and look for `HTTP 200` in Output.
+
+## 2. Read the clock only from a successful reply
+
+Replace the final `print()` in `_check_steam_clock()` with the lines below. The response status tells you whether the endpoint served the request. Then JSON decoding and the expected field tell you whether the response contained something your UI can use. [is_successful()](/api/classes/SteamHttpResponse/methods/is_successful) · [json()](/api/classes/SteamHttpResponse/methods/json)
+
+```gdscript steam_room.gd
+    if not response.value.is_successful():
+        print("Clock endpoint returned HTTP ", response.value.get_status())
+        return
+    var decoded: SteamJsonResult = response.value.json()
+    if not decoded.ok or not (decoded.value is Dictionary):
+        print("Clock endpoint did not return a JSON object.")
+        return
+    var data: Dictionary = decoded.value
+    print("Steam server time: ", data.get("servertimestring", "unavailable"))
+```
+
+**Check.** The button now prints the server's time. Temporarily change `GetServerInfo` in the URL to `MissingClock` and test again. You should see the endpoint or transport error without a displayed clock. Restore the URL.
+
+For requests that need a custom body or a Cancel button, start with [request()](/api/classes/SteamHttpOptions/methods/request), then retain the [operation returned by send()](/api/classes/SteamHttpRequest/methods/send). Use a [publisher backend](/steam/publisher) for calls that require a Steam publisher key.

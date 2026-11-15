@@ -27,46 +27,4 @@ static for_node(node: Node) -> Game
 
 ## Example
 
-### Return to the title screen after a match
-
-Click Return to title to end the training session and show the title screen. [Game scope setup](/game-services#find-the-game-from-a-pause-menu)
-
-```gdscript
-extends Node
-
-const LEVEL: PackedScene = preload("res://scope_level.tscn")
-const PLAYER: PackedScene = preload("res://scope_player.tscn")
-
-@export var return_button: Button
-@export var status_label: Label
-
-
-func _ready() -> void:
-    return_button.disabled = true
-    return_button.pressed.connect(_return_to_title)
-    var game: Game = Game.configure(LEVEL, PLAYER).boot(self)
-    var started: GameResult = await game.play()
-    if not started.ok:
-        status_label.text = started.message
-        return
-
-    status_label.text = "Session ready"
-    return_button.disabled = false
-
-
-func _return_to_title() -> void:
-    var game: Game = Game.for_node(return_button)
-    if game == null:
-        status_label.text = "No game owns this button."
-        return
-
-    return_button.disabled = true
-    var result: GameResult = await game.leave()
-    if not result.ok:
-        status_label.text = result.message
-        return_button.disabled = false
-        return
-
-    return_button.hide()
-    status_label.text = "Title screen"
-```
+[Return to the title screen after a match](/api/classes/Game/methods/leave#example)

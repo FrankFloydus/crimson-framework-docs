@@ -32,7 +32,7 @@ Pick a Camera3D from this same player scene.
 
 ### Choose first-person or chase view before spawning
 
-Choose first-person or chase view before entering a solo range. The first-person view hides the player's body while the chase view keeps it visible.
+Attach to a menu Node. Assign a room with a Marker3D under SpawnPoints. Assign a Node3D player template with direct Camera3D children named Eyes and ChaseCamera, a visible Node3D named Body, and a LocalPlayerView node named LocalPlayerView. Assign the menu Control, First Person CheckButton, Play button, and status Label. Change First Person before pressing Play to choose which camera takes over.
 
 ```gdscript
 extends Node

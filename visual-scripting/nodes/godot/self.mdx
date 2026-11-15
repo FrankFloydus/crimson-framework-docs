@@ -1,0 +1,24 @@
+---
+title: "Self"
+description: "Get the exact Godot node running this instance of the graph."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Choose Scene → Self when an input needs the node that owns the running visual script.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/self.png" alt="Compact Self card with a typed object output" />
+</Frame>
+
+## Output
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| The script's base class, such as `Node3D` | Object output | Returns the node running this graph instance. The card has no execution pins. |
+
+The output type comes from the script's base class. If two nodes share the asset, each graph instance reads its own owner. For a member on a subtype, use [Cast](/visual-scripting/nodes/godot/cast) first.
+
+## Target the current instance
+
+In a `Node3D` graph, wire Self into the Target of Set Position. Supply a `Vector3` and trigger the setter from On Ready. Each node using that graph moves itself. A compatible Target (Self) pin uses the same owner when left unwired. An explicit Self wire makes that choice visible on the graph. [Scene object reference](/visual-scripting/reference/scene-nodes#choose-where-the-reference-comes-from)

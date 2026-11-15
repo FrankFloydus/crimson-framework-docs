@@ -1,0 +1,45 @@
+---
+title: "Visual scripting"
+description: "Understand Crimson graph scripts and find the node reference for the behavior you need."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Crimson Visual Scripting defines Godot node behavior with graphs. An event starts an execution path, and values reach each action through typed data wires. A visual script can use scene nodes, resources, and methods from other scripts in the same project.
+
+## Learn the workspace
+
+| Topic | What it covers |
+| --- | --- |
+| [Scripts and scenes](/visual-scripting/scripts-and-scenes) | Script assets, compatible base classes, per-node instances, and scene ownership. |
+| [Graph workspace](/visual-scripting/editor) | Open a script, add cards, drag items from Godot's docks, and find nodes or references. |
+| [Read a graph](/visual-scripting/graph-language) | Follow execution and data. Use the [socket legend](/visual-scripting/pin-colors) to recognize pin types. |
+
+## Tutorial
+
+[Run your first graph](/visual-scripting/first-graph) uses one event and one action to show how an execution wire and a data wire work together.
+
+## Author and organize graphs
+
+| Topic | What it covers |
+| --- | --- |
+| [Declarations](/visual-scripting/declarations) | Variables, typed collections, Inspector overrides, and dragging declarations into a graph. |
+| [Enums](/visual-scripting/enums) | Name states, create a variable of that type, and route execution through a Switch on Enum. |
+| [Functions, macros, and events](/visual-scripting/reference/callable-graphs) | Define signatures, open subgraphs, and connect call sites. |
+| [Graph Tools](/visual-scripting/graph-tools) | Edit and organize graphs. Straighten wires, align cards, arrange a selection, and configure automatic wiring. |
+
+## Find the right node
+
+[Browse the node reference](/visual-scripting/node-catalog) by task. Start with [On Ready](/visual-scripting/nodes/graph/on-ready) for initialization, [On Process](/visual-scripting/nodes/graph/on-process) for frame updates, or [On Physics Process](/visual-scripting/nodes/graph/on-physics-process) for physics ticks. Illustrated entries show the actual card and explain its pins and behavior.
+
+## Integrate, export, and debug
+
+| Topic | What it covers |
+| --- | --- |
+| [Godot integration](/visual-scripting/godot-integration) | Scene references, scripts, services, signals, input, and resources. |
+| [Custom Script](/visual-scripting/custom-script) | Use typed pins and GDScript inside a graph. |
+| [Export a visual script](/visual-scripting/export) | Verify attached graphs and their resource dependencies in an exported build. |
+| [Debugger](/visual-scripting/debugging) | Pause, step, follow values, and inspect the call stack. |
+| [Troubleshooting](/visual-scripting/troubleshooting) | Diagnose runtime problems and recover from save or dependency issues. |
+
+[VisualScript class reference](/api/classes/VisualScript)

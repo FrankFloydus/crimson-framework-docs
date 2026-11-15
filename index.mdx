@@ -5,31 +5,33 @@ description: "Reusable game systems for solo and multiplayer games in Godot."
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Crimson Framework gives your Godot game the systems to start a session, bring players into a shared world, travel between levels, and pick up from a checkpoint. You decide how the game plays, what players see, and what progress they keep.
+Crimson Framework helps you build solo and multiplayer games in Godot. It can load a level, place players, and keep a shared game in sync. It also provides player controls, inventory, checkpoints, Steamworks services, and an editor for visual scripts.
 
-Use the systems together or add them as your game needs them. A solo game can use Crimson for an item inventory and saved progress. A co-op game can let one player host and invite friends through Steam. You can also add Steam features such as achievements and cloud saves to an existing game.
+Use Game Runtime when a menu or lobby needs to start and end play. You can also add features to a game that already starts through Godot, such as an inventory grid or Steam achievements.
 
 <CardGroup cols={2}>
   <Card title="Install Crimson" icon="download" href="/installation">
     Add Crimson to your Godot project.
   </Card>
   <Card title="Start a solo game" icon="play" href="/quickstart">
-    Build a small 3D world and start an offline game step by step.
+    Make a test level and start and leave an offline session from one button.
   </Card>
   <Card title="Host and join a multiplayer game" icon="users" href="/multiplayer-quickstart">
     Start a LAN game and connect a second player on the same computer.
   </Card>
-  <Card title="Integrate Steam" icon="gamepad" href="/steam/overview">
-    Add Steam features or set up online play.
+  <Card title="Build a grid backpack" icon="box" href="/inventory/quickstart">
+    Pack items and see them occupy cells in a working inventory.
   </Card>
 </CardGroup>
 
 ## Explore the framework
 
-| Domain | Start here |
+| I want to… | Start here |
 | --- | --- |
-| Game Runtime | Learn how a game boots, mounts a world, and owns its services. [Game lifecycle](/game-runtime) |
-| Player movement | Give a character walking, jumping, and camera control. [Player movement](/player-controls) |
-| Multiplayer | Choose how players connect, then keep their movement in sync. [Multiplayer models](/multiplayer) |
-| Inventory | Learn how grids store items and build an interactive backpack. [Inventory](/inventory) |
-| Steam Integration | Choose app services, multiplayer, or trusted publisher features. [Steam Integration](/steam/overview) |
+| Load levels or save progress | [Game lifecycle](/game-runtime) · [Checkpoints](/checkpoints) |
+| Move a character or change its bindings | [Player controls](/player-controls) · [Input Maps](/input-maps) |
+| Choose a multiplayer setup | [Multiplayer models](/multiplayer) |
+| Manage items, equipment, and pickups | [Inventory](/inventory) |
+| Build behavior in a graph | [Visual Scripting](/visual-scripting) |
+| Add Steam friends, achievements, or online play | [Steam Integration](/steam/overview) |
+| Look up a class, method, or property | [API Reference](/api/overview) |

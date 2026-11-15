@@ -1,131 +1,260 @@
 ---
 title: "Build a grid backpack"
-description: "Run a visible backpack with buttons that pack supplies and a grid that shows where each item fits."
+description: "Build, run, and test a single backpack as you add packing, selection, rotation, and removal."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Build a backpack with four columns and three rows. Add a wide medkit or a tall radio and watch the item fill its cells. When there is no room, the bag keeps the items it already holds.
+Start with an empty backpack. You’ll draw its cells, store two supplies, and give the player controls to pack, rotate, and remove items. Run the same scene after each step. The next lesson adds dragging to the backpack you build here. [How the inventory fits together](/inventory)
 
-The grid stores placements in cells. Your interface turns each placement into a rectangle on screen. The excerpts below show how the complete script connects the two.
+## 1. Draw an empty backpack
 
-## Pack an item
+In a project with [Crimson installed](/installation), create a scene with a `Control` root named `Backpack`. Apply the Full Rect layout preset to the root. Add these two `Label` children. Use a test viewport of at least 640 by 440 pixels so the controls you add later fit.
 
-[`Inventory.grid(BAG_SIZE)`](/api/classes/Inventory/methods/grid) creates an empty grid. The medkit uses two columns by one row. The radio uses one column by two rows. Each click generates a unique instance ID so the grid can hold several items of the same kind.
+| Child name | Position | Text |
+| --- | --- | --- |
+| `Title` | `(24, 20)` | Supply backpack |
+| `Status` | `(24, 364)` | Empty backpack. |
 
-```gdscript
-var id: StringName = StringName("%s_%d" % [item_name.to_lower(), _next_id])
-var error: Error = _bag.add(id, footprint)
-```
+Save the scene under any filename. Attach a GDScript named `backpack.gd` to Backpack. Replace its contents with this block. [Attach a Godot script](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/scripting_first_script.html)
 
-[`add()`](/api/classes/SpatialInventory/methods/add) places the unrotated footprint at the first fit, scanning each row from left to right. If it returns `ERR_CANT_CREATE`, the bag stays as it was. After `OK`, store the display name under the new ID and redraw the grid.
-
-## Draw the committed placement
-
-Each [`InventoryItemView`](/api/classes/InventoryItemView) from [`items()`](/api/classes/SpatialInventory/methods/items) supplies the top-left cell and the unrotated footprint. Swap width and height for a rotated item, then multiply the origin and size by the cell's pixel size to get the rectangle.
-
-```gdscript
-for item: InventoryItemView in _bag.items():
-    var footprint: Vector2i = item.footprint
-    if item.rotated:
-        footprint = Vector2i(footprint.y, footprint.x)
-    var bounds: Rect2 = Rect2(Vector2(item.origin * CELL_PIXELS), Vector2(footprint * CELL_PIXELS))
-```
-
-## Run the backpack
-
-Use a `VBoxContainer` root with this complete script. It creates the grid and controls. [Install Crimson Framework](/installation)
-
-```gdscript
-extends VBoxContainer
+```gdscript backpack.gd
+extends Control
 
 const BAG_SIZE: Vector2i = Vector2i(4, 3)
+const GRID_ORIGIN: Vector2 = Vector2(24, 64)
 const CELL_PIXELS: int = 80
-const WINDOW_MARGIN: Vector2 = Vector2(24, 24)
-const ITEM_INSET: float = 3.0
-const TEXT_INSET: Vector2 = Vector2(10, 25)
+
+
+func _draw() -> void:
+    for row: int in range(BAG_SIZE.y):
+        for column: int in range(BAG_SIZE.x):
+            var cell: Rect2 = _rect_at(Vector2i(column, row), Vector2i.ONE)
+            draw_rect(cell, Color("#263546"))
+            draw_rect(cell, Color("#526780"), false)
+
+
+func _rect_at(origin: Vector2i, footprint: Vector2i) -> Rect2:
+    return Rect2(GRID_ORIGIN + Vector2(origin * CELL_PIXELS), Vector2(footprint * CELL_PIXELS))
+```
+
+The backpack counts columns and rows from zero. `_rect_at()` turns a cell address into pixels. For example, column 1 is 80 pixels to the right of column 0. You’ll reuse that conversion when an item covers several cells.
+
+**Check.** Press F6 while the scene is open. You should see four columns, three rows, and `Empty backpack.` underneath.
+
+<Frame caption="The first run gives you an empty grid and a place to report what the inventory did.">
+  <img src="/images/inventory/quickstart-empty.png" alt="The empty four-column by three-row backpack with its title and Empty backpack status." />
+</Frame>
+
+## 2. Pack two items into the inventory
+
+The cells you drew are the view. Create a `SpatialInventory` of the same size to keep track of which cells are actually occupied. Use `_pack()` for both starting items so they share one placement check. Add these declarations and methods at the bottom of `backpack.gd`, outside `_rect_at()`.
+
+```gdscript backpack.gd
 const MEDKIT_SIZE: Vector2i = Vector2i(2, 1)
 const RADIO_SIZE: Vector2i = Vector2i(1, 2)
-const CELL_COLOR: Color = Color("#263546")
-const GRID_COLOR: Color = Color("#526780")
-const ITEM_COLOR: Color = Color("#29716d")
+const MEDKIT_ID: StringName = &"medkit"
+const RADIO_ID: StringName = &"radio"
 
-var _bag: SpatialInventory
-var _grid: Control
-var _status: Label
+@onready var _status: Label = $Status
+
+var _bag: SpatialInventory = Inventory.grid(BAG_SIZE)
 var _names: Dictionary[StringName, String] = {}
-var _next_id: int = 1
 
 
 func _ready() -> void:
-    position = WINDOW_MARGIN
-    var title: Label = Label.new()
-    title.text = "Supply backpack"
-    add_child(title)
-
-    _grid = Control.new()
-    _grid.custom_minimum_size = Vector2(BAG_SIZE * CELL_PIXELS)
-    _grid.draw.connect(_draw_grid)
-    add_child(_grid)
-
-    var buttons: HBoxContainer = HBoxContainer.new()
-    add_child(buttons)
-    _add_button(buttons, "Pack medkit", _pack.bind("Medkit", MEDKIT_SIZE))
-    _add_button(buttons, "Pack radio", _pack.bind("Radio", RADIO_SIZE))
-    _add_button(buttons, "Empty bag", _empty_bag)
-
-    _status = Label.new()
-    add_child(_status)
-    _empty_bag()
+    _bag.changed.connect(queue_redraw)
+    if _pack(MEDKIT_ID, "Medkit", MEDKIT_SIZE) and _pack(RADIO_ID, "Radio", RADIO_SIZE):
+        _status.text = "Two items packed."
 
 
-func _add_button(parent: HBoxContainer, caption: String, action: Callable) -> void:
-    var button: Button = Button.new()
-    button.text = caption
-    button.pressed.connect(action)
-    parent.add_child(button)
-
-
-func _empty_bag() -> void:
-    _bag = Inventory.grid(BAG_SIZE)
-    _names.clear()
-    _status.text = "Pack supplies to fill the backpack."
-    _grid.queue_redraw()
-
-
-func _pack(item_name: String, footprint: Vector2i) -> void:
-    var id: StringName = StringName("%s_%d" % [item_name.to_lower(), _next_id])
-    var error: Error = _bag.add(id, footprint)
-    if error == ERR_CANT_CREATE:
-        _status.text = "%s does not fit in the backpack." % item_name
-        return
-    if error != OK:
-        _status.text = error_string(error)
-        return
-
-    _next_id += 1
-    _names[id] = item_name
-    _status.text = "Packed %s." % item_name
-    _grid.queue_redraw()
-
-
-func _draw_grid() -> void:
-    for row: int in range(BAG_SIZE.y):
-        for column: int in range(BAG_SIZE.x):
-            var cell: Rect2 = Rect2(Vector2(column, row) * CELL_PIXELS, Vector2.ONE * CELL_PIXELS)
-            _grid.draw_rect(cell, CELL_COLOR)
-            _grid.draw_rect(cell, GRID_COLOR, false)
-
-    var font: Font = _grid.get_theme_default_font()
-    for item: InventoryItemView in _bag.items():
-        var footprint: Vector2i = item.footprint
-        if item.rotated:
-            footprint = Vector2i(footprint.y, footprint.x)
-        var bounds: Rect2 = Rect2(Vector2(item.origin * CELL_PIXELS), Vector2(footprint * CELL_PIXELS))
-        _grid.draw_rect(bounds.grow(-ITEM_INSET), ITEM_COLOR)
-        _grid.draw_string(font, bounds.position + TEXT_INSET, _names[item.id])
+func _pack(id: StringName, caption: String, footprint: Vector2i) -> bool:
+    var result: Error = _bag.add(id, footprint)
+    if result != OK:
+        _status.text = "%s does not fit." % caption if result == ERR_CANT_CREATE else error_string(result)
+        return false
+    _names[id] = caption
+    _status.text = "Packed %s." % caption
+    return true
 ```
 
-Run the scene and select **Pack medkit**, then **Pack radio**. The medkit starts at cell `(0, 0)` and the radio at `(2, 0)`. Keep packing until the next item does not fit, then select **Empty bag** to start over.
+The medkit’s footprint is two columns wide and one row high. The radio’s is one column wide and two rows high. `add()` finds the first free spot from the top left, so the medkit goes at `(0, 0)` and the radio at `(2, 0)`. Keep their labels in `_names` and record each label only after the grid accepts the item. [Create a grid](/api/classes/Inventory/methods/grid) · [Add an item](/api/classes/SpatialInventory/methods/add)
 
-Next, pick up an item with the mouse and move it to a new spot. [Drag and drop](/inventory/drag-and-drop)
+**Check.** Restart the scene. The empty grid now has the status `Two items packed.` The inventory has accepted both shapes. The next step makes those placements visible.
+
+<Frame caption="The status confirms that the model holds two items. The drawing code still only draws cells.">
+  <img src="/images/inventory/quickstart-model.png" alt="An empty four-by-three grid with the status Two items packed." />
+</Frame>
+
+## 3. Draw the items where they fit
+
+Draw the items over the existing cells using the placements returned by the inventory. At the end of `_draw()`, after both loops, add this line. Indent it once so it runs after the cells are drawn.
+
+```gdscript backpack.gd
+    _draw_items()
+```
+
+Append these helpers to the script.
+
+```gdscript backpack.gd
+func _draw_items() -> void:
+    var font: Font = get_theme_default_font()
+    for item: InventoryItemView in _bag.items():
+        var tile: Rect2 = _rect_at(item.origin, _occupied_size(item)).grow(-3.0)
+        draw_rect(tile, Color("#29716d"))
+        draw_string(font, tile.position + Vector2(8, 23), _names[item.id])
+
+
+func _occupied_size(item: InventoryItemView) -> Vector2i:
+    return Vector2i(item.footprint.y, item.footprint.x) if item.rotated else item.footprint
+```
+
+Each item view gives you the committed origin, original footprint, and rotation. Use the origin and occupied size to draw one tile over the item’s cells. Look up the caption by ID. The `changed` connection from the previous step tells Godot to redraw whenever the model commits a change. [Read the placements](/api/classes/SpatialInventory/methods/items)
+
+**Check.** Restart the scene. The medkit should span the first two cells across the top. The radio should cover two cells down in column 2.
+
+<Frame caption="The same grid now draws each supply from its stored placement.">
+  <img src="/images/inventory/quickstart-placements.png" alt="The medkit fills two cells side by side and the radio fills two cells vertically." />
+</Frame>
+
+## 4. Pack more supplies until the bag refuses
+
+Add an `HBoxContainer` named `Actions` under Backpack at position `(24, 320)`. Add a `Button` named `PackMedkit` under Actions. Set its text to Pack medkit. The container will lay out the buttons as you add them.
+
+At the end of `_ready()`, connect the button. Line this up with the existing `_bag.changed.connect()` line, outside the `if` block.
+
+```gdscript backpack.gd
+    _pack_button.pressed.connect(_pack_medkit)
+```
+
+Append the button reference and its handler.
+
+```gdscript backpack.gd
+@onready var _pack_button: Button = $Actions/PackMedkit
+
+var _next_medkit: int = 1
+
+
+func _pack_medkit() -> void:
+    var id: StringName = StringName("medkit_%d" % _next_medkit)
+    if _pack(id, "Medkit", MEDKIT_SIZE):
+        _next_medkit += 1
+```
+
+Every medkit needs its own ID so you can move or remove that particular copy later. The button reuses `_pack()`. A successful pack draws the new item through the model’s existing `changed` connection.
+
+**Check.** Restart, then press Pack medkit four times. The first three presses add medkits. The fourth says `Medkit does not fit.` Two empty cells remain in the right column. They’re stacked vertically, and a medkit needs two cells side by side.
+
+<Frame caption="A grid can have empty cells and still reject a particular shape.">
+  <img src="/images/inventory/quickstart-full.png" alt="Five items in the backpack, two empty cells aligned vertically, and Medkit does not fit below the buttons." />
+</Frame>
+
+## 5. Select an item from any cell it covers
+
+Append these members. The mouse arrives in pixels. Subtract the grid’s starting position, divide by the cell size, and round down to get the clicked cell.
+
+```gdscript backpack.gd
+var _selected: StringName = &""
+
+
+func _gui_input(event: InputEvent) -> void:
+    var click: InputEventMouseButton = event as InputEventMouseButton
+    if click == null or click.button_index != MOUSE_BUTTON_LEFT or not click.pressed:
+        return
+
+    var item: InventoryItemView = _bag.item_at(_cell_at(click.position))
+    _selected = item.id if item != null else &""
+    _status.text = "Selected %s." % _names[_selected] if item != null else "Select an item first."
+    queue_redraw()
+
+
+func _cell_at(point: Vector2) -> Vector2i:
+    return Vector2i(((point - GRID_ORIGIN) / CELL_PIXELS).floor())
+```
+
+In `_draw_items()`, replace the existing `draw_rect(tile, Color("#29716d"))` line with the two lines below.
+
+```gdscript backpack.gd
+        var fill: Color = Color("#3d8780") if item.id == _selected else Color("#29716d")
+        draw_rect(tile, fill)
+```
+
+`item_at()` finds the item from any cell it covers. Store its ID so later actions can find the latest placement. Selection changes only the UI, so this handler requests a redraw itself. [Look up an item by cell](/api/classes/SpatialInventory/methods/item_at)
+
+**Check.** Restart and click the radio’s lower cell. The entire radio should highlight and the status should say `Selected Radio.` Click an empty cell to clear the highlight.
+
+## 6. Rotate the selected item in place
+
+Rotation changes the shape the grid must fit at the selected item’s current origin. Add a `Button` named `Rotate` to Actions and set its text to Rotate selected. Append this handler and button reference.
+
+```gdscript backpack.gd
+@onready var _rotate_button: Button = $Actions/Rotate
+
+
+func _rotate_selected() -> void:
+    for item: InventoryItemView in _bag.items():
+        if item.id != _selected:
+            continue
+
+        var result: Error = _bag.try_move(item.id, item.origin, not item.rotated)
+        if result != OK:
+            _status.text = "%s cannot rotate here." % _names[item.id]
+            return
+        _status.text = "Rotated %s." % _names[item.id]
+        return
+
+    _status.text = "Select an item to rotate."
+```
+
+Connect it at the end of `_ready()`, after the Pack medkit connection.
+
+```gdscript backpack.gd
+    _rotate_button.pressed.connect(_rotate_selected)
+```
+
+Read the selected item’s current placement and pass its current origin back to `try_move()`. Ask for the opposite rotation. The grid allows the result to cover the item’s own starting cells and checks the other destination cells for blockers. [Move or rotate an item](/api/classes/SpatialInventory/methods/try_move)
+
+**Check.** In a fresh run, select the radio and click Rotate selected. It should become two cells wide at the same origin. Click again to stand it upright. Then pack a medkit, select the first medkit at `(0, 0)`, and try rotating it. The newly packed medkit blocks the row below, so the first medkit keeps its shape.
+
+<Frame caption="The radio lies sideways after a successful rotation. Both its ID and top-left cell stay the same.">
+  <img src="/images/inventory/quickstart-rotated.png" alt="Backpack showing the highlighted radio spanning columns 2 and 3 in the top row." />
+</Frame>
+
+## 7. Remove an item and reuse its cells
+
+Add a `Button` named `Remove` to Actions. Set its text to Remove selected. Append this reference and method to the script.
+
+```gdscript backpack.gd
+@onready var _remove_button: Button = $Actions/Remove
+
+
+func _remove_selected() -> void:
+    if _selected == &"":
+        _status.text = "Select an item to remove."
+        return
+
+    var result: Error = _bag.remove(_selected)
+    if result != OK:
+        _status.text = error_string(result)
+        return
+
+    _status.text = "Removed %s." % _names[_selected]
+    _names.erase(_selected)
+    _selected = &""
+```
+
+Add the connection at the end of `_ready()`, after the Rotate selected connection.
+
+```gdscript backpack.gd
+    _remove_button.pressed.connect(_remove_selected)
+```
+
+`remove()` releases the cells by item ID. Once it succeeds, erase the display label and clear the selected ID. The grid’s change signal redraws the bag. [Remove an item](/api/classes/SpatialInventory/methods/remove)
+
+**Check.** Restart. Pack three more medkits, select the first medkit at the top left, and click Remove selected. Its two cells should become empty. Click Pack medkit again. The new item should fill those cells.
+
+<Frame caption="Removing the selected medkit freed the top-left cells for the next pack.">
+  <img src="/images/inventory/quickstart-space-freed.png" alt="The backpack reports Removed Medkit and shows the two freed cells at the top left." />
+</Frame>
+
+You now have a backpack that packs, selects, rotates, and removes items. Take this same scene and script to the next lesson. [Add drag and drop](/inventory/drag-and-drop)

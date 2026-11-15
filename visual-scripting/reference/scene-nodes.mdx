@@ -1,0 +1,64 @@
+---
+title: "Scene nodes and object lifetime"
+sidebarTitle: "Scene nodes"
+description: "Choose a scene reference or constructor and keep the resulting object available for later paths."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A graph can refer to a node that already exists or construct a new one. A reference reaches an existing object. A constructor produces a new object when execution reaches it. The object's source determines when it can be used.
+
+## Choose where the reference comes from
+
+| What you need | Use | What the graph resolves |
+| --- | --- | --- |
+| The node running this graph | [Self](/visual-scripting/nodes/godot/self) | The script owner, typed by the graph's base class. |
+| An existing child or sibling in a known location | [Scene reference](/visual-scripting/nodes/godot/scene-reference) | A path relative to the script owner. Select the intended owner before dragging the target from the Scene dock. |
+| A target that changes by scene instance | [Exported typed variable](/visual-scripting/graph-language#variables-and-state) | The object assigned on that instance in the Inspector. An unset object variable contains `null`. |
+| A named shared service | [Singleton](/visual-scripting/nodes/godot/singleton) | The existing engine singleton or project Autoload. |
+
+Each of these is a data source. Connect the object to a Target pin, then use the receiving node's own execution rules. A property getter generally runs when a downstream action needs it. A method needs an execution arrow even when it only reads data. [Godot calls](/visual-scripting/reference/godot-calls#read-a-property-or-run-a-call)
+
+## When a reference is valid
+
+| Situation | What to check |
+| --- | --- |
+| A different instance uses the same graph | A Self reference now resolves to that instance. A scene reference resolves its path relative to that instance. |
+| A referenced node moved or was removed | Select the card and check Source in Details. Reading a path without a live node stops the path with a diagnostic. Replace the reference or switch to an exported variable. |
+| The object has the expected base type but a more specific method is needed | Pull from a more specific type or use [Cast](/visual-scripting/nodes/godot/cast) and read its typed output on Success. |
+| A node was scheduled for deletion | Avoid passing it to a downstream method. A node queued for deletion is unavailable as a scene reference. |
+
+A typed variable or pin can also name a project script. Pick a saved `class_name` under Script References. A compatible object must use that script or a script derived from it. The same rule applies to a script-specific cast. [Project code in the picker](/visual-scripting/reference/godot-calls#use-project-code-and-services)
+
+## Choose what to create
+
+| Creation card | Inputs | Result |
+| --- | --- | --- |
+| [Create Node](/visual-scripting/nodes/godot/create-node) | A concrete Godot node class selected in the picker. | One detached node typed to that class. |
+| [Instantiate](/visual-scripting/nodes/godot/instantiate) | A `PackedScene` asset, such as a reusable pickup scene. | The root of a new detached scene instance, declared as `Node`. |
+| [Create from Script](/visual-scripting/nodes/godot/create-from-script) | A concrete saved GDScript and its `_init` arguments. | One typed script instance, based on `Node` or `RefCounted`. |
+
+Wire execution through the constructor before reading its output. For a `Node` that belongs in the running scene, connect the output to Add Child → Node and run Add Child in the same path. Leave Parent unwired to attach it to the graph owner. Wire a different parent to place the child elsewhere. A path can use the child's constructor output after the attachment.
+
+To verify the parent, expand the destination node in Godot's Remote scene tree during play. Add Child changes the running hierarchy. Godot's scene file and ownership rules control which children a later scene save or pack includes. [Add Child pins and failures](/visual-scripting/nodes/godot/add-child) · [Godot Node.owner](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-property-owner)
+
+## Construct from a project script
+
+Use Create from Script from the picker or drop a `.gd` file and select that action. Crimson uses the saved script's real constructor and exposes supported reflected parameters. Built-in scripts, abstract scripts, and unsupported base classes are outside the constructor picker.
+
+- Enter or wire a required constructor argument on its named input.
+- Leave optional inputs untouched to use their defaults. If GDScript computes an earlier default at runtime, fill that argument explicitly before supplying a later positional input.
+- Replace the card if the `_init` signature changes. Its stored parameter IDs and types must match the current script.
+- Attach a newly created `Node` before the invocation finishes. Keep a `RefCounted` instance in a variable if a later event needs it.
+
+Use the constructor example on the [Create from Script card](/visual-scripting/nodes/godot/create-from-script) to see how the output type carries members from the saved script.
+
+## Resolve shared services
+
+| Service | Picker group | Resolution |
+| --- | --- | --- |
+| Built-in engine singleton | Singletons → Engine | A stock singleton such as Engine or Input. |
+| Registered custom engine singleton | Singletons → Engine | Available for discovery when registered with a runtime class in the editor. It must also be registered before the graph reads it during play. |
+| Project Autoload | Singletons → Autoloads | Found by the name registered in Project Settings → Globals → Autoload. The service can be a script or a saved scene. |
+
+Autoload lookup uses the running scene tree. A scene reference to another gameplay node and an Autoload are different kinds of lifetime dependencies. A scene reference must resolve from each instance of the script, while the Autoload name identifies a shared node across the project. [Godot singletons and Autoload](https://docs.godotengine.org/en/4.7/tutorials/scripting/singletons_autoload.html)

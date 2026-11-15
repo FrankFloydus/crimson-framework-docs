@@ -1,0 +1,60 @@
+---
+title: "Add Steam playback controls"
+description: "Check whether the Steam client exposes music controls, then let a player pause or resume its current queue."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+The Steam Music binding controls the Steam client's current queue when that player is available. It is useful for an optional Steam playback panel. Use Godot's audio system for music included in your game. [Valve's Steam Music interface](https://partner.steamgames.com/doc/api/ISteamMusic)
+
+Start with the room from [Connect with Spacewar](/steam/connect). For a playback test, use a Steam client with the music player enabled and a track already queued. In the room, add a Button named `Music` under `CanvasLayer/Menu` with the text “Pause or resume Steam music.”
+
+## 1. Check whether the client can play music
+
+Add this code to `steam_room.gd`. Call `_set_up_music_panel()` near the end of `_ready()` after Steam is ready. First verify the service itself and then check whether the player's music controls are enabled. [SteamMusic.status()](/api/classes/SteamMusic/methods/status) · [SteamMusicStatus.enabled](/api/classes/SteamMusicStatus/properties/enabled)
+
+```gdscript
+var _steam_music: SteamMusic
+
+
+func _set_up_music_panel() -> void:
+    _steam_music = _steam.music()
+    if _steam_music != null:
+        _steam_music.playback_changed.connect(_refresh_music_panel)
+    _refresh_music_panel()
+
+
+func _refresh_music_panel() -> void:
+    var button: Button = $CanvasLayer/Menu/Music
+    button.disabled = true
+    if _steam_music == null:
+        _status.text = "Steam music controls unavailable."
+        return
+    var current: SteamMusicStatusResult = _steam_music.status()
+    if not current.ok or not current.value.enabled:
+        _status.text = "Steam music controls unavailable."
+        return
+    button.disabled = false
+    var playing: bool = current.value.playback == SteamMusicStatus.PLAYING
+    _status.text = "Steam is playing music." if playing else "Steam music is paused or idle."
+```
+
+Try it. Start a Steam track and look for `Steam is playing music.` On a client without this feature, the unavailable message appears and the button stays disabled.
+
+## 2. Let the player pause or resume
+
+Add this function, then connect `Music.pressed` to `_toggle_steam_music` in `_set_up_music_panel()`. Check playback when the button is pressed. Steam can receive playback commands from outside your game. [SteamMusic.pause()](/api/classes/SteamMusic/methods/pause) · [SteamMusic.play()](/api/classes/SteamMusic/methods/play) · [SteamMusic.playback_changed](/api/classes/SteamMusic#playback_changed)
+
+```gdscript
+func _toggle_steam_music() -> void:
+    var current: SteamMusicStatusResult = _steam_music.status()
+    if not current.ok:
+        _status.text = current.message
+        return
+    var playing: bool = current.value.playback == SteamMusicStatus.PLAYING
+    var result: Error = _steam_music.pause() if playing else _steam_music.play()
+    if result != OK:
+        _status.text = error_string(result)
+```
+
+Try it. With a Steam track playing, click the button once to pause and once to resume. Listen for the change and check the status updated by the playback event. For separate controls, the same service can change the current track and adjust the Steam player's volume. [SteamMusic.next()](/api/classes/SteamMusic/methods/next) · [SteamMusic.set_volume()](/api/classes/SteamMusic/methods/set_volume)

@@ -1,51 +1,68 @@
 ---
 title: "Run a dedicated LAN server"
-description: "Start a playerless world from a Godot scene and wait for Crimson's native readiness marker."
+description: "Start a headless world, confirm when it can accept players, and join it from a separate process."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-A dedicated server loads the world without spawning a local player. Every seat is available to remote players. You’ll create a server and a client that use the same world and player scenes. Start with an empty Godot 4.7 project with Crimson installed. [Installation](/installation)
+Use a dedicated server when players need a world owned by a separate process. The server runs the level without a local player. A client runs from its own entry scene and joins once the server reports that it is ready.
 
-## Create the shared scenes
+## Prepare the shared scenes
 
-- `res://world.tscn` has a `Node3D` root and two `Marker3D` spawn points at distinct positions under a child named `SpawnPoints`.
-- `res://player.tscn` has a `Node3D` root and one `Camera3D`.
+Start in a Godot 4.7 project with Crimson installed. Use your own filenames for these two scenes. Both the server and the client load the same saved assets. [Installation](/installation)
 
-## Create the server scene
+| Scene | Minimum setup |
+| --- | --- |
+| Level | A `Node3D` root with a direct child named `SpawnPoints`. Add two `Marker3D` children under it at different positions. For a visual check, add geometry the player camera can see. |
+| Player | A `Node3D` root with one `Camera3D`. A single camera makes clear which view Crimson should activate for a client. |
 
-Use this script on the `Node` root of `res://server.tscn`. Name the root `Main` on the server and client so their runtime paths match.
+The example leaves two seats open. A dedicated server uses no seat itself.
+
+## Create the server entry
+
+Save a plain `Node` scene as `server.tscn`. Name its root `Main` and attach the script below. In the root's Inspector, assign your saved level and player scenes to Level Scene and Player Scene. Name the client root `Main` too so the runtime has the same node path in both processes.
 
 ```gdscript
 extends Node
 
-const LEVEL: PackedScene = preload("res://world.tscn")
-const PLAYER: PackedScene = preload("res://player.tscn")
+const GUEST_SEATS: int = 2
+const SERVER_PORT: int = 24830
+
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
 
 
 func _ready() -> void:
-    Game.configure(LEVEL, PLAYER).lan().boot_server(self)
+    Game.configure(level_scene, player_scene).lan(GUEST_SEATS).on_port(SERVER_PORT).boot_server(self)
 ```
 
-[`boot_server()`](/api/classes/GameConfig/methods/boot_server) prepares the LAN game. With the server role, Crimson loads the world and starts accepting players. Wait for the readiness line before connecting a client.
+[`boot_server()`](/api/classes/GameConfig/methods/boot_server) prepares the attached game. With the explicit server role, Crimson also loads the level and starts the listener. Launching this scene without that role only boots the game.
 
-## Create the client scene
+## Create the client entry
 
-Use this script on the `Main` root of `res://client.tscn`. It uses the same world, player, and capacity as the server and calls [`join(address)`](/api/classes/Game/methods/join) when it starts.
+Create a second plain `Node` scene named `Main` and save it as `client.tscn`. Attach this script and assign the same two scenes in the Inspector. This entry joins on launch.
 
 ```gdscript
 extends Node
 
-const LEVEL: PackedScene = preload("res://world.tscn")
-const PLAYER: PackedScene = preload("res://player.tscn")
-const SERVER_ADDRESS: String = "127.0.0.1"
+const GUEST_SEATS: int = 2
+const SERVER_PORT: int = 24830
+
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+@export var server_address: String = "127.0.0.1"
 
 
 func _ready() -> void:
-    var game: Game = Game.configure(LEVEL, PLAYER).lan().boot(self)
-    var result: GameResult = await game.join(SERVER_ADDRESS)
-    if not result.ok:
-        push_error(result.message)
+    var game: Game = Game.configure(level_scene, player_scene).lan(GUEST_SEATS).on_port(SERVER_PORT).boot(self)
+    var setup: GameResult = game.boot_result()
+    if not setup.ok:
+        push_error(setup.message)
+        return
+
+    var joined: GameResult = await game.join(server_address)
+    if not joined.ok:
+        push_error(joined.message)
         return
 
     print("Joined the dedicated server.")
@@ -53,14 +70,20 @@ func _ready() -> void:
 
 ## Launch and connect
 
-From the directory containing `project.godot`, pass the scene path and put Crimson's arguments after Godot's `--` separator. Replace the executable path with the path to your Godot console build.
+In PowerShell, open the directory that contains `project.godot`. Replace the executable path below with the location of your Godot console build.
 
 ```powershell
 & 'C:\path\to\Godot_v4.7-stable_win64_console.exe' --headless --path . res://server.tscn -- --crimson-role=server
 ```
 
-Wait for `[Crimson] READY server 7000`, then run `client.tscn`. A successful join logs `Joined the dedicated server.` Stop the client and press **Ctrl+C** in the server terminal. If server launch fails, Crimson prints `[Crimson] ERROR server` with the reason and exits with status `1`.
+1. Wait for `[Crimson] READY server 24830`. This line means the world is loaded and the listener can accept the client.
+2. Open `client.tscn` in Godot and run it with F6. Output shows `Joined the dedicated server.` and the player's camera shows the shared level.
+3. Close the client, then press Ctrl+C in the server's terminal.
 
-The launcher binds to `127.0.0.1` by default. For other machines on your LAN, use `--crimson-bind=<server-lan-address>` and tell clients to join that address. You can override the UDP port with `--crimson-port=<port>`. Set the same port on the client using [`on_port()`](/api/classes/GameConfig/methods/on_port).
+| What you see | What to check |
+| --- | --- |
+| The server never prints a readiness line. | Check the launch command for `-- --crimson-role=server`. Inspect any `[Crimson] ERROR server` line in the terminal. A failed server launch exits with status `1`. |
+| The server is ready and the client cannot join. | Check the client address and ensure both processes use UDP port `24830`. Check that both entry roots are named `Main` and reference the same scenes. |
+| You want guests on another LAN machine. | Pass `--crimson-bind=<server-lan-address>` after Godot's separator and set Server Address on each client to that address. The launcher defaults to loopback. |
 
-For a custom launch flow, call [`await game.serve()`](/api/classes/Game/methods/serve) on a booted server profile and handle its [`GameResult`](/api/classes/GameResult). For a Steam server, see [Steam dedicated servers](/steam/dedicated-servers).
+If a port is already occupied, use another port on both sides. The server accepts `--crimson-port=<port>`, while the client sets its port through [`on_port()`](/api/classes/GameConfig/methods/on_port). For custom startup that your game controls, await [`game.serve()`](/api/classes/Game/methods/serve) and handle its result. [Steam dedicated servers](/steam/dedicated-servers)

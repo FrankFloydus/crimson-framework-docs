@@ -1,0 +1,35 @@
+---
+title: "Append Array Item"
+description: "Add an element to the end of an array and read the edited copy."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Append Array Item to add an entry after every existing item. Find it under Collections → Arrays.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/append-array-item.png" alt="Append Array Item node with Array and Value inputs, Result and Succeeded outputs, and two execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| In | Execution input | Runs the edit once when execution reaches the card. |
+| Array | Input · `Array` | Source array. Defaults to `[]`. |
+| Value | Input · `Variant` | Item to append. Defaults to `null`. |
+| Then | Execution output | Continues on both success and failure. |
+| Result | Output · `Array` | Shallow copy with the new last item, or the input array if the edit fails. |
+| Succeeded | Output · `bool` | True when the array accepts the supplied item. |
+
+## Add a waypoint
+
+1. Leave Array unwired and connect the String literal `Loading bay` to Value.
+2. Connect On Ready → Append Array Item → Debug → Print.
+3. Feed Result into [Get Array Item](/visual-scripting/nodes/values/get-array-item) at index `0`. Feed the lookup's Value to Print → Message.
+
+The output prints `Loading bay` because appending to an empty array creates its first element.
+
+## Handle a typed array
+
+An array with a declared element type accepts only values that fit that type. If an `Array[String]` receives an integer, Succeeded is `false` and Result is the original array. To retain a successful edit, use Result in a variable setter after Then.

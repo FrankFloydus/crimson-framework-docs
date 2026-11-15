@@ -1,0 +1,6 @@
+/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */
+
+/* Getting started identifies the Guides group in both sidebar layouts. */
+#navigation-items > div:has(> .sidebar-group > li[data-title="Getting started"]) > .sidebar-group > li[data-title] > button[aria-expanded] {
+  font-weight: 700;
+}

@@ -17,15 +17,13 @@ play() -> Variant
 
 ## Return value
 
-`Variant`
-
 Await the call to receive [`GameResult`](/api/classes/GameResult).
 
 ## Example
 
 ### Open the training room from the title screen
 
-Press Play to mount the training room and give the player control. The menu hides after the local player spawns.
+Attach this script to a menu's live Node. Assign a Node3D level with a Marker3D in SpawnPoints, and a Node3D player scene with one Camera3D. Assign the menu Control, its Play button, and a status Label in the Inspector. Press Play to spawn the player and hide the menu.
 
 ```gdscript
 extends Node

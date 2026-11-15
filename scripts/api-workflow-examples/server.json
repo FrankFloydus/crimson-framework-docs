@@ -1,8 +1,8 @@
 [
   {
-    "title": "Boot the cargo yard from a headless launcher",
-    "setup": "Launch the headless scene with `-- --crimson-role=server`. The server opens four guest seats and reports when the cargo yard is ready.",
-    "code": "extends Node\n\nconst CARGO_YARD: StringName = &\"cargo_yard\"\nconst SERVER_PORT: int = 24830\nconst GUEST_SEATS: int = 4\n\n@export var yard: PackedScene\n@export var player: PackedScene\n\nfunc _ready() -> void:\n    var setup: GameConfig = Game.configure(yard, player).world_id(CARGO_YARD)\n    setup = setup.lan(GUEST_SEATS).on_port(SERVER_PORT)\n    var server: Game = setup.boot_server(self)\n    server.world_ready.connect(_on_world_ready)\n\nfunc _on_world_ready(world_id: StringName, _epoch: int) -> void:\n    print(\"Dedicated world is ready: \", world_id)\n",
+    "title": "Start a playerless LAN world from a headless launcher",
+    "setup": "Assign the same level and player scenes on the server and client. Launch the server with `-- --crimson-role=server` and wait for its readiness line. [Dedicated LAN setup](/dedicated-lan#create-the-server-entry)",
+    "code": "extends Node\n\nconst GUEST_SEATS: int = 2\nconst SERVER_PORT: int = 24830\n\n@export var level_scene: PackedScene\n@export var player_scene: PackedScene\n\n\nfunc _ready() -> void:\n    Game.configure(level_scene, player_scene).lan(GUEST_SEATS).on_port(SERVER_PORT).boot_server(self)",
     "members": [
       "GameConfig.methods.boot_server"
     ]

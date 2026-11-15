@@ -1,0 +1,84 @@
+---
+title: "Find a public game"
+description: "Publish an open practice lobby, quick-join it, then let the player select a specific match."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Add a Find a Game button when players should be able to join an open match without arranging an invitation. Use the same two Windows PCs, signed-in accounts, room scenes, and unique test group from [Host and join on Steam](/steam/listen-servers). Close the previous match on both PCs. The search remains scoped to the running game's AppID and test group.
+
+## 1. Publish an open room
+
+In the room setup, change the line that gets your settings to the line below. Keep the rest of the startup code. The returned settings allow other Steam players using the same test group to find the lobby once the host is ready. [SteamConfig.public_games()](/api/classes/SteamConfig/methods/public_games) · [Valve's lobby visibility rules](https://partner.steamgames.com/doc/features/multiplayer/matchmaking)
+
+```gdscript steam_room.gd
+    var settings: SteamConfig = _settings().public_games()
+```
+
+**Check.** Relaunch both copies. Click Host on the first PC. Its player camera should show the training room. Keep it there while the second copy stays at the menu.
+
+## 2. Join the first compatible room
+
+Add a Find a Game Button to the room menu. Append this function to the script and connect the button's `pressed` signal to `_find_a_game`. The call searches and tries a compatible listing. The result arrives after the world is ready or the attempt fails. [Game.find_and_join()](/api/classes/Game/methods/find_and_join)
+
+```gdscript steam_room.gd
+func _find_a_game() -> void:
+    if _state != MenuState.READY:
+        return
+    _set_state(MenuState.BUSY)
+    _status.text = "Finding a game…"
+    var joined: GameResult = await _game.find_and_join()
+    _status.text = "Joined the training room." if joined.ok else joined.message
+    _set_state(MenuState.JOINED if joined.ok else MenuState.READY)
+```
+
+**Check.** Click Find a Game on the second PC. It should load the same room. Close the guest, then stop the host and restart the guest alone. Another search should report that it found no suitable match. Use the returned message in the menu so the player can tell an empty search from a connection failure.
+
+## 3. Let the player pick a room
+
+Add a Refresh Rooms Button and an OptionButton named `Rooms` to the game's menu. Append the functions and field below. Connect Refresh Rooms' `pressed` signal to `_refresh_rooms`, and Rooms' `item_selected` signal to `_join_room`. With this flow players can compare rooms before joining. Keep each displayed row paired with the typed listing that produced it. [SteamLobbyQuery](/api/classes/SteamLobbyQuery) · [Game.join_listing()](/api/classes/Game/methods/join_listing)
+
+```gdscript steam_room.gd
+const REQUIRED_OPEN_SEATS: int = 1
+const ROOM_RESULT_LIMIT: int = 10
+
+@onready var _room_options: OptionButton = $CanvasLayer/Menu/Rooms
+var _rooms: Array[SteamListing] = []
+var _room_search_pending: bool = false
+
+
+func _refresh_rooms() -> void:
+    if _state != MenuState.READY or _room_search_pending:
+        return
+    _room_search_pending = true
+    _room_options.disabled = true
+    _room_options.clear()
+    _rooms.clear()
+    var search: SteamLobbyQuery = _steam.lobbies().query()
+    search = search.with_room_for(REQUIRED_OPEN_SEATS).limit(ROOM_RESULT_LIMIT)
+    var found: SteamListingsResult = await search.fetch()
+    _room_search_pending = false
+    if not found.ok:
+        _status.text = found.message
+        return
+    _rooms = found.value
+    for room: SteamListing in _rooms:
+        _room_options.add_item("%s (%d/%d)" % [room.name, room.players, room.capacity])
+    _room_options.select(-1)
+    _room_options.disabled = _rooms.is_empty()
+    _status.text = "Choose a room." if not _rooms.is_empty() else "No open rooms."
+
+
+func _join_room(room_index: int) -> void:
+    if _state != MenuState.READY or room_index < 0 or room_index >= _rooms.size():
+        return
+    _set_state(MenuState.BUSY)
+    _room_options.disabled = true
+    var joined: GameResult = await _game.join_listing(_rooms[room_index])
+    _status.text = "Joined the selected room." if joined.ok else joined.message
+    _room_options.select(-1)
+    _room_options.disabled = joined.ok
+    _set_state(MenuState.JOINED if joined.ok else MenuState.READY)
+```
+
+**Check.** Host again, click Refresh Rooms on the guest, and look for a row with an open seat. Choose it and confirm the guest sees the room. Repeat the search, close the host before selecting its row, and verify the guest reports a join failure. A listing is a snapshot. Its owner or open seats can change before the player selects it, so Crimson checks the live room again on join.

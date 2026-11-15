@@ -27,7 +27,7 @@ Returns null while the scope is inactive.
 
 ### Show subscribed Workshop maps in the custom map browser
 
-Press Refresh in Custom Maps to load titles for maps the player subscribes to in Steam Workshop. Selecting a map passes its published ID to the game.
+Use a Steam app with Workshop configured. Assign a live SteamClient, Refresh button, ItemList, and status label, and use an account subscribed to one of the app's maps. The map_selected signal passes your loader the published ID.
 
 ```gdscript
 extends Control

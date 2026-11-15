@@ -1,0 +1,57 @@
+---
+title: "Save a Steam screenshot"
+description: "Request a Steam capture from a game button, then save a game-owned frame with a location."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Let a player save a training-room photo to the Steam screenshot library. Steam can grab the rendered game directly, or Crimson can submit an image you prepared, such as a photo-mode picture with a location tag. [Valve's screenshot guide](https://partner.steamgames.com/doc/features/screenshots)
+
+Use your [own test AppID](/steam/your-app) and [launch the room with the Overlay](/steam/setup). Add a button named `Screenshot` under `CanvasLayer/Menu`. Give it the text “Save screenshot.”
+
+## 1. Request a screenshot and wait for the save
+
+Add the following to `steam_room.gd`. At the end of `_ready()`, after Steam is ready, call `_set_up_screenshots()`. Subscribe first so the status can distinguish a capture request from a saved image. [SteamScreenshots.capture()](/api/classes/SteamScreenshots/methods/capture) · [SteamScreenshots.screenshot_ready](/api/classes/SteamScreenshots#screenshot_ready)
+
+```gdscript
+var _screenshots: SteamScreenshots
+
+
+func _set_up_screenshots() -> void:
+    _screenshots = _steam.screenshots()
+    var button: Button = $CanvasLayer/Menu/Screenshot
+    if _screenshots == null or not _screenshots.is_available():
+        button.disabled = true
+        _status.text = "Steam screenshots are unavailable."
+        return
+    _screenshots.screenshot_ready.connect(_on_screenshot_saved)
+    button.pressed.connect(_capture_screen)
+
+
+func _capture_screen() -> void:
+    var result: Error = _screenshots.capture()
+    _status.text = "Screenshot requested." if result == OK else error_string(result)
+
+
+func _on_screenshot_saved(_photo: SteamScreenshot) -> void:
+    _status.text = "Screenshot saved in Steam."
+```
+
+Try it. Press Save screenshot. The label should change from `Screenshot requested.` to `Screenshot saved in Steam.` Check the image in the game's Steam screenshot library. Steam's own screenshot hotkey can also emit this signal. For a specific game's capture with metadata, use the submission result in the next step.
+
+## 2. Save a prepared frame with a location
+
+Add this function to the same script. In `_set_up_screenshots()`, connect `button.pressed` to `_save_photo` in place of `_capture_screen`. Your game chooses the image and label. Waiting for the post-draw signal lets the test take the already rendered frame. [SteamScreenshots.from_image()](/api/classes/SteamScreenshots/methods/from_image) · [SteamScreenshotRequest.at()](/api/classes/SteamScreenshotRequest/methods/at) · [SteamScreenshotRequest.submit()](/api/classes/SteamScreenshotRequest/methods/submit)
+
+```gdscript
+func _save_photo() -> void:
+    await RenderingServer.frame_post_draw
+    var image: Image = get_viewport().get_texture().get_image()
+    var result: SteamScreenshotResult = await _screenshots.from_image(image).at("Training Room").submit()
+    if not result.ok:
+        _status.text = result.message
+        return
+    _status.text = "Photo saved with location." if result.value.annotations_accepted else "Photo saved. Check its tags."
+```
+
+Try it. Save another frame and check the library for the new “Training Room” location. A saved photo can have rejected annotations. Check `annotation_errors` when Steam saves the image but declines a tag. [SteamScreenshot.annotations_accepted](/api/classes/SteamScreenshot/properties/annotations_accepted) · [SteamScreenshot.annotation_errors](/api/classes/SteamScreenshot/properties/annotation_errors)

@@ -1,0 +1,26 @@
+---
+title: "Make Vector2"
+description: "Assemble a two-dimensional vector from its X and Y components."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Make Vector2 when you need to set two coordinates independently, such as the position of a status label. Find it under Values.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/make-vector2.png" alt="Make Vector2 node with X set to 40.0, Y set to 20.0, and a Value output" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| X | Input · `float` | First component. Defaults to `0.0`. |
+| Y | Input · `float` | Second component. Defaults to `0.0`. |
+| Value | Output · `Vector2` | The vector built when a downstream node reads this pin. |
+
+## Place a status label
+
+In the graph attached to a Label with text `Power restored`, set X to `40.0` and Y to `20.0`. Wire Value to Set Position → Value, from the Control property. Connect On Ready to the setter and leave Target on Self. The label moves to `(40, 20)` in its parent's coordinates.
+
+Use [Break Vector2](/visual-scripting/nodes/values/break-vector2) to read one component later. Use Make Vector2i when your destination needs integer coordinates, such as a tile cell. [Godot Vector2](https://docs.godotengine.org/en/4.7/classes/class_vector2.html)

@@ -33,7 +33,7 @@ The operation succeeds after the world and local player are ready and the host c
 
 ### Host a duo or squad from the co-op menu
 
-In a project with serialized game definitions, pick Duo or Squad before hosting or joining. Both peers use the same seat count and port.
+Attach to a menu Node in an integration that already uses GameDefinition. Assign a Node3D training room with four Marker3D children under SpawnPoints, the Node3D player scene with a Camera3D, and the menu Control. Assign a Squad CheckButton, Host and Join buttons, and a status Label. Open two copies on one computer. Use the same Duo or Squad selection in both and click Host in one then Join in the other.
 
 ```gdscript
 extends Node

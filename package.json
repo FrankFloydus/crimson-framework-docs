@@ -1,0 +1,16 @@
+{
+  "name": "crimson-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:visual-graph": "node scripts/graph-viewer/build.mjs"
+  },
+  "dependencies": {
+    "@xyflow/react": "12.12.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

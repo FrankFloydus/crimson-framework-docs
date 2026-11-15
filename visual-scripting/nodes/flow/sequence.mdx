@@ -1,0 +1,31 @@
+---
+title: "Sequence"
+description: "Run several branches in order from one execution input."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Sequence to give one event multiple ordered groups of actions, such as applying a loadout and reporting that it is ready.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/sequence.png" alt="Sequence card with one execution input, two Then outputs, and an Add Pin button" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Starts the first connected branch. |
+| Then 1, Then 2, … | Execution outputs | Run in numbered order. An unwired output is skipped. |
+
+Sequence starts with two outputs. Choose **Add Pin** on the card to add another, up to 64. Right-click an output and choose **Remove Pin** to remove that branch and its wire. Later branches keep their connections as their numbers shift. Keep at least one output.
+
+## Report startup in order
+
+Give Then 1 two actions in order, `Loading kit` and `Kit loaded`, and give Then 2 one action, `Player ready`. With Debug → Print for each action, Output shows those three messages in order.
+
+## Know when the next exit starts
+
+- Each branch runs to the end of its path before the next one starts.
+- If a branch uses [Delay](/visual-scripting/nodes/flow/delay) or [Await Signal](/visual-scripting/nodes/flow/await-signal), the later exits wait for that path to resume and finish.
+- Return, Break, Continue, and execution errors stop the remaining exits and pass control back to the surrounding function, loop, or event.

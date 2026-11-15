@@ -1,0 +1,32 @@
+---
+title: "Scripts and scenes"
+description: "Understand visual script assets, compatible base classes, per-node state, and what gets saved."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A [VisualScript](/api/classes/VisualScript) is a Godot script resource saved as `.crimsonscript`. It holds the Event Graph, variable declarations, and any functions, macros, or custom events. It becomes active through the Godot node to which the script is attached. That node is the script's *owner*.
+
+## Asset and instance
+
+| Where information lives | What it contains |
+| --- | --- |
+| `.crimsonscript` | Graphs, declarations, pin connections, and shared defaults. |
+| `.tscn` or `.scn` | The script attachment and any exported variable overrides saved on scene nodes. |
+| Live script instance | The current values and execution state for one attached node during play. |
+
+Two nodes can share one script asset and still hold different variable values. One node can follow the script default while another saves an override in Godot's Inspector. A runtime write changes that instance's value for the current run. [Variables](/visual-scripting/graph-language#variables-and-state)
+
+## Base class and attachment
+
+The Inherits field defines the script's Godot base class. It controls which nodes can use the script and which members are available on Self. A script that inherits `Node3D` can attach to a `Node3D` or a subclass such as `MeshInstance3D`. A script that inherits `Label` can use the label's text and other members through Self.
+
+Godot's Attach Script dialog lists Crimson Visual Script as a language when the addon is installed. Existing `.crimsonscript` files can be attached by dropping them from the FileSystem dock onto a compatible node in Scene. The editor reports incompatible base classes. The script icon in Scene opens the graph. [Attach a script in Godot](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/scripting_first_script.html#creating-a-new-script)
+
+## References and lifecycle
+
+The owner determines where relative scene references start. If a graph references a child by path, the child needs to exist at that path on every applicable owner. Use an exported typed node reference for scenes that place the target differently. [Godot integration](/visual-scripting/godot-integration)
+
+Godot lifecycle callbacks enter the Event Graph through cards such as On Ready, On Process, and On Physics Process. Native signals and custom events provide other starting points. Each event activates its connected path. [Lifecycle events](/visual-scripting/node-catalog#lifecycle-events) · [Read a graph](/visual-scripting/graph-language)
+
+The graph editor saves completed edits to the script asset. Godot's Save Scene saves attachments and Inspector overrides with the scene. [Editor saving behavior](/visual-scripting/editor#save-and-reload)

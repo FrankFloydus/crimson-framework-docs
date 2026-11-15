@@ -1,0 +1,29 @@
+---
+title: "While"
+description: "Repeat a path while a condition is true, checking before every pass."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use While when the work itself changes whether another pass is needed.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/while.png" alt="While card with Condition checkbox and separate Body and Completed exit arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Checks Condition before starting the first pass. |
+| Condition | `bool` input | Defaults to `false`. The loop reads it again after each completed or continued pass. |
+| Body | Execution output | Runs each time Condition is true. |
+| Completed | Execution output | Runs when Condition becomes false, or after Break. A false starting condition goes here immediately. |
+
+## Clear a pending purge
+
+Wire the getter for `purge_pending` to Condition. On Body, run the purge and then use Set purge_pending to store false. With the flag initially true, the purge runs once before Completed. With the flag initially false, the first check goes straight to Completed.
+
+## Give the loop a way to finish
+
+Change the state read by Condition, or reach [Break](/visual-scripting/nodes/flow/break-and-continue) on a body path. An input left checked with an empty Body can hit the graph’s execution limit. For work that needs to resume on a later frame, start it from another event. Loop bodies run synchronously.

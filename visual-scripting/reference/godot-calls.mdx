@@ -1,0 +1,121 @@
+---
+title: "Call Godot objects and listen to signals"
+sidebarTitle: "Godot calls and signals"
+description: "Wire a typed receiver, call native and scripted members, and diagnose when a signal or object becomes available."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A receiver is the object or value a Godot method operates on. Start from a receiver's data pin when you want to know what you can call. A typed `Camera3D` receiver exposes camera methods and inherited `Node3D` methods. A typed `String` receiver exposes operations such as Replace. In both cases the picker creates the appropriate Target connection when you choose an action. [Graph editor](/visual-scripting/editor#add-nodes-from-the-picker)
+
+## Choose a receiver that will exist when the graph runs
+
+| Where the object comes from | How to author the reference | When it is available |
+| --- | --- | --- |
+| The attached node | Search for Scene → Self. The output has the base type of the `.crimsonscript`. | While this instance of the script runs. When you need a class that derives from the script base, use Cast To that class. |
+| A child or sibling in the edited scene | Drag the node from the Scene dock. The card keeps its scene name and the saved path is relative to the graph owner. | While a live, compatible node exists at that path. A renamed, moved, or queued-for-deletion node can make the reference fail. |
+| A node assigned by a level designer | Add a variable with the expected node type and enable Show in Inspector. Assign the reference on each scene instance and use its getter. | After the instance is configured. An unset export gives the graph a null object. |
+| A node created during the game | Run Create Node, Instantiate on a `PackedScene`, or Create from Script. Connect its object output and place later actions on the same execution path. | After the creation card runs in that invocation. Use Add Child to enter the scene tree. |
+| An engine or game service | Search Singletons → Engine or Singletons → Autoloads by its registered name. | After the engine singleton registers or Godot attaches the Autoload. Reading an unavailable singleton stops that invocation with a diagnostic. |
+
+If several nodes in the open scene share the graph, select the intended script owner in the Scene dock before dragging another node. Use an exported reference when different scene instances need targets in different places. [Scene nodes and object lifetime](/visual-scripting/reference/scene-nodes) · [Exported graph variables](/visual-scripting/graph-language#store-values-and-expose-scene-settings)
+
+### Search from the receiver
+
+1. Drag the receiver's output into empty canvas and release. Keep Context Sensitive enabled.
+2. Search for the member's Godot name, displayed label, or qualified name. For example, use `project_ray_origin` from a `Camera3D`, or `Node3D.position` when you want a base-class property. The picker shows the receiver's own matches first and groups inherited members by declaring class.
+3. Choose a result. For an instance operation, check that the data wire reaches Target. If the action also has an execution input, connect a path to that arrow.
+
+The picker offers public runtime methods, signals, and properties. Godot lifecycle callbacks appear as event entries. For a native property accessor, look for its Get or Set property card. Read-only properties expose a getter only. Turn off Context Sensitive to browse the wider catalog and place a result without a compatible wire. [Godot Object members](https://docs.godotengine.org/en/4.7/classes/class_object.html)
+
+### Find globals, static methods, and constants
+
+| What you want | Where to look | Example |
+| --- | --- | --- |
+| A global Godot utility | Global Functions | Search `str` to convert a value for Print. The call has execution pins and no Target. |
+| An operation on a built-in value | Built-in Types or the picker opened from a typed pin | Pull from a `String` and choose Replace. The string feeds Target. |
+| A method on a class itself | Native Static Methods | Search `JSON.stringify`. It takes data and formatting arguments with no Target. |
+| A runtime call with additional arguments | An instance member that Godot marks variadic | For `Object.call`, fill Method with the called name and pass an ordered `Array` to Additional Arguments. |
+| A named Godot global value | Global Constants | Search for `TYPE_STRING` or `OK`. The card supplies an integer without execution. Use an enum-aware property or pin picker when you need a member of a specific enum. |
+
+<Frame caption="A Godot constant supplies its value directly to a data input.">
+  <img src="/images/visual-scripting/nodes/global-constant.png" alt="Godot TYPE_STRING constant card with an integer Value output" />
+</Frame>
+
+For known methods, choose the typed call so the card shows the declared argument names and result. Use `Object.call` when the method name or the number of arguments must come from runtime data. [Godot Object.call](https://docs.godotengine.org/en/4.7/classes/class_object.html#class-object-method-call) · [Godot global functions and constants](https://docs.godotengine.org/en/4.7/classes/class_%40globalscope.html) · [Godot JSON.stringify](https://docs.godotengine.org/en/4.7/classes/class_json.html#class-json-method-stringify)
+
+## Read a property or run a call
+
+| Card | Connect these pins | Read this result |
+| --- | --- | --- |
+| Get followed by the property name | Target when choosing another object. A getter on the script owner can appear without a target field. | Value. Crimson reads the property when an action consumes the output. |
+| Set followed by the property name | An incoming execution arrow, Value, and optionally Target. | The outgoing execution arrow runs after Godot accepts the write. Read the property separately to get its current value. |
+| Object method, for example Get Node Or Null | An incoming execution arrow, Target, and Godot's named argument pins. | Result when the method returns a value. A `void` method has only an outgoing execution arrow. |
+| Value method, for example Replace on a `String` | An incoming execution arrow, a typed Target, and any method arguments. | Result when the method returns a value. For a mutating packed-array method, Updated Target carries the packed array after the call. |
+| Static or global call, for example Stringify under Native Static Methods → JSON | An incoming execution arrow and arguments. | Result when the call returns a value. Static methods and global functions have no Target. |
+
+An unwired Target (Self) uses the attached node only when its type satisfies the member. Right-click a compact self property getter and choose Show Target to supply another object. To restore the compact card, disconnect the target and choose Hide Target. Value methods operate on the supplied value. Assign their output if you want to store the result.
+
+Wire a method's execution before any action that consumes its Result, even for a read-only Godot method such as `String.replace()`. A data wire supplies a value from an executed call. If you need to use a result in a later, independent event, store it in an instance variable during the call's execution path. A missing or freed Target or an incompatible argument stops the current path and identifies the failing node in Output. A return value such as `null`, `false`, or a Godot `Error` can also be a valid result of a completed method. Use the called member's contract to decide how to handle that result. [String.replace](https://docs.godotengine.org/en/4.7/classes/class_string.html#class-string-method-replace)
+
+### Supply arguments and defaults
+
+- Godot defaults appear on supported unwired inputs. In JSON → Stringify, for example, leave the optional inputs untouched to use Godot's formatting defaults. Use the [Godot member reference](https://docs.godotengine.org/en/4.7/classes/class_json.html#class-json-method-stringify) for each parameter.
+- Additional Arguments appears on variadic calls. Supply fixed parameters through their own pins, then connect an `Array` of extra arguments in the intended order. For `Object.call`, Method names the call and the array contains that call's arguments. For a known method signature, use its typed card so each parameter gets its own input. [Godot Object.call](https://docs.godotengine.org/en/4.7/classes/class_object.html#class-object-method-call)
+- Script defaults can be expressions that GDScript evaluates at the call. When leaving such a default in place, also leave the later positional inputs at their defaults. To supply a later argument explicitly, fill the earlier dynamic-default input first.
+- Saved signatures include their receiver and pin types. If you change a GDScript or extension signature after placing its card, reload the script or extension and replace the affected card from the picker. Reconnect the current parameters and review the new defaults before running.
+
+## Run on a Godot callback
+
+Add callback entries in Events on the Event Graph. These callbacks concern the node that owns the graph. Add a signal entry when the trigger belongs to a different object, such as a child timer or a shared service.
+
+| Entry | Godot callback | When to use it |
+| --- | --- | --- |
+| On Enter Tree | `_enter_tree()` | React to each insertion into the tree. A parent enters before its children. |
+| On Ready | `_ready()` | Initialize child references or UI after the children have run their ready callbacks. Godot calls ready once per node by default. |
+| On Exit Tree | `_exit_tree()` | Finish synchronous cleanup while the owner leaves the tree. Its children exit first. |
+| On Process | `_process(delta)` | Update visuals each processed frame. Delta carries elapsed seconds. |
+| On Physics Process | `_physics_process(delta)` | Update physics work on fixed ticks. Delta carries the physics step in seconds. |
+| On Input, On Shortcut Input, On Unhandled Key Input, On Unhandled Input | `_input()`, `_shortcut_input()`, `_unhandled_key_input()`, `_unhandled_input()` | Inspect the Input Event at the corresponding stage of Godot's input propagation. |
+
+Godot's process mode and pause settings still apply. For a UI overlay that updates while the game is paused, set the overlay owner's Process → Mode to When Paused or Always as appropriate. To validate how a key reaches a callback, use the [input-event example](/visual-scripting/reference/resources-and-input#react-after-the-ui-sees-a-keyboard-event). [Godot Node lifecycle and processing](https://docs.godotengine.org/en/4.7/classes/class_node.html)
+
+## Bind a signal to the right instance
+
+Use a signal entry when each emission should start a new path. Use an Await card when an already-running path should resume at the next emission. Both can receive typed arguments. A long-running graph can use a signal entry to react to a slider throughout a scene and an Await Timeout to resume a separate cooldown once. [Godot signals](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/signals.html)
+
+| What you need | Add it this way | Pins |
+| --- | --- | --- |
+| Listen to the node running this graph or a named scene node | Select Self or a scene reference card, open Details → Signals, and click + beside the signal. | The entry uses the selected scene path and emits an execution arrow plus the signal arguments. |
+| Listen through a typed reference | Drag its output to the picker and search On followed by the signal name. | Target is the emitting object. The entry exposes an execution arrow, the typed arguments, and Sender. |
+| Continue after a named signal from an object | Drag from the object's output and search Await followed by the signal name. Wire execution into the card at the point where the wait should begin. | Target, an outgoing execution arrow, typed arguments, and Sender. |
+| Continue after a signal value from elsewhere | Add Flow Control → Await Signal and wire a Godot `Signal` value into Signal. | An incoming and outgoing execution arrow. Arguments carries emitted values as an array in signal parameter order. |
+
+Crimson connects signal entries as the graph owner enters the scene tree and retries during On Ready. For a typed entry wired to a constructor output, run the constructor before the first emission you need. Crimson refreshes that subscription after the producing action has an object to publish. Use a scene or exported reference that is assigned before the graph starts for an emitter that should stay connected throughout the scene. Emit graph-facing signals on Godot's main thread. When an operation runs on a worker, schedule the signal emission on the main thread after it finishes.
+
+If a node appears in the tree after On Ready and you need to wait for its signal at a particular point, wire its live reference into a typed Await and run the card after creation. An emission that happened before the wait began does not resume it. When starting an operation that may emit immediately, a signal entry already connected during initialization can catch that emission. Waits belong in the Event Graph outside loop bodies and synchronous function or macro calls. Leaving the scene tree or removing the script cancels a pending wait. [Waits and execution paths](/visual-scripting/reference/flow-control)
+
+<Frame caption="The signal's Target is the slider. The setter's Target is the meter. The Value wire carries the slider's emitted number.">
+  <img src="/images/visual-scripting/reference/typed-signal.png" alt="A typed value-changed event forwards a float from a dial to a meter" />
+</Frame>
+## Narrow a reference before using subtype members
+
+A wire from a `Camera3D` can feed a `Node3D` input. When starting from a general `Node3D`, use Cast To Camera3D to check which kind of object arrived. Object accepts the candidate, Success publishes the same live object on As Camera3D, and Failure handles a missing, freed, or incompatible candidate. Read As Camera3D only on the Success path.
+
+
+A `class_name` from a project script is also a possible cast target. Choose it under Script References for a typed variable, pin, or cast. A compatible receiver then needs the script or one derived from it as well as the native base class. [GDScript inheritance](https://docs.godotengine.org/en/4.7/tutorials/scripting/gdscript/gdscript_basics.html#inheritance)
+
+## Use project code and services
+
+A scene reference formed from a node with an attached saved script carries that script's type. For a reusable variable or pin, choose the script's Script References type. The picker can expose public instance methods, properties, and signals declared by the script. GDScript private-style names beginning with `_`, script static methods, and variadic script methods do not appear as authored script instance calls. Godot-native static and variadic methods have their own catalog entries. Native C++ members are discoverable once you register the class and bind those members to Godot. A C++ method with no Godot binding is outside the graph's reflection catalog. [Godot GDExtension bindings](https://docs.godotengine.org/en/4.7/tutorials/scripting/cpp/gdextension_cpp_example.html)
+
+| Source of the script receiver | How to find its members |
+| --- | --- |
+| A node already in the scene | Drag it out of the Scene dock and pull from its graph output. Crimson reads the attached script from the authored node. |
+| An exported variable or function pin | Choose its `class_name` in Script References. Pull from the typed output to find the script's public members. |
+| A named service | Choose the registered engine or Autoload name under Singletons. Pull from the service output. |
+| A newly created instance | Choose Create from Script and pull from Instance. |
+
+The name registered in Project Settings → Globals → Autoload identifies the shared instance. The script's `class_name` identifies a type. You can use the type on a variable without creating or registering an Autoload. [Resolve shared services](/visual-scripting/reference/scene-nodes#resolve-shared-services)
+
+For an independent instance, save a concrete GDScript derived from `Node` or `RefCounted` and choose Create from Script, or drag the script asset onto the canvas and select that action. The card exposes the constructor's `_init` arguments and an Instance output. Connect a constructed `Node` through Add Child in the same invocation to keep it in the scene. A `RefCounted` instance can be kept in a typed variable if a later event needs it. If the constructor declaration changes, add a fresh card from the picker and wire the current arguments. [Godot GDScript.new](https://docs.godotengine.org/en/4.7/classes/class_gdscript.html#class-gdscript-method-new)

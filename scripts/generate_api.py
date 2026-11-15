@@ -42,6 +42,7 @@ SOURCE_GROUPS = {
     "modules/input": "Input",
     "modules/input/rebinding": "Input",
     "modules/mover": "Mover",
+    "modules/visual_scripting": "Visual scripting",
     "modules/inventory": "Inventory",
     "integration/adapters": "Inventory",
     "modules/match_runtime": "Match runtime",
@@ -76,7 +77,7 @@ REFLECTED_GROUPS = {
 }
 INPUT_GROUPS = {
     "Actions and bindings": "Controls InputAction InputActionMap InputActionMapping InputBinding InputLayout",
-    "Modifiers": "InputDeadZone InputModifier InputSwapAxis",
+    "Modifiers": "InputDeadZone InputInvert InputModifier InputNormalize InputResponseCurve InputScale InputSwapAxis",
     "Rebinding": "BindingSlot Rebinding RebindResult",
 }
 STEAM_GROUPS = {
@@ -104,7 +105,9 @@ STEAM_GROUPS = {
     ),
 }
 GAME_GROUPS = {
-    "Code-first game": "Game GameBindings GameConfig GameNetworkDiagnostics GameProvider GameResult GameScenes WorldDefinition",
+    "Code-first game": (
+        "DedicatedServerEntry Game GameBindings GameConfig GameNetworkDiagnostics GameProvider GameResult GameScenes WorldDefinition"
+    ),
     "Lower-level runtime": (
         "GameDefinition GameOperation GameRuntime GameServiceProvider GameServices GameVoice MultiplayerRules "
         "OnlineDirectory SceneService"
@@ -796,9 +799,10 @@ def sync_pages(output_route: str, pages: dict[str, str], check: bool) -> None:
     existing = set((DOCS_ROOT / output_route).rglob("*.mdx"))
     stale = [f"{path.relative_to(DOCS_ROOT).as_posix()} (obsolete)" for path in sorted(existing - expected.keys())]
     for path, content in expected.items():
+        if path in existing and path.read_text(encoding="utf-8") == content:
+            continue
         if check:
-            if path not in existing or path.read_text(encoding="utf-8") != content:
-                stale.append(path.relative_to(DOCS_ROOT).as_posix())
+            stale.append(path.relative_to(DOCS_ROOT).as_posix())
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8", newline="\n")
@@ -864,8 +868,7 @@ def render_member_return(owner: str, element: ET.Element, description: str, know
         return lines
     typed_result = AWAITED_RESULTS.get(owner, {}).get(element.get("name"))
     if typed_result:
-        lines.extend([f"Await the call to receive {class_link(typed_result, known_classes)}.", ""])
-        return lines
+        return ["## Return value", "", f"Await the call to receive {class_link(typed_result, known_classes)}.", ""]
     if not re.search(r"\bawait(?:ing)?\b|\bcompletion signal\b", description, re.I):
         return lines
 
@@ -876,8 +879,7 @@ def render_member_return(owner: str, element: ET.Element, description: str, know
         awaited = code("Dictionary")
     else:
         return lines
-    lines.extend([f"Await the call to receive {awaited}.", ""])
-    return lines
+    return ["## Return value", "", f"Await the call to receive {awaited}.", ""]
 
 
 def render_member_property(class_name: str, element: ET.Element, methods: dict[str, MemberDoc],
@@ -906,11 +908,12 @@ def render_member_property(class_name: str, element: ET.Element, methods: dict[s
 
 @dataclass(frozen=True)
 class MemberExample:
-    """One authored use of a binding, optionally with a shared gameplay scenario."""
+    """An authored binding example and the page that hosts its full script."""
 
     script: str
     title: str = ""
     setup: str = ""
+    primary: str = ""
 
 
 def render_member_page(doc: ClassDoc, category: str, name: str, member: MemberDoc,
@@ -964,8 +967,15 @@ def render_member_page(doc: ClassDoc, category: str, name: str, member: MemberDo
     if example is not None:
         lines.extend(["## Example", ""])
         if example.title:
-            lines.extend([f"### {plain(example.title)}", "", example.setup.strip(), ""])
-        lines.extend(["```gdscript", example.script.rstrip(), "```", ""])
+            owner, example_category, example_name = example.primary.split(".")
+            if (owner, example_category, example_name) != (doc.name, category, name):
+                example_route = member_route(owner, example_category, example_name)
+                lines.extend([f"[{plain(example.title)}](/{example_route}#example)", ""])
+            else:
+                lines.extend([f"### {plain(example.title)}", "", example.setup.strip(), "",
+                              "```gdscript", example.script.rstrip(), "```", ""])
+        else:
+            lines.extend(["```gdscript", example.script.rstrip(), "```", ""])
     elif has_class_workflows:
         lines.extend([f"[See gameplay examples for {code(doc.name)}](/{CLASS_ROUTE}/{doc.name}#examples).", ""])
     return "\n".join(lines).rstrip() + "\n"
@@ -980,21 +990,28 @@ def load_member_examples(example_keys: set[str], omitted_classes: set[str]) -> d
     workflows = {}
     for path in sorted((scripts / "api-workflow-examples").glob("*.json")):
         for workflow in json.loads(path.read_text(encoding="utf-8-sig")):
-            example = MemberExample(workflow["code"], workflow["title"], workflow["setup"])
-            if not workflow["members"] or not all(value.strip() for value in (example.script, example.title, example.setup)):
+            keys = workflow["members"]
+            script, title, setup = (workflow[field] for field in ("code", "title", "setup"))
+            if not keys or not all(value.strip() for value in (script, title, setup)):
                 raise ValueError(f"Incomplete gameplay example in {path.name}.")
-            if any(key.split(".", 1)[0] in omitted_classes for key in workflow["members"]):
+            if any(key.split(".", 1)[0] in omitted_classes for key in keys):
                 continue
-            for key in workflow["members"]:
+            for key in keys:
                 if key not in example_keys:
                     raise ValueError(f"Unknown member example {key} in {path.name}.")
                 _, category, name = key.split(".")
                 pattern = rf"(?:\.|\bfunc\s+){re.escape(name)}\b"
                 if category == "methods":
                     pattern += r"\s*\("
-                if not re.search(pattern, example.script):
-                    raise ValueError(f"Gameplay example {example.title!r} does not use {key}.")
-                workflows.setdefault(key, example)
+                if not re.search(pattern, script):
+                    raise ValueError(f"Gameplay example {title!r} does not use {key}.")
+            available = [key for key in keys if key not in workflows]
+            primary = workflow.get("primary")
+            if primary and primary not in available:
+                raise ValueError(f"Primary example member {primary} for {title!r} is unavailable.")
+            if available:
+                example = MemberExample(script, title, setup, primary or available[0])
+                workflows.update(dict.fromkeys(available, example))
     if obsolete := examples.keys() - example_keys:
         raise ValueError(f"Unknown member example overrides: {', '.join(sorted(obsolete))}.")
     return examples | workflows
@@ -1007,7 +1024,7 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--ref", help="Crimson Framework release tag, for example v0.0.3")
     source.add_argument("--working-tree", action="store_true", help="Use current source XML and the staged project addon")
-    parser.add_argument("--include-input", action="store_true", help="Include the draft Input and Rebinding API in working-tree output")
+    parser.add_argument("--include-input", action="store_true", help="Include Input and Rebinding in working-tree output")
     parser.add_argument("--godot", type=Path, help="Path to the matching Windows Godot console executable")
     parser.add_argument("--binding-docs", type=Path, help="Previously extracted standard Godot class XML directory")
     publisher = parser.add_mutually_exclusive_group()
@@ -1061,8 +1078,8 @@ def main() -> None:
         workflow_links = defaultdict(dict)
         for key, example in sorted(examples.items()):
             if example.title:
-                owner, category, member_name = key.split(".")
-                workflow_links[owner].setdefault(example.title, member_route(owner, category, member_name))
+                owner = key.split(".", 1)[0]
+                workflow_links[owner][example.title] = member_route(*example.primary.split("."))
         class_pages = {
             f"{CLASS_ROUTE}/{name}": render_class(doc, members[name], descriptions.get(name, ""),
                                                   classes.keys(), workflow_links[name])
@@ -1083,7 +1100,7 @@ def main() -> None:
         source_label = args.ref or "the current working tree"
         print(f"{'Verified' if args.check else 'Generated'} {len(class_pages)} class pages, {len(member_pages)} member pages, and "
               f"{len(module_pages)} module and service area pages for {source_label}.")
-        print(f"{len(examples)} member pages have authored examples.")
+        print(f"{len(set(examples.values()))} authored examples are linked from {len(examples)} member pages.")
         if not (args.publisher_binding_docs or args.publisher_dll):
             print("Trusted publisher pages use authored class XML.")
     except (OSError, ValueError, KeyError, ET.ParseError, subprocess.SubprocessError) as error:

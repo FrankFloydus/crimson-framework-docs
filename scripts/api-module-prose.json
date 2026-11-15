@@ -1,7 +1,7 @@
 {
   "Game runtime": {
     "summary": "Start a game, coordinate its session, and move between worlds.",
-    "description": "Use [Game] to configure a solo, LAN, or Steam game from an existing scene owner. Use [GameConfig] to attach a dedicated server with [code]boot_server(owner)[/code]. For a coordinated game, register [WorldDefinition] destinations and use [GameScenes] for travel.",
+    "description": "Start with [Game] when a menu or scene needs to open a solo, LAN, or Steam session. [GameConfig] prepares the session and attaches its services under a scene node that stays alive while the game runs. For a game with several levels, register [WorldDefinition] destinations and use [GameScenes] for travel.",
     "guides": {
       "Learn the game lifecycle": "/game-runtime",
       "Choose a multiplayer model": "/multiplayer",
@@ -11,10 +11,13 @@
     "sections": {
       "Code-first game": {
         "summary": "Configure, attach, and run a game from GDScript.",
-        "description": "Call [code]Game.configure(level, player).boot(self)[/code] from a live scene owner. Await the direct game actions for a typed [GameResult]. Use [GameProvider] and [GameBindings] to supply a custom session transport at boot.",
+        "description": "Use [GameConfig] to choose a level, a player scene, and a connection mode. Boot the configuration from a node already in the scene tree. Await [Game] session actions to receive a [GameResult]. A headless fixed-world LAN scene can use [DedicatedServerEntry] to start its authority without a local player.",
         "guides": {
           "Learn the game lifecycle": "/game-runtime",
-          "Provide and resolve scoped services": "/game-services"
+          "Provide and resolve scoped services": "/game-services",
+          "Run a dedicated LAN server": "/dedicated-lan",
+          "Start a solo game": "/quickstart",
+          "Host and join locally": "/multiplayer-quickstart"
         }
       },
       "Lower-level runtime": {
@@ -64,9 +67,11 @@
       },
       "Modifiers": {
         "summary": "Adjust one binding before the action combines it with other sources.",
-        "description": "Apply [InputDeadZone] to suppress small analog movements or [InputSwapAxis] to change which source component supplies each output axis. Add them to [InputBinding] in application order.",
+        "description": "Add modifiers to an [InputBinding] in application order. [InputDeadZone] suppresses drift and [InputResponseCurve] shapes analog response. [InputSwapAxis], [InputInvert], and [InputScale] route, reverse, and multiply components. [InputNormalize] gives a nonzero vector full strength while keeping its direction.",
         "guides": {
-          "Tune a stick binding": "/input-maps#tune-a-stick-binding"
+          "Tune a stick binding": "/input-maps#tune-a-stick-binding",
+          "Route keys into a movement vector": "/input-maps#route-keys-into-a-movement-vector",
+          "Choose the mouse axes for look": "/input-maps#choose-the-mouse-axes-for-look"
         }
       },
       "Rebinding": {
@@ -85,6 +90,14 @@
       "Tune movement in the Inspector": "/player-controls#tune-movement-in-the-inspector",
       "Move an actor from a script": "/scripted-movement",
       "Synchronize player movement": "/networked-movement"
+    }
+  },
+  "Visual scripting": {
+    "summary": "Run a visual graph on a Godot scene node.",
+    "description": "Attach a [VisualScript] to a compatible Godot node. Build behavior in its graph editor and use the node reference to look up events, flow control, calls, and typed pins.",
+    "guides": {
+      "Create and run a visual script": "/visual-scripting",
+      "Look up a graph node": "/visual-scripting/node-catalog"
     }
   },
   "Inventory": {

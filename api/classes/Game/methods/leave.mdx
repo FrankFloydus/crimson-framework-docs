@@ -17,8 +17,6 @@ leave() -> Variant
 
 ## Return value
 
-`Variant`
-
 Await the call to receive [`GameResult`](/api/classes/GameResult).
 
 ## Description
@@ -29,44 +27,47 @@ An idle game succeeds immediately.
 
 ### Return to the title screen after a match
 
-Click Return to title to end the training session and show the title screen. [Game scope setup](/game-services#find-the-game-from-a-pause-menu)
+Assign your saved level and player to the root script and place Return and Status in its Menu. The button resolves the root's game and ends the session. [Build the pause menu](/game-services#find-the-game-from-a-pause-menu)
 
 ```gdscript
 extends Node
 
-const LEVEL: PackedScene = preload("res://scope_level.tscn")
-const PLAYER: PackedScene = preload("res://scope_player.tscn")
+@export var level: PackedScene
+@export var player: PackedScene
 
-@export var return_button: Button
-@export var status_label: Label
+@onready var _return_button: Button = $Menu/Return
+@onready var _status: Label = $Menu/Status
 
 
 func _ready() -> void:
-    return_button.disabled = true
-    return_button.pressed.connect(_return_to_title)
-    var game: Game = Game.configure(LEVEL, PLAYER).boot(self)
-    var started: GameResult = await game.play()
-    if not started.ok:
-        status_label.text = started.message
+    _return_button.disabled = true
+    var game: Game = Game.configure(level, player).boot(self)
+    var booted: GameResult = game.boot_result()
+    if not booted.ok:
+        _status.text = booted.message
         return
 
-    status_label.text = "Session ready"
-    return_button.disabled = false
+    var started: GameResult = await game.play()
+    if not started.ok:
+        _status.text = started.message
+        return
+
+    _status.text = "Session ready"
+    _return_button.pressed.connect(_return_to_title)
+    _return_button.disabled = false
 
 
 func _return_to_title() -> void:
-    var game: Game = Game.for_node(return_button)
+    var game: Game = Game.for_node(_return_button)
     if game == null:
-        status_label.text = "No game owns this button."
+        _status.text = "The game is unavailable."
         return
 
-    return_button.disabled = true
+    _return_button.disabled = true
     var result: GameResult = await game.leave()
-    if not result.ok:
-        status_label.text = result.message
-        return_button.disabled = false
-        return
-
-    return_button.hide()
-    status_label.text = "Title screen"
+    if result.ok:
+        _status.text = "Title screen"
+    else:
+        _status.text = result.message
+        _return_button.disabled = false
 ```

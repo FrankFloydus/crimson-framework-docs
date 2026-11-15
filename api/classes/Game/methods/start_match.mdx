@@ -23,8 +23,6 @@ start_match(world: StringName = &"") -> Variant
 
 ## Return value
 
-`Variant`
-
 Await the call to receive [`GameResult`](/api/classes/GameResult).
 
 ## Description
@@ -33,55 +31,110 @@ The default is the configured starting world.
 
 ## Example
 
-### Start a training match after a LAN guest joins
+### Start a match after a LAN guest joins, then travel together
 
-Run two local copies with the same level. Enable Host on one copy so the match starts after the other copy joins and both test identities are bound. [Coordinated LAN setup](/coordinated-lan#host-the-lobby-and-bind-players)
+Assign your two world scenes in the Inspector, then run two copies. H opens the lobby, J joins, Enter starts, and T travels. Both copies log each world as it becomes playable. [Coordinated LAN setup](/coordinated-lan#prepare-the-world-catalog)
 
 ```gdscript
 extends Node
 
 const TRAINING_ID: StringName = &"training"
-const LOOPBACK_ADDRESS: String = "127.0.0.1"
+const FOUNDRY_ID: StringName = &"foundry"
+const LOOPBACK: String = "127.0.0.1"
+const LOBBY_PORT: int = 24831
+const TOTAL_PLAYERS: int = 2
 const HOST_PEER_ID: int = 1
-const HOST_TEST_ID: String = "test_host"
-const GUEST_TEST_ID: String = "test_guest"
+const HOST_PLAYER_ID: String = "local_test_host"
+const GUEST_PLAYER_ID: String = "local_test_guest"
 
-@export_file("*.tscn") var training_scene: String
-@export var host: bool = false
+@export var training_scene: PackedScene
+@export var foundry_scene: PackedScene
 
 var _game: Game
+var _foundry: WorldDefinition
+var _hosting: bool = false
+var _guest_bound: bool = false
+var _transitioning: bool = false
+
 
 func _ready() -> void:
-    var training: WorldDefinition = WorldDefinition.at(TRAINING_ID, training_scene)
-    _game = Game.campaign(training).lan().boot(self)
-    if not _report_failure(_game.boot_result()):
+    if training_scene == null or foundry_scene == null:
+        push_error("Assign both saved world scenes on Main.")
+        set_process_unhandled_key_input(false)
         return
+    var training: WorldDefinition = WorldDefinition.at(TRAINING_ID, training_scene.resource_path)
+    _foundry = WorldDefinition.at(FOUNDRY_ID, foundry_scene.resource_path)
+    _game = Game.campaign(training).with_world(_foundry).lan(TOTAL_PLAYERS).on_port(LOBBY_PORT).boot(self)
+    if not _check(_game.boot_result()):
+        set_process_unhandled_key_input(false)
+        return
+
+    _game.peer_joined.connect(_on_peer_joined)
+    _game.phase_changed.connect(_on_phase_changed)
     _game.world_ready.connect(_on_world_ready)
-    if host:
-        if not _report_failure(_game.open_lobby(LOOPBACK_ADDRESS)):
-            return
-        if _game.bind_player(HOST_PEER_ID, HOST_TEST_ID) != OK:
-            push_error("Could not bind the test host.")
-            await _game.leave()
-            return
-        _game.peer_joined.connect(_start_with_guest)
-        print("Lobby open. Start the guest now.")
-    else:
-        _report_failure(_game.join_lobby(LOOPBACK_ADDRESS))
+    print("Press H to open the lobby or J to join it.")
 
-func _start_with_guest(peer_id: int) -> void:
-    # This loopback example reserves one identity for its test guest.
-    if _game.bind_player(peer_id, GUEST_TEST_ID) != OK:
-        push_error("Could not bind the test guest.")
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    var key: InputEventKey = event as InputEventKey
+    if key == null or not key.pressed or key.echo or _transitioning:
         return
-    var started: GameResult = await _game.start_match()
-    _report_failure(started)
 
-func _on_world_ready(world_id: StringName, _epoch: int) -> void:
-    print("Match ready in ", world_id)
+    match _game.get_phase():
+        Game.IDLE:
+            if key.keycode == KEY_H:
+                await _open_lobby()
+            elif key.keycode == KEY_J:
+                _check(_game.join_lobby(LOOPBACK))
+        Game.LOBBY:
+            if _hosting and key.keycode == KEY_ENTER:
+                if not _guest_bound:
+                    print("Wait for the guest to join.")
+                    return
+                _transitioning = true
+                _check(await _game.start_match())
+                _transitioning = false
+        Game.RUNNING:
+            if _hosting and key.keycode == KEY_T:
+                _transitioning = true
+                _check(await _game.scenes().load(_foundry))
+                _transitioning = false
 
-func _report_failure(result: GameResult) -> bool:
+
+func _open_lobby() -> void:
+    _hosting = _check(_game.open_lobby(LOOPBACK))
+    _guest_bound = false
+    if not _hosting:
+        return
+    if _game.bind_player(HOST_PEER_ID, HOST_PLAYER_ID) != OK:
+        push_error("Could not bind the host.")
+        _hosting = false
+        await _game.leave()
+        return
+    print("Lobby open.")
+
+
+func _on_peer_joined(peer_id: int) -> void:
+    if not _hosting:
+        return
+    _guest_bound = _game.bind_player(peer_id, GUEST_PLAYER_ID) == OK
+    if _guest_bound:
+        print("Guest bound. Press Enter to start.")
+    else:
+        push_error("Could not bind the guest.")
+
+
+func _on_phase_changed(phase: int) -> void:
+    if phase == Game.LOBBY and not _hosting:
+        print("Lobby phase reached.")
+
+
+func _on_world_ready(world_id: StringName, epoch: int) -> void:
+    print("World ready: %s (epoch %d)" % [world_id, epoch])
+
+
+func _check(result: GameResult) -> bool:
     if not result.ok:
-        push_error(result.message)
+        push_error("%s: %s" % [result.code, result.message])
     return result.ok
 ```

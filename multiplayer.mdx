@@ -1,23 +1,28 @@
 ---
-title: "Multiplayer models"
-description: "Choose drop-in play, coordinated lobby admission, or a dedicated server."
+title: "Choose a multiplayer setup"
+sidebarTitle: "Multiplayer models"
+description: "Decide who runs the server, when players enter the world, and how they connect."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-A Crimson multiplayer session has one authority. In a listen game, one player runs the authority and plays in the world. In a dedicated game, a separate process runs the authority and every player connects as a guest. Crimson manages session startup and teardown. Your game defines what players can do and which state they can see.
+Start with the experience you want when a second player joins. A fixed-world session loads a shared level as part of starting or joining. A coordinated session admits connections into a lobby, then lets the game decide when and where to start. Both models have one authority, the process that decides the game state.
 
-| Model | Choose it when | First action |
+## Pick a session model
+
+| Player experience | Setup | Follow this guide |
 | --- | --- | --- |
-| Drop-in LAN | Friends should enter one shared level as soon as the host is ready. | Boot a fixed-world [`Game`](/api/classes/Game) with [`lan()`](/api/classes/GameConfig/methods/lan). The host awaits [`host()`](/api/classes/Game/methods/host) and the guest awaits [`join(address)`](/api/classes/Game/methods/join). [Build a two-player LAN game](/multiplayer-quickstart) |
-| Coordinated LAN | The host needs to wait for players, bind verified identities, then start or travel with the group. | Boot [`Game.campaign()`](/api/classes/Game/methods/campaign) with `.lan()`, then open admission with [`open_lobby()`](/api/classes/Game/methods/open_lobby). [Start and travel from a lobby](/coordinated-lan) |
-| Dedicated LAN | A headless process should own the world and stay available without a local player. | Attach a fixed-world server with [`boot_server()`](/api/classes/GameConfig/methods/boot_server) and launch it with the server role. [Run a dedicated LAN server](/dedicated-lan) |
-| Steam | Players should connect through Steam invitations, discovery, or a Steam dedicated server. | Choose a Steam profile and launch with the intended AppID. [Steam Integration](/steam/overview) |
+| A friend joins straight into a level the host is playing. | Fixed-world LAN with a listen host. The host runs the authority and occupies a player seat. | [Start a LAN game](/multiplayer-quickstart) |
+| Players wait in a lobby first, then start or change levels together. | Coordinated LAN. The authority binds connections to game-owned player IDs before starting. | [Start and travel from a LAN lobby](/coordinated-lan) |
+| Players join a world run by a separate process. | Fixed-world LAN with a dedicated server. All seats are available to remote players. | [Run a dedicated LAN server](/dedicated-lan) |
+| Friends join through a Steam invitation or listing. | A Steam listen or dedicated setup with a Steam AppID. | [Steam integration](/steam/overview) |
 
-## Connections and players
+## Plan your first connection
 
-ENet is the default direct transport. Peers use compatible game builds and the same UDP port. When the host and guest run on one computer, use `127.0.0.1`. Other machines on the LAN use the host's reachable LAN address. In fixed-world play the seat limit includes the listen host. Give the level one spawn marker per possible player.
+1. Run two copies of the same project on one machine. Use the loopback address `127.0.0.1` and the same UDP port in both copies. This lets you check the game code before testing across devices.
+2. On a LAN, bind the host to its reachable network interface and tell guests to join the host's LAN address. Allow inbound UDP on the chosen port where your OS firewall requires it.
+3. For fixed-world sessions, set capacity to the total number of players and provide at least that many spawn markers. For coordinated sessions, distinguish a temporary transport peer ID from the durable player ID your game assigns after it verifies who owns the connection. [Configure LAN capacity](/api/classes/GameConfig/methods/lan) · [Bind a player](/api/classes/Game/methods/bind_player)
 
-In coordinated play, a transport peer ID identifies a connection. The game verifies who owns the connection before the authority calls [`bind_player()`](/api/classes/Game/methods/bind_player) with a durable player ID. The authority then starts the match and coordinates scene changes. [Sessions and transport reference](/api/modules/sessions-and-transport) · [Match runtime reference](/api/modules/match-runtime)
+## Add gameplay and test the connection
 
-Once players can join, give them movement that stays in sync across copies of the game. Then test how it feels when the connection is slow. [Synchronize player movement](/networked-movement) · [Read network diagnostics](/network-diagnostics)
+Once players can enter, add the behavior your game needs. The fixed-world mover can synchronize walking and jumping. Coordinated games can expose game-owned state through the match runtime. Use connection diagnostics to see the health of a running session before adding transport conditions such as delay. [Synchronize player movement](/networked-movement) · [Match runtime](/api/modules/match-runtime) · [Read network diagnostics](/network-diagnostics)

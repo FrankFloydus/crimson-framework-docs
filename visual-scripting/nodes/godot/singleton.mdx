@@ -1,0 +1,24 @@
+---
+title: "Singleton"
+description: "Get an engine singleton or project Autoload through its registered name."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Search Singletons for a registered engine service such as Engine or a project Autoload. The card reads the existing object.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/singleton.png" alt="Compact Engine singleton card with a typed object output" />
+</Frame>
+
+## Output
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| The registered name, such as Engine | Object output | Returns the registered object's instance using the type known to the picker. The card has no execution pins. |
+
+## Use a shared service
+
+Pull from Engine and choose Get Frames Per Second to query Godot on an execution path. For a project service, register a `Node` script or a scene under Project Settings → Globals → Autoload. Pick it by the name in that list, then pull from its pin to find its public members.
+
+An engine service must be registered before the graph reads it. An Autoload needs the graph owner inside the running scene tree. An unavailable service stops the consuming path with a diagnostic in Output. [Engine services and Autoloads](/visual-scripting/reference/scene-nodes#resolve-shared-services) · [Godot Autoloads](https://docs.godotengine.org/en/4.7/tutorials/scripting/singletons_autoload.html)

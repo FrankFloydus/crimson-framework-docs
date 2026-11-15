@@ -27,7 +27,7 @@ The body takes off only if it has floor support on that step. Airborne attempts 
 
 ### Make a practice target hop on a timer
 
-Attach this script to a visible CharacterBody3D with a CollisionShape3D on a floor with static collision. During target practice the body hops at regular intervals once it has floor contact.
+Give a CharacterBody3D a CapsuleShape3D and visible mesh. Place it above a StaticBody3D with floor collision and aim a camera at it. Keep the character's Motion Mode on Grounded. Attach this script to the character and run the scene. The target hops after each two-second timer interval when supported by the floor.
 
 ```gdscript
 extends CharacterBody3D

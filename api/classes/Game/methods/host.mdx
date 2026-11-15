@@ -24,8 +24,6 @@ host(bind_address: String = "*", public_address: String = "") -> Variant
 
 ## Return value
 
-`Variant`
-
 Await the call to receive [`GameResult`](/api/classes/GameResult).
 
 ## Description
@@ -36,7 +34,7 @@ The default bind is \*. An optional public address advertises a direct route.
 
 ### Host or join a four-player salvage run
 
-The same menu can host the salvage yard or join another player's address. Both copies use the same scenes and UDP port.
+Attach to a menu Node. Assign the same world, player scene, and UDP port on both copies. The world needs four Marker3D children under SpawnPoints and the player scene needs a Camera3D. Assign Host and Join buttons, a LineEdit for the host address, and a status Label. Click Host in one instance. Enter its address and click Join in the second. For both instances on one computer, use 127.0.0.1.
 
 ```gdscript
 extends Node
@@ -67,7 +65,7 @@ func _ready() -> void:
 
 func _host() -> void:
     _set_busy(true)
-    status.text = "Opening the salvage yard…"
+    status.text = "Opening the salvage yard..."
     var hosted: GameResult = await _game.host()
     _finish(hosted, "Hosting on UDP port %d." % _game.get_port())
 
@@ -76,7 +74,7 @@ func _join() -> void:
         status.text = "Enter the host's address."
         return
     _set_busy(true)
-    status.text = "Joining the salvage yard…"
+    status.text = "Joining the salvage yard..."
     var joined: GameResult = await _game.join(address.text.strip_edges())
     _finish(joined, "You joined the salvage run.")
 

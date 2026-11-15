@@ -1,0 +1,30 @@
+---
+title: "For"
+description: "Repeat an action over an inclusive integer range."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use For when an action needs the numbers in a bounded range, such as three numbered bays in a hangar.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/for.png" alt="For card with First, Last, and Step inputs and Body, Completed, and Index outputs" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Reads First, Last, and Step once and starts the loop. |
+| First | `int` input | Starts at `0` by default. |
+| Last | `int` input | Defaults to `0`. The loop includes this value if the steps land on it. |
+| Step | `int` input | Defaults to `1`. Use a negative step to count down. A zero step reports an error. |
+| Body | Execution output | Runs once for each index. |
+| Index | `int` output | Supplies the current number to actions on Body. |
+| Completed | Execution output | Runs after all iterations, an empty range, or Break. |
+
+## Inspect three bays in reverse order
+
+Set First to `5`, Last to `1`, and Step to `-2`. Use Index as the bay number on Body. The inspections run for `5`, `3`, then `1`, followed by Completed. With Step instead set to `2`, the range is empty and the path goes directly to Completed.
+
+Index belongs to the current iteration. To use the final number after the loop, store it in a variable on Body. [Break and Continue](/visual-scripting/nodes/flow/break-and-continue) · [Debug a running graph](/visual-scripting/debugging)

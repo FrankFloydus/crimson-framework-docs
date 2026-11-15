@@ -1,0 +1,87 @@
+---
+title: "Show an in-game web panel"
+description: "Display a game-owned help page using Steam HTML Surface and forward inputs while that panel is focused."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam HTML Surface runs a browser offscreen. Crimson provides its rendered texture so you can place a game-owned help page or news panel inside your Godot UI. Use a page you host. The browser starts with the origin of the first URL, meaning its scheme, host, and port, and can reject navigation away from the allowed origins. [Valve's HTML Surface interface](https://partner.steamgames.com/doc/api/ISteamHTMLSurface) · [SteamBrowser](/api/classes/SteamBrowser)
+
+## 1. Serve a small help page
+
+Create `index.html` in an otherwise empty directory outside the Godot project. This page gives you something recognizable to display and a button to test with later.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Training help</title>
+<h1>Training help</h1>
+<button type="button" onclick="this.textContent = 'Ready for training'">Test the controls</button>
+```
+
+If you have Python 3, open a terminal in that directory and run this development server. Leave it running. For a deployed panel, serve the same file from your game's HTTPS site and use that URL in the next step.
+
+```powershell
+python -m http.server 8047 --bind 127.0.0.1
+```
+
+Try it. In your browser, open `http://127.0.0.1:8047/` and check for “Training help.” Crimson allows this local HTTP origin when you explicitly list it. A deployed HTTPS page on your own site can use the regular browser opener.
+
+## 2. Show the browser texture in the room
+
+In the room from [Connect with Spacewar](/steam/connect), add a TextureRect named `HelpPage` under `CanvasLayer/Menu`. Set its custom minimum size to 480 × 240, horizontal container sizing to Shrink Begin, and stretch mode to Keep. Leave it at its native size so browser pixels and control coordinates line up. Make the rendered game window wide and tall enough to see the panel and the room controls.
+
+Add this code and call `_open_training_help()` near the end of `_ready()`. Opening gives you a page handle. `frame_updated` tells you when Steam has painted that page. [SteamBrowser.open()](/api/classes/SteamBrowser/methods/open) · [SteamBrowserPage.frame_updated](/api/classes/SteamBrowserPage#frame_updated) · [SteamBrowserPage.texture()](/api/classes/SteamBrowserPage/methods/texture)
+
+```gdscript
+const HELP_PAGE_ORIGIN: String = "http://127.0.0.1:8047"
+const HELP_PAGE_SIZE: Vector2i = Vector2i(480, 240)
+
+var _help_page: SteamBrowserPage
+
+
+func _open_training_help() -> void:
+    var browser: SteamBrowser = _steam.browser()
+    if browser == null:
+        _status.text = "Steam HTML Surface is unavailable."
+        return
+    var request: SteamBrowserRequest = browser.allow_origins(PackedStringArray([HELP_PAGE_ORIGIN]))
+    var opened: SteamBrowserPageResult = await request.open(HELP_PAGE_ORIGIN + "/", HELP_PAGE_SIZE)
+    if not opened.ok:
+        _status.text = opened.message
+        return
+    _help_page = opened.value
+    _help_page.frame_updated.connect(_show_help_frame)
+    _show_help_frame()
+
+
+func _show_help_frame() -> void:
+    var panel: TextureRect = $CanvasLayer/Menu/HelpPage
+    panel.texture = _help_page.texture()
+```
+
+Try it. Launch the game in a rendered window and look for “Training help” in the room. The page's button looks functional, but input forwarding comes in the next step.
+
+## 3. Give the panel input focus
+
+Set the TextureRect's Focus Mode to All and its Mouse Filter to Stop. Add this function and call `_wire_help_input()` at the end of `_open_training_help()`. The mouse events from `gui_input` are already local to the native-size panel. Control focus explicitly so gameplay controls can keep their own input. [SteamBrowserPage.set_focused()](/api/classes/SteamBrowserPage/methods/set_focused) · [SteamBrowserPage.send_input()](/api/classes/SteamBrowserPage/methods/send_input)
+
+```gdscript
+func _wire_help_input() -> void:
+    var panel: TextureRect = $CanvasLayer/Menu/HelpPage
+    panel.focus_entered.connect(func() -> void: _help_page.set_focused(true))
+    panel.focus_exited.connect(func() -> void: _help_page.set_focused(false))
+    panel.gui_input.connect(_forward_help_input)
+
+
+func _forward_help_input(event: InputEvent) -> void:
+    var panel: TextureRect = $CanvasLayer/Menu/HelpPage
+    if event is InputEventMouseButton and event.pressed:
+        panel.grab_focus()
+    if not panel.has_focus():
+        return
+    if _help_page.send_input(event) == OK:
+        panel.accept_event()
+```
+
+Try it. Click Test the controls inside the game. The web button should change to “Ready for training.” Click another focusable room control to leave the help panel. If you close a help panel while its room is still active, call `close()` on the corresponding page to free it. For cross-origin navigation you intentionally support, supply named origins you trust when opening the page. [SteamBrowserPage.close()](/api/classes/SteamBrowserPage/methods/close) · [SteamBrowser.allow_origins()](/api/classes/SteamBrowser/methods/allow_origins)

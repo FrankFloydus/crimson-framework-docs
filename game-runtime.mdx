@@ -1,75 +1,110 @@
 ---
 title: "Game lifecycle"
-description: "Learn how a scene owns a Crimson game, when its world becomes ready, and how to stop a session."
+description: "Boot once, start or stop a session, and choose how the game loads worlds."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Crimson attaches a game to a node you already own, such as the `Main` node that also owns your menus. It creates a child named `Game` and mounts the active level beneath that attachment. Leave that child name available for Crimson. Keep your menus and game services outside the mounted level so they remain available when it unloads.
+Put Crimson on the part of your scene that should stay alive while play starts, stops, or moves to another level. For a game with a title menu, that is usually your main scene. Its menu can remain active before the level loads and after it unloads. A Godot scene that already contains its player can start on its own. Use Crimson's game lifecycle when you need that separation or session services.
 
-| Class | What it does |
+## What boot sets up
+
+| Action | What happens |
 | --- | --- |
-| [`GameConfig`](/api/classes/GameConfig) | Describes the level, player, and optional services. [`boot(owner)`](/api/classes/GameConfig/methods/boot) attaches them to a node in the scene tree. |
-| [`Game`](/api/classes/Game) | Gives your scripts a handle for starting play, reading session state, and leaving. |
-| [`GameResult`](/api/classes/GameResult) | Reports success, a stable outcome code, and a message. Some actions also report the activated world or published online listing. |
-| [`WorldDefinition`](/api/classes/WorldDefinition) | Gives a level a stable ID and scene path in a coordinated game. |
+| Configure | A [GameConfig](/api/classes/GameConfig) describes the world, player scene, and any game services you opt into. Its setup methods return a new draft. Keep the returned draft or chain the methods before boot. |
+| Boot | [boot(owner)](/api/classes/GameConfig/methods/boot) attaches a game to the live owner and prepares its services. Check [boot_result()](/api/classes/Game/methods/boot_result). A successful boot leaves the game idle with no mounted level. Leave the child name `Game` available on that owner. |
+| Start play | [play()](/api/classes/Game/methods/play) starts an offline session and mounts its starting world. A fixed-world game also spawns the local player and chooses its camera. Wait for the returned [GameResult](/api/classes/GameResult) before switching from the menu to play. |
+| Leave | [leave()](/api/classes/Game/methods/leave) ends the session or cancels a pending start. After it completes, the same attached game can start another session. |
 
-## Start and stop a training session
+Read `ok` to decide whether to change the UI. Show `message` if the action fails, and use the stable `code` if the UI needs to handle a particular error. An original boot result records how attachment went. The attached game also has a lifetime, so a handle with a successful boot result can still expire later. [GameResult](/api/classes/GameResult) · [Game scopes](/game-services#know-when-a-handle-expires)
 
-Use `res://training_room.tscn` with a `Node3D` root and a `Marker3D` under `SpawnPoints`. Use `res://training_player.tscn` with a `Node3D` root and one `Camera3D`. The script goes on a separate `Node` root.
+## Start and stop from a menu
 
-1. Boot once and read [`boot_result()`](/api/classes/Game/methods/boot_result). A successful boot leaves the game idle and ready to take input.
-2. On **P**, await [`play()`](/api/classes/Game/methods/play). The level loads and the player spawns. Print the ready message only after the action succeeds.
-3. On **L**, await [`leave()`](/api/classes/Game/methods/leave). The session ends and **P** can start a new one with the same `Game`.
+Create and save the following scenes in your project. The file names and folders are yours to choose.
 
-```gdscript
+| Scene | What to author |
+| --- | --- |
+| Training room | A `Node3D` root, a direct child named `SpawnPoints`, and one `Marker3D` under it. Put a visible object in front of the marker. |
+| Training player | A `Node3D` root with a single `Camera3D`. Point it at the object as seen from the marker. This example can use a stationary camera. |
+| Main | A `Node` root with the menu below as its child. Label the buttons Play and Return to Title. |
+
+```text
+Main (Node)
+└─ Menu (VBoxContainer)
+   ├─ Play (Button)
+   ├─ Leave (Button)
+   └─ Status (Label)
+```
+
+Attach the script to the Main root. Drag the saved training room and player from the FileSystem dock to Level and Player in the Inspector. The script connects the buttons when the game is ready to accept a menu action. [Godot scenes and nodes](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/nodes_and_scenes.html)
+
+```gdscript title="training_menu.gd"
 extends Node
 
-const LEVEL: PackedScene = preload("res://training_room.tscn")
-const PLAYER: PackedScene = preload("res://training_player.tscn")
-const PLAY_KEY: Key = KEY_P
-const LEAVE_KEY: Key = KEY_L
+@export var level: PackedScene
+@export var player: PackedScene
+
+@onready var _play: Button = $Menu/Play
+@onready var _leave: Button = $Menu/Leave
+@onready var _status: Label = $Menu/Status
 
 var _game: Game
-var _busy: bool = false
 
 
 func _ready() -> void:
-    _game = Game.configure(LEVEL, PLAYER).boot(self)
+    _play.disabled = true
+    _leave.disabled = true
+    _game = Game.configure(level, player).boot(self)
     var booted: GameResult = _game.boot_result()
     if not booted.ok:
-        push_error(booted.message)
-        set_process_unhandled_key_input(false)
+        _status.text = booted.message
         return
 
-    print("Press P to play or L to leave.")
+    _play.pressed.connect(_start_play)
+    _leave.pressed.connect(_return_to_title)
+    _status.text = "Choose Play to enter the training room."
+    _update_buttons()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-    var key: InputEventKey = event as InputEventKey
-    if key == null or not key.pressed or key.echo or _busy:
-        return
+func _start_play() -> void:
+    _play.disabled = true
+    _status.text = "Loading the training room..."
+    var result: GameResult = await _game.play()
+    _status.text = "Training room ready." if result.ok else result.message
+    _update_buttons()
 
-    if key.keycode == PLAY_KEY and _game.get_phase() == Game.IDLE:
-        _busy = true
-        var started: GameResult = await _game.play()
-        _busy = false
-        if started.ok:
-            print("Training room ready.")
-        else:
-            push_error(started.message)
-    elif key.keycode == LEAVE_KEY and _game.get_phase() == Game.RUNNING:
-        _busy = true
-        var left: GameResult = await _game.leave()
-        _busy = false
-        if left.ok:
-            print("Training room closed. Press P to restart.")
-        else:
-            push_error(left.message)
+
+func _return_to_title() -> void:
+    _leave.disabled = true
+    var result: GameResult = await _game.leave()
+    _status.text = "Back at the title menu." if result.ok else result.message
+    _update_buttons()
+
+
+func _update_buttons() -> void:
+    var phase: int = _game.get_phase()
+    _play.disabled = phase != Game.IDLE
+    _leave.disabled = phase != Game.RUNNING
 ```
 
-Run the scene and press **P**, **L**, then **P** again. **Output** should report ready, closed, then ready. If the owning node leaves the scene tree, its `Game` handle stops working. [Game scopes and service overrides](/game-services)
+Run Main. The menu appears before the room. Choose Play, wait for Training room ready, then choose Return to Title. Choose Play again to check that the room can start a second time. If the room loads but the viewport stays empty, check where the marker places the player and what the camera can see. [Fixed-world setup](/quickstart)
 
 ## Choose how worlds progress
 
-Use [`Game.configure(level, player)`](/api/classes/Game/methods/configure) when Crimson should load one level and spawn the player for you. Use [`Game.campaign(start)`](/api/classes/Game/methods/campaign) when your game needs to move between registered worlds, handle shared gameplay commands, or save game state. In a campaign, your game supplies its own players and rules. Both options can run offline. [Solo quickstart](/quickstart) · [Checkpoints](/checkpoints) · [Coordinated LAN](/coordinated-lan)
+| What you are building | Entry point |
+| --- | --- |
+| One loaded level with automatic player placement, offline or in drop-in multiplayer | [Game.configure(level, player)](/api/classes/Game/methods/configure). Give it a world and a player scene. |
+| Registered destinations, travel, checkpoint state, or game-owned player identity and rules | [Game.campaign(start)](/api/classes/Game/methods/campaign). The game supplies the scene's player setup and persistent gameplay data. |
+
+A campaign identifies each destination through a [WorldDefinition](/api/classes/WorldDefinition). The ID identifies the world in travel requests and checkpoints. Keep it stable when moving the scene file. Assign a scene path, add other destinations with [with_world()](/api/classes/GameConfig/methods/with_world), and await [game.scenes().load(destination)](/api/classes/GameScenes/methods/load) from the running authority. The authority is the session owner that decides which world is active. The offline game is its own authority.
+
+For example, a depot and a rooftop can have IDs `depot` and `roof` even if you rearrange the project folders. When the player takes the lift, request the rooftop from the scene service. It mounts the registered destination and keeps the live campaign records. References to nodes in the departed world expire. Reacquire the mounted root after the operation succeeds or when `world_ready` fires. [Game signals](/api/classes/Game#signals) · [Coordinated LAN](/coordinated-lan) · [Checkpoints](/checkpoints)
+
+## Diagnose a session that does not start
+
+| What you see | Where to look |
+| --- | --- |
+| The menu shows a setup error before Play | Run the script after its owner enters the scene tree. Assign both saved scenes for a fixed world and check for a child named `Game`. |
+| Play fails while loading | Read the action's result message. Check the world asset and the spawn marker placement. |
+| A travel request fails | Check that the session is a running coordinated game and that the destination was registered under the same ID at boot. |
+| A handle always reports `IDLE` after the main scene changes | Resolve or boot a game for the new scene owner. Retired handles also report `IDLE`. [Game phase](/api/classes/Game/methods/get_phase) |

@@ -1,25 +1,55 @@
 ---
 title: "Encode custom binary messages"
-description: "Use a game-scoped codec and typed fields to encode and validate a small gameplay payload."
+description: "Write and read a compact payload, then register a versioned codec for a gameplay message."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-A multiplayer HUD might show how many rounds a teammate has left. A binary message gives that update a fixed layout and size. A **codec** is the pair of functions that writes the update to bytes and reads those bytes back. Choose a binary codec when you control both ends and want to specify exactly which fields travel with each update.
+Use a binary message when both ends of a multiplayer connection agree on a field layout and you want to control its size. Start by writing and reading one record. Register a codec when several parts of your game need to share a named, versioned layout.
 
-Crimson's movement replication uses the same native binary primitives internally. Enable movement replication through the normal player setup. For coordinated gameplay views and commands, use the committed-state API with Godot values. [Networked movement](/networked-movement) · [Committed state replication](/api/classes/StateReplication)
+The grounded movement system already uses a native binary protocol. For coordinated state and commands, use the match runtime's replication of Godot values. A custom codec is for payloads your game chooses to send over its own transport or RPC. [Networked movement](/networked-movement) · [Committed state replication](/api/classes/StateReplication)
+
+## Read and write fields directly
+
+Use the reader and writer directly when the caller already knows the layout. For example, a practice-range display can record a target's ID and distance in a fixed six-byte payload. Attach this script to a plain `Node` in a project with [Crimson installed](/installation). Run the scene and look for `Target 12 at 42.5 m (6 bytes).` in Output. [Create a writer](/api/classes/NetworkWriter/methods/create) · [Open a reader](/api/classes/NetworkReader/methods/open)
+
+```gdscript
+extends Node
+
+const PAYLOAD_BYTES: int = 6
+const TARGET_ID: int = 12
+const TARGET_DISTANCE: float = 42.5
+
+
+func _ready() -> void:
+    var writer: NetworkWriter = NetworkWriter.create(PAYLOAD_BYTES)
+    writer.write_u16(TARGET_ID)
+    writer.write_f32(TARGET_DISTANCE)
+    var bytes: PackedByteArray = writer.finish()
+    if writer.get_error() != OK:
+        push_error("Could not encode the target reading.")
+        return
+
+    var reader: NetworkReader = NetworkReader.open(bytes, PAYLOAD_BYTES)
+    var target_id: int = reader.read_u16()
+    var distance: float = reader.read_f32()
+    if reader.finish() != OK:
+        push_error("Invalid target reading.")
+        return
+
+    print("Target %d at %.1f m (%d bytes)." % [target_id, distance, bytes.size()])
+```
+
+Check the writer's status after sealing it. An empty buffer can represent a successful zero-field payload or a failed write. Check the reader's `finish()` result before using values it read. [Finish a writer](/api/classes/NetworkWriter/methods/finish) · [Finish a reader](/api/classes/NetworkReader/methods/finish)
 
 ## Encode an ammo update
 
-Start with Godot 4.7 and Crimson installed. Make a `Node3D` scene at `res://world.tscn` with a `Marker3D` under a child named `SpawnPoints`. Make a `Node3D` scene at `res://player.tscn` with one `Camera3D`. Make a third scene with a `Label` root. Attach the script below to the label and run that scene. [Installation](/installation) · [Create a level and player](/quickstart)
+Make a scene with a plain `Node` root in a project with [Crimson installed](/installation). Attach the script below and run the scene. No network session is needed for this round-trip.
 
-The script boots a game to get its codec catalog. It registers version 1 of `weapons.ammo`, then encodes and decodes a rifle update locally. It uses two bytes for the weapon ID, one for the remaining rounds, and one for the reload flag. The label displays **Rifle magazine: 18 rounds (4 bytes).** [Game codec catalog](/api/classes/Game/methods/codecs) · [Register a codec](/api/classes/NetworkCodecs/methods/register_codec)
+Version 1 of `weapons.ammo` uses two bytes for the weapon ID, one for remaining rounds, and one for the reload flag. The script prints `Rifle magazine: 18 rounds (4 bytes).` The decoder also checks that the rifle's count fits its magazine. [Register a codec](/api/classes/NetworkCodecs/methods/register_codec)
 
 ```gdscript
-extends Label
-
-const LEVEL: PackedScene = preload("res://world.tscn")
-const PLAYER: PackedScene = preload("res://player.tscn")
+extends Node
 const AMMO_CODEC: StringName = &"weapons.ammo"
 const AMMO_VERSION: int = 1
 const AMMO_BYTES: int = 4
@@ -30,19 +60,13 @@ const ROUNDS_AFTER_BURST: int = 18
 class AmmoUpdate extends RefCounted:
     var weapon_id: int
     var rounds: int
-    var reloading: bool
+    var reloading: bool = false
 
 func _ready() -> void:
-    var game: Game = Game.configure(LEVEL, PLAYER).boot(self)
-    var boot: GameResult = game.boot_result()
-    if not boot.ok:
-        text = boot.message
-        return
-
-    var codecs: NetworkCodecs = game.codecs()
+    var codecs: NetworkCodecs = NetworkCodecs.new()
     var registered: Error = codecs.register_codec(AMMO_CODEC, AMMO_VERSION, _write_ammo, _read_ammo)
     if registered != OK:
-        text = "Could not register the ammo codec. %s" % error_string(registered)
+        push_error("Could not register the ammo codec. %s" % error_string(registered))
         return
 
     var update: AmmoUpdate = AmmoUpdate.new()
@@ -50,22 +74,22 @@ func _ready() -> void:
     update.rounds = ROUNDS_AFTER_BURST
     var encoded: NetworkEncodeResult = codecs.encode(AMMO_CODEC, AMMO_VERSION, update, AMMO_BYTES)
     if not encoded.ok:
-        text = "Could not encode the ammo update. %s" % error_string(encoded.error)
+        push_error("Could not encode the ammo update. %s" % error_string(encoded.error))
         return
 
     var decoded: NetworkDecodeResult = codecs.decode(AMMO_CODEC, AMMO_VERSION, encoded.bytes, AMMO_BYTES)
     if not decoded.ok:
-        text = "Could not decode the ammo update. %s" % error_string(decoded.error)
+        push_error("Could not decode the ammo update. %s" % error_string(decoded.error))
         return
 
     var received: AmmoUpdate = decoded.value as AmmoUpdate
     if received == null:
-        text = "The ammo codec returned an unexpected value."
+        push_error("The ammo codec returned an unexpected value.")
         return
     var reload_status: String = " Reloading." if received.reloading else ""
-    text = "Rifle magazine: %d rounds (%d bytes).%s" % [
+    print("Rifle magazine: %d rounds (%d bytes).%s" % [
         received.rounds, encoded.bytes.size(), reload_status
-    ]
+    ])
 
 
 func _write_ammo(writer: NetworkWriter, value: Variant) -> Error:
@@ -108,37 +132,4 @@ The script-facing payload budget defaults to 1,200 bytes and can be set up to 1 
 
 Register the same ID, version, and layout wherever you send or receive the message. Use a stable codec ID of 1 to 64 ASCII letters, digits, underscores, periods, or hyphens. Versions range from 1 to 65,535. Each catalog holds up to 256 ID and version pairs, with one registration per pair. When a layout changes, use a new version and explicitly choose the version to decode. [NetworkCodecs](/api/classes/NetworkCodecs)
 
-The encoded bytes contain the fields your writer supplied. Your game supplies the message ID and version when sending and receiving the payload. The codec runs locally. Select the registered codec from your known message types and validate the sender and gameplay permissions before applying the result. Register codecs on the game that owns their callbacks. The catalog stays attached across session restarts and retires when that game scope closes. [Game scopes](/game-services#know-when-a-handle-expires)
-
-## Read and write fields directly
-
-Use the reader and writer directly when the caller already knows the layout. For example, a practice-range display can record a target's ID and distance in a fixed six-byte payload. Attach this script to a plain `Node` in a project with Crimson installed. Run the scene and look for `Target 12 at 42.5 m (6 bytes).` in Output. [Create a writer](/api/classes/NetworkWriter/methods/create) · [Open a reader](/api/classes/NetworkReader/methods/open)
-
-```gdscript
-extends Node
-
-const PAYLOAD_BYTES: int = 6
-const TARGET_ID: int = 12
-const TARGET_DISTANCE: float = 42.5
-
-
-func _ready() -> void:
-    var writer: NetworkWriter = NetworkWriter.create(PAYLOAD_BYTES)
-    writer.write_u16(TARGET_ID)
-    writer.write_f32(TARGET_DISTANCE)
-    var bytes: PackedByteArray = writer.finish()
-    if writer.get_error() != OK:
-        push_error("Could not encode the target reading.")
-        return
-
-    var reader: NetworkReader = NetworkReader.open(bytes, PAYLOAD_BYTES)
-    var target_id: int = reader.read_u16()
-    var distance: float = reader.read_f32()
-    if reader.finish() != OK:
-        push_error("Invalid target reading.")
-        return
-
-    print("Target %d at %.1f m (%d bytes)." % [target_id, distance, bytes.size()])
-```
-
-Check the writer's status after sealing it. An empty buffer can represent a successful zero-field payload or a failed write. Check the reader's `finish()` result before using values it read. [Finish a writer](/api/classes/NetworkWriter/methods/finish) · [Finish a reader](/api/classes/NetworkReader/methods/finish)
+The encoded bytes contain the fields your writer supplied. Your game supplies the message ID and version when sending and receiving the payload. The codec runs locally. Select the registered codec from your known message types and validate the sender and gameplay permissions before applying the result. In a game that already booted, use [`game.codecs()`](/api/classes/Game/methods/codecs) when you want one catalog shared across the game. It stays attached across session restarts and releases the callbacks when the game scope closes. [Game scopes](/game-services#know-when-a-handle-expires)

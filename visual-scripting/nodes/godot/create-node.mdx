@@ -1,0 +1,24 @@
+---
+title: "Create Node"
+description: "Construct a detached Godot node from an engine class."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Find a concrete class under Create Node to construct it at runtime. Selecting Timer places a Create Timer card.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/create-node.png" alt="Create Timer card with execution arrows and a typed Timer output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Constructs one object of the selected node class. |
+| The selected class, such as Timer | Object output | Supplies the new detached node with the selected type. |
+| Right arrow | Execution output | Continues once the constructor succeeds. |
+
+## Prepare a timer at runtime
+
+Use On Ready → Create Timer → Add Child. Wire Timer to Add Child → Node. Pull from Timer to set its Wait Time or call Start, and run Start after Add Child so the timer is in the scene tree. Add Child gives a constructed node a lasting parent. Crimson cleans up an unparented node created by this card when the invocation finishes. [Node creation choices](/visual-scripting/reference/scene-nodes#choose-what-to-create)

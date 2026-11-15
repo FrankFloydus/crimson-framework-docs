@@ -1,38 +1,29 @@
 ---
-title: Steam Integration
-description: "Choose how your game uses Steam for app services, player-hosted sessions, or dedicated servers."
+title: Steam and Spacewar
+sidebarTitle: Steam and Spacewar
+description: "Build a Godot training room that connects to Steam, hosts a friend, and awards achievements."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Crimson connects a Godot project to Steamworks for app services such as achievements and Steam Cloud. It can also use Steam to find, invite, and authenticate players in a multiplayer session. Pick the integration that matches the work Steam needs to do in your game.
+Steam is Valve's platform for PC games. Steamworks is the set of services your game can use after the player signs in to Steam. Crimson connects those services to Godot scripts. You can use them independently. A solo game can award achievements or sync saves, and a multiplayer game can use Steam to invite friends and connect them to a match. [Steamworks API overview](https://partner.steamgames.com/doc/sdk/api)
 
-## Choose an integration
+## Start with Spacewar
 
-| What your game needs | How to connect |
-| --- | --- |
-| Achievements, Steam Cloud, Workshop, or other app features | Attach [`Steamworks.boot(self)`](/api/classes/Steamworks/methods/boot) to a node that stays in the tree. It works alongside solo play or LAN multiplayer. |
-| A player hosts and friends join through Steam | Select [`.steam()`](/api/classes/GameConfig/methods/steam) on the game configuration. The game owns the lobby and its admission flow. Read the app services from [`game.steam()`](/api/classes/Game/methods/steam). |
-| A separate headless process hosts a world | Choose [`.steam_server()`](/api/classes/GameConfig/methods/steam_server). It uses a separate Steam GameServer connection for the playerless authority. |
-| An operator service verifies player ownership or manages orders | Run the [trusted publisher addon](/steam/publisher) in a backend with its own Steamworks credentials. |
+Spacewar is Valve's sample game. Its AppID is `480`. An AppID identifies which game's lobbies, achievements, and other Steam data the running process can use. A local Godot build under `480` can connect, host and join a private test lobby, and unlock one of the achievements Valve configured for Spacewar. Steam may show you as playing Spacewar during the test. Use a private lobby and a unique test group because developers share this AppID. [Valve's Spacewar example](https://partner.steamgames.com/doc/sdk/api/example)
 
-## Scope and AppID
+You can complete the Spacewar lessons before registering a game with Steam. Your own AppID lets you define achievements, configure services such as Cloud, and distribute builds to licensed test accounts. You can do that testing while the game is unreleased. [Testing on Steam](https://partner.steamgames.com/doc/store/testing)
 
-Client features use the Steam client on the same machine. Steam supplies an AppID at launch, and [`SteamConfig`](/api/classes/SteamConfig) can check the expected AppID and set a multiplayer test profile. Spacewar, Valve’s shared test app, uses AppID `480`. Use your own AppID to check the features you configured for your game. [Steam runtime and launch setup](/steam/setup)
+## Build a Steam training room
 
-A Steamworks attachment owns service handles for one node or game scope. Removing that owner from the scene tree retires its handles. A Steam multiplayer game already owns an attachment, so its menus can get Steam app services from the game. A game lobby manages invitations and discovery while Crimson handles admission to the playable world.
+Each lesson adds to the same Godot project and ends with a check you can run before continuing.
 
-## Connect your game to Steam
+1. [Prepare a test project](/steam/setup). Stage Godot to launch under AppID `480`.
+2. [Connect to Steam](/steam/connect). Show the AppID and online state in the room menu.
+3. [Host and join a lobby](/steam/listen-servers). Load a small room and see a second player join by invite.
+4. [Unlock a Spacewar achievement](/steam/read-achievement). Award Winner from the room and read the unlocked state after restarting.
+5. [Use your own AppID](/steam/your-app). Give two test accounts access and run the same lobby under your game's ID.
+6. [Award your own achievement](/steam/add-achievement). Connect the existing objective to a definition you publish in Steamworks.
+7. [Export and test through Steam](/steam/shipping). Install the game from a private Steam branch and repeat the checks.
 
-Run the connection check to confirm the launch AppID and Steam client state. [Connect to Steam](/steam/connect)
-
-## Choose a guide
-
-<CardGroup cols={2}>
-  <Card title="Setup and Windows exports" href="/steam/setup">Stage the Steam runtime and launch with the right AppID.</Card>
-  <Card title="Steam app services" href="/steam/client-services">Open achievements, record progression, and save files to Cloud.</Card>
-  <Card title="Lobbies and listen servers" href="/steam/listen-servers">Host, invite a friend, or find a public game.</Card>
-  <Card title="Dedicated servers" href="/steam/dedicated-servers">Run a playerless authority and connect a Steam guest.</Card>
-  <Card title="Trusted publisher services" href="/steam/publisher">Verify tickets and run publisher operations on your backend.</Card>
-  <Card title="Testing and troubleshooting" href="/steam/testing">Check startup, multiplayer, and the features your app ships.</Card>
-</CardGroup>
+The connection lesson needs one Windows PC. For the join check, use a second PC and two different Steam accounts. Keep the same project on both PCs. After the core tutorial, pick a feature to add to your game. [Steam feature tutorials](/steam/client-services)

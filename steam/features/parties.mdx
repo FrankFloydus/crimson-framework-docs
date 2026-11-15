@@ -1,0 +1,112 @@
+---
+title: "Fill a seat with Steam Parties"
+description: "Publish a Party beacon from an open match and let another player reserve its last seat."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A Party beacon advertises open seats in a Steam community location that Steam makes available to the host. It supplements a running game lobby. A guest can reserve a seat through the beacon and then join the world through normal Game admission. Use the two accounts from [Find a public game](/steam/features/public-matchmaking), a supported Parties location available to both testers, and the host's public room. If Steam returns no locations, stop at the first checkpoint. [Valve's Steam Parties guide](https://partner.steamgames.com/doc/api/ISteamParties)
+
+## 1. See the eligible locations
+
+Add an OptionButton called `PartyLocations` and a Find Party Locations Button under `CanvasLayer/Menu`. Connect the button's `pressed` signal to this function. Steam decides which locations the account can use. Showing those results lets the host decide where to advertise the match. [SteamParties.locations()](/api/classes/SteamParties/methods/locations)
+
+```gdscript steam_room.gd
+@onready var _party_location_picker: OptionButton = $CanvasLayer/Menu/PartyLocations
+var _party_locations: Array[SteamPartyLocation] = []
+
+
+func _show_party_locations() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    _party_location_picker.clear()
+    _party_locations.clear()
+    var found: SteamPartyLocationsResult = _steam.parties().locations()
+    if not found.ok:
+        _status.text = found.message
+        return
+    _party_locations = found.value
+    for place: SteamPartyLocation in _party_locations:
+        _party_location_picker.add_item("Location %s" % place.id)
+    _party_location_picker.select(-1)
+    _status.text = "Choose a location." if not _party_locations.is_empty() else "No eligible Party locations."
+```
+
+**Check.** Start hosting and click Find Party Locations. Match the IDs shown to the location you planned to use before selecting it. An empty list means the host account currently has no eligible location.
+
+## 2. Advertise the open seat
+
+Add Publish Party Seat and Close Party Beacon buttons. Connect them to the functions below. Publishing uses the already hosted Steam lobby. The handle returned by Steam lets that host observe reservations and withdraw its beacon. [SteamParties.publish()](/api/classes/SteamParties/methods/publish) · [SteamPartyBeacon](/api/classes/SteamPartyBeacon)
+
+```gdscript steam_room.gd
+const OPEN_PARTY_SEATS: int = 1
+var _practice_beacon: SteamPartyBeacon
+
+
+func _publish_party_seat() -> void:
+    if _steam == null or not _steam.is_ready() or _practice_beacon != null:
+        return
+    var chosen_index: int = _party_location_picker.selected
+    var hosted_lobby: SteamLobby = _steam.lobbies().current()
+    if hosted_lobby == null or chosen_index < 0 or chosen_index >= _party_locations.size():
+        _status.text = "Host a public game and choose a location first."
+        return
+    var created: SteamPartyBeaconResult = await _steam.parties().publish(
+        hosted_lobby.listing(), _party_locations[chosen_index], OPEN_PARTY_SEATS
+    )
+    if not created.ok:
+        _status.text = created.message
+        return
+    _practice_beacon = created.value
+    _practice_beacon.closed.connect(_on_party_closed)
+    _status.text = "Beacon %s" % _practice_beacon.id
+
+
+func _close_party_beacon() -> void:
+    if _practice_beacon == null:
+        return
+    var withdrawn: Error = _practice_beacon.close()
+    if withdrawn != OK:
+        _status.text = error_string(withdrawn)
+
+
+func _on_party_closed(_reason: int) -> void:
+    _practice_beacon = null
+    _status.text = "Party beacon closed."
+```
+
+**Check.** While the public lobby is still running, choose the intended location and click Publish Party Seat. The host shows a beacon ID. Share that ID with the guest for this controlled test.
+
+## 3. Reserve the exact seat and join
+
+Add a LineEdit called `PartyBeaconId` under `CanvasLayer/Menu` and a Join Party Seat button. Connect its `pressed` signal to the function below. It picks the visible beacon with the supplied ID instead of joining an arbitrary listing under the shared test AppID. In a game browser, show the available beacons as rows and pass the selected object. [SteamParties.beacons()](/api/classes/SteamParties/methods/beacons) · [SteamParties.reserve()](/api/classes/SteamParties/methods/reserve)
+
+```gdscript steam_room.gd
+@onready var _party_beacon_id: LineEdit = $CanvasLayer/Menu/PartyBeaconId
+
+
+func _join_party_seat() -> void:
+    if _state != MenuState.READY:
+        return
+    var expected_id: String = _party_beacon_id.text.strip_edges()
+    var visible: SteamPartyListingsResult = _steam.parties().beacons()
+    if not visible.ok:
+        _status.text = visible.message
+        return
+    for row: SteamPartyListing in visible.value:
+        if row.id != expected_id:
+            continue
+        _set_state(MenuState.BUSY)
+        var reserved: SteamListingResult = await _steam.parties().reserve(row)
+        if not reserved.ok:
+            _status.text = reserved.message
+            _set_state(MenuState.READY)
+            return
+        var joined: GameResult = await _game.join_listing(reserved.value)
+        _status.text = "Joined the Party's game." if joined.ok else joined.message
+        _set_state(MenuState.JOINED if joined.ok else MenuState.READY)
+        return
+    _status.text = "This beacon is unavailable."
+```
+
+**Check.** Enter the displayed beacon ID on the guest, click Join Party Seat, and check that the guest sees the room. The authority acknowledges the reservation when that exact player becomes world-ready and returns abandoned seats after the deadline. Close the beacon on the host, then try its old ID after restarting the guest. It should stop offering that seat. [Observe seat reservations](/api/classes/SteamPartyBeacon#reservation_received)

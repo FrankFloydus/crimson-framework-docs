@@ -1,0 +1,49 @@
+---
+title: "Define named states with enums"
+sidebarTitle: "Enums"
+description: "Declare named integer values, assign them to variables or pins, and route on a state without losing existing case wires."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+An enum gives names to a set of integer values. For a door state, Idle, Charging, and Ready are easier to choose and recognize in a graph than `0`, `10`, and `20`. An authored enum belongs to its visual script.
+
+## Declare the states
+
+Click **+** next to Enums in the declarations dock. Select the new row and enter its Name. Expand Members and click Add Member to add choices. Each member needs a distinct Label and signed integer Value. Press Enter to commit each field. The integer is the value stored by a variable or passed across a wire.
+
+<Frame caption="DoorState contains three labels and three distinct integer values. Create Variable makes a variable of this enum type.">
+  <img src="/images/visual-scripting/declarations/enum-members.png" alt="Enum Details showing DoorState and the complete Idle, Charging, and Ready member editors with values 0, 10, and 20" />
+</Frame>
+
+## Assign the type and choose a default
+
+Select Create Variable in the enum’s Details to add an instance variable of that type. It starts with the first member. To use the enum elsewhere, open Type on an existing variable or signature pin and find its name under Enums. The Default selector on an enum variable shows the named choices.
+
+<Frame caption="This instance variable uses DoorState and starts at Charging, which stores the value 10.">
+  <img src="/images/visual-scripting/declarations/enum-variable.png" alt="door_state instance variable using the DoorState enum with Charging as its default" />
+</Frame>
+
+Native Godot enums appear under Godot Enums in the Type picker. Choose those for values sent to or received from the corresponding Godot API.
+
+## Use a state to choose a path
+
+Start at an enum-typed output to find Switch on *Enum Name* in the picker. On the resulting card, the Selection input receives the enum and each member has its own execution exit. An unwired Selection can also be picked by name. Default handles an integer that has no member in the enum.
+
+<Frame caption="Selection receives door_state. Each named member has its own exit, and an unrecognized integer uses Default.">
+  <img src="/images/visual-scripting/declarations/enum-switch.png" alt="On Ready drives Switch on DoorState, connected to door_state and four separate actions for Idle, Charging, Ready, and Default" />
+</Frame>
+
+[Switch on Enum pins](/visual-scripting/nodes/flow/switch-on-enum)
+
+## Edit an enum that is already used
+
+| Edit | What happens to existing uses |
+| --- | --- |
+| Rename the enum or a member label | Variables, selections, and wired switch exits keep their identity. Their displayed names update. |
+| Reorder members by dragging their handles | Pickers and switch exits show the new order. Saved integers and wires stay with their members. |
+| Change a member’s Value | The named case matches the new integer. Integers already saved in defaults or sent at runtime keep their value. Recheck them and the Default path. |
+| Remove a member | Disconnect that case’s wires first. The enum must retain at least one member. |
+| Delete the enum | Remove its references from variables, pins, and switches before deleting the declaration. |
+
+To reorder from the keyboard, focus a member's handle and use **Alt+Up** or **Alt+Down**.

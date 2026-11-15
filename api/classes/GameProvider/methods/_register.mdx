@@ -27,22 +27,24 @@ _register(services: GameBindings) -> void
 
 ### Check the transport factory in a LAN test
 
-The test host logs when its provider creates a fresh ENet adapter. [Transport override setup](/game-services#override-the-lan-transport)
+Assign a fixed-world level and player in the Inspector. The loopback host logs when its provider creates the transport, then reports when play is ready. [Transport override setup](/game-services#override-the-lan-transport)
 
 ```gdscript
 extends Node
 
-const LEVEL: PackedScene = preload("res://scope_level.tscn")
-const PLAYER: PackedScene = preload("res://scope_player.tscn")
 const LOOPBACK_ADDRESS: String = "127.0.0.1"
 
-var game: Game
+@export var level: PackedScene
+@export var player: PackedScene
+@export_range(1, 65535) var test_port: int = 24831
+
+var _game: Game
 
 
 class TestTransportProvider extends GameProvider:
     func _register(bindings: GameBindings) -> void:
-        var status: int = bindings.session_transport(_make_transport)
-        if status != OK:
+        var registered: Error = bindings.session_transport(_make_transport)
+        if registered != OK:
             push_error("Could not register the test transport.")
 
 
@@ -53,11 +55,16 @@ class TestTransportProvider extends GameProvider:
 
 func _ready() -> void:
     var provider: GameProvider = TestTransportProvider.new()
-    game = Game.configure(LEVEL, PLAYER).lan().provider(provider).boot(self)
+    var config: GameConfig = Game.configure(level, player).lan().on_port(test_port)
+    _game = config.provider(provider).boot(self)
+    var booted: GameResult = _game.boot_result()
+    if not booted.ok:
+        push_error(booted.message)
+        return
 
-    var result: GameResult = await game.host(LOOPBACK_ADDRESS)
-    if not result.ok:
-        push_error(result.message)
+    var hosted: GameResult = await _game.host(LOOPBACK_ADDRESS)
+    if not hosted.ok:
+        push_error(hosted.message)
         return
 
     print("Test host ready.")

@@ -1,0 +1,33 @@
+---
+title: "Make Array"
+description: "Build an Array from individual values in the order they appear on the card."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Make Array to assemble an ordered list, such as the waypoints in a patrol route. Find it in the picker under Collections → Arrays.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/make-array.png" alt="Make Array node showing item inputs, an Array output, and the Add Pin action" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| Item 1, Item 2, … | Input · `Variant` | One array element per input. An unset input contributes `null`. |
+| Array | Output · `Array` | The items in pin order. Item 1 becomes array index `0`. |
+
+## Build a patrol route
+
+1. Click Add Pin. Wire String literals `Hangar` and `Operations` to Item 1 and Item 2.
+2. Feed Array to [Get Array Item](/visual-scripting/nodes/values/get-array-item). Leave the lookup's Index at `0`.
+3. Run Debug → Print from On Ready and feed the lookup's Value into Message.
+
+The output prints `Hangar`. Set Index to `1` to read `Operations`.
+
+## Change the list shape
+
+New cards have one item. Add Pin grows the list up to 32 items. Right-click an item pin and choose Remove Pin to delete it. Remaining wires and defaults follow their entries as the pin numbers shift. Removing every pin produces an empty array.
+
+Make Array produces an untyped `Array` at runtime. Matching input types let the editor infer an element type and show its color downstream. Mixed inputs leave the element open as `Variant`. Use a declared element type when the project needs a typed array contract. [Pin colors and shapes](/visual-scripting/pin-colors#enums-and-collections) · [Collection variables](/visual-scripting/graph-language#edit-arrays-dictionaries-and-enums)

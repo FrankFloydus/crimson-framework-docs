@@ -1,29 +1,48 @@
 ---
 title: "Migrate an existing game"
-description: "Move from a serialized GameRuntime or operation-based setup to code-first game actions."
+description: "Keep your existing world setup, then move its menu and session calls to the current Game API."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Start by moving the game boot into the script on your persistent scene root. A fixed-world project can configure its level and player directly. A project with existing world definitions, rules, or checkpoint configuration can adopt the new `Game` actions first and keep its definition. [Solo quickstart](/quickstart) · [Coordinated LAN](/coordinated-lan)
+An existing project can adopt the current [Game](/api/classes/Game) actions without rebuilding its levels or save configuration. Work in a project copy so you can compare startup, multiplayer, and save behavior before switching the game over.
+
+## Choose where to start
+
+| Existing project | First change |
+| --- | --- |
+| Serialized `GameRuntime` with a custom world catalog, rules, or save settings | Keep its [GameDefinition](/api/classes/GameDefinition) and use it to boot a game from the persistent scene root. |
+| A fixed world with no custom definition you need to keep | Configure the current API with your existing level and player scenes. [Solo quickstart](/quickstart) · [Multiplayer quickstart](/multiplayer-quickstart) |
+| A custom integration that manages operations, scene mounting, or admission itself | Keep using its lower-level runtime APIs and migrate the parts where the direct game actions fit. [GameRuntime](/api/classes/GameRuntime) · [WorldSession](/api/classes/WorldSession) |
 
 ## Keep a saved game definition
 
-Save the old runtime's **Definition** as a `.tres` resource and assign it to `previous_definition` on the root script below. Remove the serialized `GameRuntime` child from that scene so the script owns the one game attachment. [`from_definition()`](/api/classes/GameConfig/methods/from_definition) takes a snapshot of the resource when it builds the configuration.
+1. In a copy of your project, select the serialized `GameRuntime` and save its Definition resource as a `.tres` file if it is still embedded in the scene.
+2. Move any setup or startup scripts you still need to the scene root that should own the game. Remove the serialized runtime child from this scene. Crimson reserves the name `Game` under its owner when it boots.
+3. Attach this script to that root and assign the definition resource to Previous Definition. If the root already has a script, bring the boot code into its existing startup.
 
-```gdscript
+This example starts the saved world in an offline session. [from_definition()](/api/classes/GameConfig/methods/from_definition) copies the supplied definition when the draft is created, so you can keep the resource while replacing its startup callers.
+
+```gdscript title="start_saved_definition.gd"
 extends Node
 
 @export var previous_definition: GameDefinition
 
+var _game: Game
+
 
 func _ready() -> void:
     if previous_definition == null:
-        push_error("Assign the existing game definition before starting.")
+        push_error("Assign Previous Definition in the Inspector.")
         return
 
-    var game: Game = GameConfig.from_definition(previous_definition).boot(self)
-    var started: GameResult = await game.play()
+    _game = GameConfig.from_definition(previous_definition).boot(self)
+    var booted: GameResult = _game.boot_result()
+    if not booted.ok:
+        push_error(booted.message)
+        return
+
+    var started: GameResult = await _game.play()
     if not started.ok:
         push_error(started.message)
         return
@@ -31,32 +50,34 @@ func _ready() -> void:
     print("The saved starting world is ready.")
 ```
 
-The example starts the saved world offline. For a fixed-world multiplayer project, retain the network configuration in the definition and use the matching Host or Join action. Update and test every peer with the same addon and scene layout. [Multiplayer quickstart](/multiplayer-quickstart)
+Run the scene and check that the expected world mounts. If the saved setup is a coordinated game with stores or commands, move their registration into the new boot path before starting. If players connect over LAN or Steam, keep their network settings and call the corresponding host and join actions from the menu. [Coordinated LAN](/coordinated-lan) · [Steam listen servers](/steam/listen-servers)
 
 ## Update the action callers
 
-Await a code-first action directly and read `ok`, `code`, and `message` from its [`GameResult`](/api/classes/GameResult). Lower-level operation methods retain their documented contracts, including `wait()` when they return a [`GameOperation`](/api/classes/GameOperation).
+Direct game actions return a [GameResult](/api/classes/GameResult) when awaited. Check `ok`, `code`, and `message`. An API that still returns [GameOperation](/api/classes/GameOperation) has its own completion contract. Use `wait_result()` for the typed result where available. Existing `wait()` callers read the operation's dictionary.
 
-| Existing call or entry point | Code-first equivalent |
+| Existing call or entry point | Current equivalent |
 | --- | --- |
-| `GameDefinition.boot(owner)` | `Game.configure(LEVEL, PLAYER).boot(owner)` for a new fixed world, or `GameConfig.from_definition(definition).boot(owner)` for an existing definition. |
-| `await runtime.play_solo().wait()` | `await game.play()` |
-| `await runtime.host_game().wait()` or `await runtime.host_online().wait()` | Configure `.lan()` or `.steam()` at boot, then `await game.host()`. |
-| `await runtime.join_game(address).wait()` | `await game.join(address)` |
-| `await runtime.join_listing(listing).wait()` | `await game.join_listing(listing)` for a browser selection. Use `await game.accept_invite(offer)` for the exact offer the player confirmed. |
-| `runtime.leave()` | `await game.leave()` waits for the session or pending start to retire. |
-| `GameServices.for_node(node)` or `GameServices.game()` | `Game.for_node(node)` resolves the nearest game. `Game.current()` resolves a selected or sole live game. |
-| `SteamClient.boot(owner)` or `SteamServices.for_game(runtime)` | `Steamworks.boot(owner)` for app features alone, or `game.steam()` for a game-owned attachment. |
-| Serialized `DedicatedServerBoot` child | Put a script on an ordinary server scene root and call `GameConfig.boot_server(self)` on the configured fixed-world LAN profile. |
+| `GameDefinition.boot(owner)` | [GameConfig.from_definition(definition).boot(owner)](/api/classes/GameConfig/methods/from_definition) for a retained definition. |
+| `await runtime.play_solo().wait()` | [await game.play()](/api/classes/Game/methods/play) |
+| `await runtime.host_game().wait()` or `await runtime.host_online().wait()` | [await game.host()](/api/classes/Game/methods/host) on a configured LAN or Steam game. |
+| `await runtime.join_game(address).wait()` | [await game.join(address)](/api/classes/Game/methods/join) |
+| `await runtime.join_listing(listing).wait()` | [await game.join_listing(listing)](/api/classes/Game/methods/join_listing) for a browser selection. Use [accept_invite(offer)](/api/classes/Game/methods/accept_invite) for the exact offer the player confirmed. |
+| `runtime.leave()` | [await game.leave()](/api/classes/Game/methods/leave) to wait for the session or pending start to end. |
+| `GameServices.for_node(node)` or `GameServices.game()` | [Game.for_node(node)](/api/classes/Game/methods/for_node) finds the nearest live game. [Game.current()](/api/classes/Game/methods/current) finds the selected or sole live game. |
+| `SteamClient.boot(owner)` or `SteamServices.for_game(runtime)` | [Steamworks.boot(owner)](/api/classes/Steamworks/methods/boot) for app features alone, or [game.steam()](/api/classes/Game/methods/steam) for a game-owned attachment. |
+| Serialized `DedicatedServerBoot` child | Put a script on an ordinary server scene root and call [GameConfig.boot_server(self)](/api/classes/GameConfig/methods/boot_server) on its LAN profile. |
 
-For game and service lifetimes, see [Game services](/game-services). For startup and hosting, see [Steamworks](/steam/overview), [Dedicated LAN](/dedicated-lan), and [Steam dedicated servers](/steam/dedicated-servers).
+Once boot and startup work, update menus to show success after the action settles and retain the menu on failure. [Game lifecycle](/game-runtime) · [Game scopes and service overrides](/game-services)
 
 ## Update scene conventions when you are ready
 
-For a new fixed-world scene, put ordinary `Marker3D` children under `SpawnPoints` and one `Camera3D` in the player scene. Add the `crimson_local_hidden` group to a direct player child you want hidden from its local camera. The retained `PlayerSpawnPoint` and `LocalPlayerView` bindings support existing scenes. Legacy setup nodes such as `GameRuntime`, `PlayerSpawnPoint`, and `LocalPlayerView` are hidden from **Add Node**. [Build a new world](/quickstart)
+New fixed-world scenes can use ordinary `Marker3D` nodes under a direct child named `SpawnPoints` and a single `Camera3D` in the player scene. The group `crimson_local_hidden` hides marked direct children of the local player from its view. The retained `PlayerSpawnPoint` and `LocalPlayerView` classes support existing scenes. You can convert those scenes as a separate change. [Build a fixed world](/quickstart)
 
-If your project still uses older `Crimson`-prefixed names, update typed GDScript references and serialized `.tscn` and `.tres` node and resource types before opening it with the current addon. For example, `CrimsonGame` became `GameRuntime`, `CrimsonGameDefinition` became `GameDefinition`, and `CrimsonSpawnPoint` became `PlayerSpawnPoint`. Preserve scene and resource UIDs and multiplayer node paths. Convert binary scenes and resources to text in a project copy using the addon that can still read them, then update their types.
+If a project uses older names such as `CrimsonGame`, `CrimsonGameDefinition`, or `CrimsonSpawnPoint`, update typed script references and serialized node or resource types to `GameRuntime`, `GameDefinition`, and `PlayerSpawnPoint` respectively. Preserve scene and resource UIDs. For multiplayer, preserve node paths shared by all peers. Convert binary scenes and resources to text in a project copy using an addon build that can still read them.
 
-## Keep a lower-level integration
+## Verify the migrated game
 
-Projects that explicitly manage operation handles, scene mounting, or admission can continue to use the compatible [`GameRuntime`](/api/classes/GameRuntime), [`GameDefinition`](/api/classes/GameDefinition), [`WorldSession`](/api/classes/WorldSession), and [session and transport classes](/api/modules/sessions-and-transport). To customize a code-first game, use [`GameProvider`](/api/classes/GameProvider) and [`GameBindings`](/api/classes/GameBindings) for the supported boot-time overrides. [Replace a game service](/game-services)
+- Start and leave a session twice from the same menu. Move to a new owner scene and confirm its UI resolves the new game handle.
+- If you use checkpoints, load a copy of a known save and confirm both the world and game records. Keep the same save application ID, world IDs, and store IDs unless you have a deliberate migration for them.
+- For multiplayer, update every peer to the same addon and scene layout. Test host, join, return to menu, and a fresh session through the same menu controls your players use. [Dedicated LAN](/dedicated-lan) · [Steam dedicated servers](/steam/dedicated-servers)

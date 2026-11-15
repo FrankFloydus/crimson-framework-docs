@@ -34,7 +34,7 @@ Call on the main thread with a live owner inside the scene tree. Pass `0` to use
 
 ### Enable the online menu when Steam connects
 
-A standalone Steam client enables Online Play when it connects. A runtime loss disables the button.
+Attach to a Control with an Online Play button and a status label, then assign both to the exports. Run using the [Spacewar launch setup](/steam/setup#launch-with-an-appid). A local runtime loss disables the button.
 
 ```gdscript
 extends Control

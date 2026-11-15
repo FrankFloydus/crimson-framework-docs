@@ -9,6 +9,18 @@
   },
   "redirects": [
     {
+      "source": "/visual-scripting/tutorials/pickup-variants",
+      "destination": "/visual-scripting/nodes/graph/variable"
+    },
+    {
+      "source": "/visual-scripting/tutorials/timed-interaction",
+      "destination": "/visual-scripting/nodes/flow/delay"
+    },
+    {
+      "source": "/visual-scripting/tutorials/scene-input",
+      "destination": "/visual-scripting/nodes/godot/is-action-just-pressed"
+    },
+    {
       "source": "/api/classes/DedicatedServerBoot",
       "destination": "/dedicated-lan"
     },
@@ -43,70 +55,314 @@
         "tab": "Docs",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Guides",
             "pages": [
-              "index",
-              "installation",
-              "quickstart",
-              "multiplayer-quickstart"
-            ]
-          },
-          {
-            "group": "Game Runtime",
-            "pages": [
-              "game-runtime",
-              "game-services",
-              "checkpoints"
-            ]
-          },
-          {
-            "group": "Multiplayer",
-            "pages": [
-              "multiplayer",
-              "coordinated-lan",
-              "dedicated-lan",
-              "networked-movement",
-              "network-diagnostics",
-              "binary-messages"
-            ]
-          },
-          {
-            "group": "Player movement",
-            "pages": [
-              "player-controls",
-              "scripted-movement"
-            ]
-          },
-          {
-            "group": "Inventory",
-            "pages": [
-              "inventory",
-              "inventory/quickstart",
-              "inventory/drag-and-drop",
-              "inventory/items",
-              "inventory/containers-and-equipment",
-              "inventory/transactions",
-              "inventory/snapshots",
-              "inventory/coordinated-pickups"
-            ]
-          },
-          {
-            "group": "Steam Integration",
-            "pages": [
-              "steam/overview",
-              "steam/connect",
-              "steam/setup",
-              "steam/client-services",
-              "steam/listen-servers",
-              "steam/dedicated-servers",
-              "steam/publisher",
-              "steam/testing"
-            ]
-          },
-          {
-            "group": "Upgrading",
-            "pages": [
-              "migration"
+              {
+                "group": "Getting started",
+                "expanded": false,
+                "pages": [
+                  "index",
+                  "installation",
+                  "quickstart",
+                  "multiplayer-quickstart"
+                ]
+              },
+              {
+                "group": "Game Runtime",
+                "expanded": false,
+                "pages": [
+                  "game-runtime",
+                  "game-services",
+                  "checkpoints"
+                ]
+              },
+              {
+                "group": "Multiplayer",
+                "expanded": false,
+                "pages": [
+                  "multiplayer",
+                  "coordinated-lan",
+                  "dedicated-lan",
+                  "networked-movement",
+                  "network-diagnostics",
+                  "binary-messages"
+                ]
+              },
+              {
+                "group": "Player movement",
+                "expanded": false,
+                "pages": [
+                  "player-controls",
+                  "input-maps",
+                  "scripted-movement"
+                ]
+              },
+              {
+                "group": "Visual scripting",
+                "expanded": false,
+                "pages": [
+                  "visual-scripting",
+                  {
+                    "group": "Workspace and graph basics",
+                    "pages": [
+                      "visual-scripting/scripts-and-scenes",
+                      "visual-scripting/editor",
+                      "visual-scripting/graph-language",
+                      "visual-scripting/pin-colors"
+                    ]
+                  },
+                  {
+                    "group": "Tutorial",
+                    "pages": [
+                      "visual-scripting/first-graph"
+                    ]
+                  },
+                  {
+                    "group": "Graph authoring",
+                    "pages": [
+                      "visual-scripting/declarations",
+                      "visual-scripting/enums",
+                      "visual-scripting/reference/callable-graphs",
+                      "visual-scripting/graph-tools"
+                    ]
+                  },
+                  {
+                    "group": "Node reference",
+                    "pages": [
+                      "visual-scripting/node-catalog",
+                      {
+                        "group": "Lifecycle events",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/nodes/graph/on-enter-tree",
+                          "visual-scripting/nodes/graph/on-ready",
+                          "visual-scripting/nodes/graph/on-process",
+                          "visual-scripting/nodes/graph/on-physics-process",
+                          "visual-scripting/nodes/graph/on-exit-tree"
+                        ]
+                      },
+                      {
+                        "group": "Input events and queries",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/nodes/graph/on-input",
+                          "visual-scripting/nodes/graph/on-shortcut-input",
+                          "visual-scripting/nodes/graph/on-unhandled-key-input",
+                          "visual-scripting/nodes/graph/on-unhandled-input",
+                          "visual-scripting/nodes/godot/is-action-just-pressed"
+                        ]
+                      },
+                      {
+                        "group": "Signals and waits",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/nodes/godot/listen-signal",
+                          "visual-scripting/nodes/graph/custom-event",
+                          "visual-scripting/nodes/flow/delay",
+                          "visual-scripting/nodes/flow/await-signal"
+                        ]
+                      },
+                      {
+                        "group": "Decisions and loops",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/nodes/flow/branch",
+                          "visual-scripting/nodes/values/select",
+                          "visual-scripting/nodes/flow/sequence",
+                          "visual-scripting/nodes/flow/switch",
+                          "visual-scripting/nodes/flow/switch-on-enum",
+                          "visual-scripting/nodes/flow/for",
+                          "visual-scripting/nodes/flow/for-each",
+                          "visual-scripting/nodes/flow/while",
+                          "visual-scripting/nodes/flow/break-and-continue",
+                          "visual-scripting/nodes/flow/gate",
+                          "visual-scripting/nodes/flow/do-once",
+                          "visual-scripting/nodes/flow/do-n",
+                          "visual-scripting/nodes/flow/flip-flop",
+                          "visual-scripting/reference/flow-control"
+                        ]
+                      },
+                      {
+                        "group": "Scene nodes and objects",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/reference/scene-nodes",
+                          "visual-scripting/nodes/godot/self",
+                          "visual-scripting/nodes/godot/scene-reference",
+                          "visual-scripting/nodes/godot/create-node",
+                          "visual-scripting/nodes/godot/create-from-script",
+                          "visual-scripting/nodes/godot/instantiate",
+                          "visual-scripting/nodes/godot/add-child",
+                          "visual-scripting/nodes/godot/cast",
+                          "visual-scripting/nodes/godot/singleton"
+                        ]
+                      },
+                      {
+                        "group": "Resources",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/reference/resources-and-input",
+                          "visual-scripting/nodes/godot/preload-resource",
+                          "visual-scripting/nodes/godot/load-resource"
+                        ]
+                      },
+                      {
+                        "group": "Godot calls and properties",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/reference/godot-calls",
+                          "visual-scripting/nodes/godot/call-method",
+                          "visual-scripting/nodes/godot/get-property",
+                          "visual-scripting/nodes/godot/set-property"
+                        ]
+                      },
+                      {
+                        "group": "Values and collections",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/reference/values-and-collections",
+                          "visual-scripting/nodes/values/make-vector2",
+                          "visual-scripting/nodes/values/break-vector2",
+                          "visual-scripting/nodes/values/make-array",
+                          "visual-scripting/nodes/values/get-array-item",
+                          "visual-scripting/nodes/values/set-array-item",
+                          "visual-scripting/nodes/values/append-array-item",
+                          "visual-scripting/nodes/values/remove-array-item",
+                          "visual-scripting/nodes/values/make-dictionary",
+                          "visual-scripting/nodes/values/get-dictionary-value",
+                          "visual-scripting/nodes/values/set-dictionary-value",
+                          "visual-scripting/nodes/values/erase-dictionary-key"
+                        ]
+                      },
+                      {
+                        "group": "Calls and diagnostics",
+                        "expanded": false,
+                        "pages": [
+                          "visual-scripting/nodes/graph/variable",
+                          "visual-scripting/nodes/graph/call-function",
+                          "visual-scripting/nodes/graph/call-macro",
+                          "visual-scripting/nodes/graph/custom-script",
+                          "visual-scripting/nodes/godot/print"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "Project integration",
+                    "pages": [
+                      "visual-scripting/godot-integration",
+                      "visual-scripting/custom-script",
+                      "visual-scripting/export"
+                    ]
+                  },
+                  {
+                    "group": "Debugging and recovery",
+                    "pages": [
+                      "visual-scripting/debugging",
+                      "visual-scripting/troubleshooting"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Inventory",
+                "expanded": false,
+                "pages": [
+                  "inventory",
+                  "inventory/quickstart",
+                  "inventory/drag-and-drop",
+                  {
+                    "group": "Beyond the backpack",
+                    "expanded": false,
+                    "pages": [
+                      "inventory/items",
+                      "inventory/containers-and-equipment",
+                      "inventory/coordinated-pickups",
+                      "inventory/snapshots",
+                      "inventory/transactions"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Steam Integration",
+                "expanded": false,
+                "pages": [
+                  "steam/overview",
+                  "steam/setup",
+                  "steam/connect",
+                  "steam/listen-servers",
+                  "steam/read-achievement",
+                  "steam/your-app",
+                  "steam/add-achievement",
+                  "steam/shipping",
+                  "steam/client-services",
+                  {
+                    "group": "Progression and player data",
+                    "expanded": false,
+                    "pages": [
+                      "steam/features/stats",
+                      "steam/features/leaderboards",
+                      "steam/features/cloud",
+                      "steam/features/workshop",
+                      "steam/features/inventory",
+                      "steam/features/apps"
+                    ]
+                  },
+                  {
+                    "group": "Multiplayer and social",
+                    "expanded": false,
+                    "pages": [
+                      "steam/features/public-matchmaking",
+                      "steam/features/social-lobby",
+                      "steam/features/friends-and-presence",
+                      "steam/features/parties",
+                      "steam/features/voice",
+                      "steam/features/steam-networking",
+                      "steam/features/sockets",
+                      "steam/features/messages",
+                      "steam/dedicated-servers",
+                      "steam/features/inventory-proof"
+                    ]
+                  },
+                  {
+                    "group": "Controls, recording, and media",
+                    "expanded": false,
+                    "pages": [
+                      "steam/features/input",
+                      "steam/features/device",
+                      "steam/features/remote-play",
+                      "steam/features/screenshots",
+                      "steam/features/timeline",
+                      "steam/features/web-surface",
+                      "steam/features/music",
+                      "steam/features/video"
+                    ]
+                  },
+                  {
+                    "group": "Backend, commerce, and diagnostics",
+                    "expanded": false,
+                    "pages": [
+                      "steam/publisher",
+                      "steam/features/wallet",
+                      "steam/features/notifications",
+                      "steam/features/publisher-inventory",
+                      "steam/features/publisher-leaderboards",
+                      "steam/features/moderation",
+                      "steam/features/http",
+                      "steam/features/diagnostics"
+                    ]
+                  },
+                  "steam/testing"
+                ]
+              },
+              {
+                "group": "Upgrading",
+                "expanded": false,
+                "pages": [
+                  "migration"
+                ]
+              }
             ]
           }
         ]
@@ -135,6 +391,43 @@
                     "root": "api/modules/game-runtime/code-first-game",
                     "expanded": false,
                     "pages": [
+                      {
+                        "group": "DedicatedServerEntry",
+                        "icon": "cube",
+                        "root": "api/classes/DedicatedServerEntry",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/DedicatedServerEntry/properties/level_scene",
+                              "api/classes/DedicatedServerEntry/properties/player_scene",
+                              "api/classes/DedicatedServerEntry/properties/relay_between_guests",
+                              "api/classes/DedicatedServerEntry/properties/rules",
+                              "api/classes/DedicatedServerEntry/properties/world_id"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/DedicatedServerEntry/methods/get_level_scene",
+                              "api/classes/DedicatedServerEntry/methods/get_player_scene",
+                              "api/classes/DedicatedServerEntry/methods/get_relay_between_guests",
+                              "api/classes/DedicatedServerEntry/methods/get_rules",
+                              "api/classes/DedicatedServerEntry/methods/get_world_id",
+                              "api/classes/DedicatedServerEntry/methods/set_level_scene",
+                              "api/classes/DedicatedServerEntry/methods/set_player_scene",
+                              "api/classes/DedicatedServerEntry/methods/set_relay_between_guests",
+                              "api/classes/DedicatedServerEntry/methods/set_rules",
+                              "api/classes/DedicatedServerEntry/methods/set_world_id"
+                            ]
+                          }
+                        ]
+                      },
                       {
                         "group": "Game",
                         "icon": "cube",
@@ -1269,6 +1562,502 @@
                 ]
               },
               {
+                "group": "Input",
+                "icon": "layer-group",
+                "root": "api/modules/input",
+                "expanded": false,
+                "pages": [
+                  {
+                    "group": "Actions and bindings",
+                    "icon": "folder",
+                    "root": "api/modules/input/actions-and-bindings",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Controls",
+                        "icon": "cube",
+                        "root": "api/classes/Controls",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/Controls/methods/axis",
+                              "api/classes/Controls/methods/boot",
+                              "api/classes/Controls/methods/capture_pointer",
+                              "api/classes/Controls/methods/close",
+                              "api/classes/Controls/methods/for_node",
+                              "api/classes/Controls/methods/get_error",
+                              "api/classes/Controls/methods/get_layout",
+                              "api/classes/Controls/methods/get_owner",
+                              "api/classes/Controls/methods/has_action_kind",
+                              "api/classes/Controls/methods/held",
+                              "api/classes/Controls/methods/is_map_enabled",
+                              "api/classes/Controls/methods/is_ready",
+                              "api/classes/Controls/methods/is_suspended",
+                              "api/classes/Controls/methods/motion",
+                              "api/classes/Controls/methods/off_press",
+                              "api/classes/Controls/methods/on_press",
+                              "api/classes/Controls/methods/pointer_captured",
+                              "api/classes/Controls/methods/pressed",
+                              "api/classes/Controls/methods/release_pointer",
+                              "api/classes/Controls/methods/released",
+                              "api/classes/Controls/methods/set_map_enabled",
+                              "api/classes/Controls/methods/set_pointer_available",
+                              "api/classes/Controls/methods/stop_suspending_while_visible",
+                              "api/classes/Controls/methods/suspend_while_visible",
+                              "api/classes/Controls/methods/vector"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputAction",
+                        "icon": "cube",
+                        "root": "api/classes/InputAction",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputAction/properties/bindings",
+                              "api/classes/InputAction/properties/deadzone",
+                              "api/classes/InputAction/properties/display_name",
+                              "api/classes/InputAction/properties/id",
+                              "api/classes/InputAction/properties/kind",
+                              "api/classes/InputAction/properties/map",
+                              "api/classes/InputAction/properties/requires_pointer"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputAction/methods/create",
+                              "api/classes/InputAction/methods/get_bindings",
+                              "api/classes/InputAction/methods/get_deadzone",
+                              "api/classes/InputAction/methods/get_display_name",
+                              "api/classes/InputAction/methods/get_id",
+                              "api/classes/InputAction/methods/get_kind",
+                              "api/classes/InputAction/methods/get_map",
+                              "api/classes/InputAction/methods/get_requires_pointer",
+                              "api/classes/InputAction/methods/set_bindings",
+                              "api/classes/InputAction/methods/set_deadzone",
+                              "api/classes/InputAction/methods/set_display_name",
+                              "api/classes/InputAction/methods/set_id",
+                              "api/classes/InputAction/methods/set_kind",
+                              "api/classes/InputAction/methods/set_map",
+                              "api/classes/InputAction/methods/set_requires_pointer"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputActionMap",
+                        "icon": "cube",
+                        "root": "api/classes/InputActionMap",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputActionMap/properties/display_name",
+                              "api/classes/InputActionMap/properties/id",
+                              "api/classes/InputActionMap/properties/mappings"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputActionMap/methods/add_action",
+                              "api/classes/InputActionMap/methods/create",
+                              "api/classes/InputActionMap/methods/get_display_name",
+                              "api/classes/InputActionMap/methods/get_id",
+                              "api/classes/InputActionMap/methods/get_mappings",
+                              "api/classes/InputActionMap/methods/set_display_name",
+                              "api/classes/InputActionMap/methods/set_id",
+                              "api/classes/InputActionMap/methods/set_mappings",
+                              "api/classes/InputActionMap/methods/validate"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputActionMapping",
+                        "icon": "cube",
+                        "root": "api/classes/InputActionMapping",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputActionMapping/properties/action",
+                              "api/classes/InputActionMapping/properties/bindings",
+                              "api/classes/InputActionMapping/properties/id"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputActionMapping/methods/add_binding",
+                              "api/classes/InputActionMapping/methods/get_action",
+                              "api/classes/InputActionMapping/methods/get_bindings",
+                              "api/classes/InputActionMapping/methods/get_id",
+                              "api/classes/InputActionMapping/methods/set_action",
+                              "api/classes/InputActionMapping/methods/set_bindings",
+                              "api/classes/InputActionMapping/methods/set_id",
+                              "api/classes/InputActionMapping/methods/validate"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputBinding",
+                        "icon": "cube",
+                        "root": "api/classes/InputBinding",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputBinding/properties/contribution",
+                              "api/classes/InputBinding/properties/display_name",
+                              "api/classes/InputBinding/properties/event",
+                              "api/classes/InputBinding/properties/id",
+                              "api/classes/InputBinding/properties/modifiers",
+                              "api/classes/InputBinding/properties/mouse_axes",
+                              "api/classes/InputBinding/properties/stick"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputBinding/methods/get_action",
+                              "api/classes/InputBinding/methods/get_contribution",
+                              "api/classes/InputBinding/methods/get_display_name",
+                              "api/classes/InputBinding/methods/get_event",
+                              "api/classes/InputBinding/methods/get_id",
+                              "api/classes/InputBinding/methods/get_modifiers",
+                              "api/classes/InputBinding/methods/get_mouse_axes",
+                              "api/classes/InputBinding/methods/get_stick",
+                              "api/classes/InputBinding/methods/set_contribution",
+                              "api/classes/InputBinding/methods/set_display_name",
+                              "api/classes/InputBinding/methods/set_event",
+                              "api/classes/InputBinding/methods/set_id",
+                              "api/classes/InputBinding/methods/set_modifiers",
+                              "api/classes/InputBinding/methods/set_mouse_axes",
+                              "api/classes/InputBinding/methods/set_mouse_motion",
+                              "api/classes/InputBinding/methods/set_stick"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputLayout",
+                        "icon": "cube",
+                        "root": "api/classes/InputLayout",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputLayout/properties/actions",
+                              "api/classes/InputLayout/properties/click_to_capture",
+                              "api/classes/InputLayout/properties/maps",
+                              "api/classes/InputLayout/properties/release_action"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputLayout/methods/add_button",
+                              "api/classes/InputLayout/methods/add_mouse_motion",
+                              "api/classes/InputLayout/methods/add_move",
+                              "api/classes/InputLayout/methods/add_right_stick",
+                              "api/classes/InputLayout/methods/create",
+                              "api/classes/InputLayout/methods/get_actions",
+                              "api/classes/InputLayout/methods/get_click_to_capture",
+                              "api/classes/InputLayout/methods/get_maps",
+                              "api/classes/InputLayout/methods/get_release_action",
+                              "api/classes/InputLayout/methods/has_action_kind",
+                              "api/classes/InputLayout/methods/resolved_actions",
+                              "api/classes/InputLayout/methods/set_actions",
+                              "api/classes/InputLayout/methods/set_click_to_capture",
+                              "api/classes/InputLayout/methods/set_maps",
+                              "api/classes/InputLayout/methods/set_release_action",
+                              "api/classes/InputLayout/methods/validate",
+                              "api/classes/InputLayout/methods/with_map"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "Modifiers",
+                    "icon": "folder",
+                    "root": "api/modules/input/modifiers",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "InputDeadZone",
+                        "icon": "cube",
+                        "root": "api/classes/InputDeadZone",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputDeadZone/properties/lower_threshold",
+                              "api/classes/InputDeadZone/properties/mode",
+                              "api/classes/InputDeadZone/properties/upper_threshold"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputDeadZone/methods/get_lower_threshold",
+                              "api/classes/InputDeadZone/methods/get_mode",
+                              "api/classes/InputDeadZone/methods/get_upper_threshold",
+                              "api/classes/InputDeadZone/methods/set_lower_threshold",
+                              "api/classes/InputDeadZone/methods/set_mode",
+                              "api/classes/InputDeadZone/methods/set_upper_threshold"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputInvert",
+                        "icon": "cube",
+                        "root": "api/classes/InputInvert",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputInvert/properties/x",
+                              "api/classes/InputInvert/properties/y"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputInvert/methods/get_x",
+                              "api/classes/InputInvert/methods/get_y",
+                              "api/classes/InputInvert/methods/set_x",
+                              "api/classes/InputInvert/methods/set_y"
+                            ]
+                          }
+                        ]
+                      },
+                      "api/classes/InputModifier",
+                      "api/classes/InputNormalize",
+                      {
+                        "group": "InputResponseCurve",
+                        "icon": "cube",
+                        "root": "api/classes/InputResponseCurve",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputResponseCurve/properties/exponent"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputResponseCurve/methods/get_exponent",
+                              "api/classes/InputResponseCurve/methods/set_exponent"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputScale",
+                        "icon": "cube",
+                        "root": "api/classes/InputScale",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputScale/properties/factor"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputScale/methods/get_factor",
+                              "api/classes/InputScale/methods/set_factor"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "InputSwapAxis",
+                        "icon": "cube",
+                        "root": "api/classes/InputSwapAxis",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputSwapAxis/properties/order"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/InputSwapAxis/methods/get_order",
+                              "api/classes/InputSwapAxis/methods/set_order"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "Rebinding",
+                    "icon": "folder",
+                    "root": "api/modules/rebinding",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "BindingSlot",
+                        "icon": "cube",
+                        "root": "api/classes/BindingSlot",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/BindingSlot/properties/action",
+                              "api/classes/BindingSlot/properties/device",
+                              "api/classes/BindingSlot/properties/display_name",
+                              "api/classes/BindingSlot/properties/event",
+                              "api/classes/BindingSlot/properties/id",
+                              "api/classes/BindingSlot/properties/label"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/BindingSlot/methods/get_action",
+                              "api/classes/BindingSlot/methods/get_device",
+                              "api/classes/BindingSlot/methods/get_display_name",
+                              "api/classes/BindingSlot/methods/get_event",
+                              "api/classes/BindingSlot/methods/get_id",
+                              "api/classes/BindingSlot/methods/get_label"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "RebindResult",
+                        "icon": "cube",
+                        "root": "api/classes/RebindResult",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Properties",
+                            "icon": "sliders",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/RebindResult/properties/code",
+                              "api/classes/RebindResult/properties/message",
+                              "api/classes/RebindResult/properties/ok",
+                              "api/classes/RebindResult/properties/slot"
+                            ]
+                          },
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/RebindResult/methods/get_code",
+                              "api/classes/RebindResult/methods/get_message",
+                              "api/classes/RebindResult/methods/get_slot",
+                              "api/classes/RebindResult/methods/is_ok"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "Rebinding",
+                        "icon": "cube",
+                        "root": "api/classes/Rebinding",
+                        "expanded": false,
+                        "pages": [
+                          {
+                            "group": "Methods",
+                            "icon": "code",
+                            "expanded": false,
+                            "pages": [
+                              "api/classes/Rebinding/methods/cancel",
+                              "api/classes/Rebinding/methods/load",
+                              "api/classes/Rebinding/methods/open",
+                              "api/classes/Rebinding/methods/rebind",
+                              "api/classes/Rebinding/methods/reset",
+                              "api/classes/Rebinding/methods/reset_all",
+                              "api/classes/Rebinding/methods/save",
+                              "api/classes/Rebinding/methods/slot",
+                              "api/classes/Rebinding/methods/slot_by_id",
+                              "api/classes/Rebinding/methods/slots"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
                 "group": "Mover",
                 "icon": "layer-group",
                 "root": "api/modules/mover",
@@ -1413,6 +2202,33 @@
                           "api/classes/MoverComponent/methods/set_move_relative_to",
                           "api/classes/MoverComponent/methods/set_move_speed",
                           "api/classes/MoverComponent/methods/set_predict_movement_enabled"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Visual scripting",
+                "icon": "layer-group",
+                "root": "api/modules/visual-scripting",
+                "expanded": false,
+                "pages": [
+                  {
+                    "group": "VisualScript",
+                    "icon": "cube",
+                    "root": "api/classes/VisualScript",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/VisualScript/methods/get_graph",
+                          "api/classes/VisualScript/methods/get_graph_base",
+                          "api/classes/VisualScript/methods/set_graph",
+                          "api/classes/VisualScript/methods/set_graph_base"
                         ]
                       }
                     ]

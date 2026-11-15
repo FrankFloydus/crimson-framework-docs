@@ -1,0 +1,27 @@
+---
+title: "Switch on Enum"
+description: "Route execution by the named members of a graph or Godot enum."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Switch on Enum to turn a typed state into named execution exits. The picker and card use the enum’s name, such as Switch on DoorState.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/switch-on-enum.png" alt="Switch on DoorState card with a Selection input and execution exits for Closed, Open, and Default" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Reads Selection and checks its enum value. |
+| Selection | Typed enum input | Supplies the selected member. An enum uses an integer value internally. |
+| *Each member* | Execution output | Runs the exit for the matching member value. |
+| Default | Execution output | Runs when the value matches no member. |
+
+## Route a door state
+
+Drag from a `DoorState` value with Closed and Open members. Choose Switch on DoorState to wire it into Selection. Connect Closed to a locked indicator and Open to an unlocked indicator. Default can report an unknown saved state.
+
+Edit the enum declaration to change the list of members. Renaming an authored member keeps its existing branch wires. Use Default to handle an unknown value, such as one read from data saved before a member was removed. [Define an enum](/visual-scripting/enums)

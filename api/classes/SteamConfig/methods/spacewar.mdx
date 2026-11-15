@@ -33,14 +33,14 @@ Supply the same 1 to 64 character group on both peers. Groups allow ASCII letter
 
 ### Find an open Spacewar arena
 
-Press Find Game to join an open test arena. Launch both copies in Spacewar with the same test group and have one copy host first. [Launch with an AppID](/steam/setup#launch-with-an-appid)
+Use the scenes from the [listen-server setup](/steam/listen-servers#prepare-the-test-scenes). Assign the scenes, Find Game button, and status label. Launch both clients in Spacewar. Set the same unique test group and arena world ID on both, then bring the public host online before you search.
 
 ```gdscript
 extends Node
 
-const TEST_GROUP: String = "crimson-arena-test"
 const ARENA_ID: StringName = &"arena"
 
+@export var spacewar_test_group: String
 @export var arena: PackedScene
 @export var player: PackedScene
 @export var find_game: Button
@@ -50,7 +50,7 @@ var _game: Game
 
 func _ready() -> void:
     find_game.disabled = true
-    var settings: SteamConfig = SteamConfig.spacewar(TEST_GROUP).public_games()
+    var settings: SteamConfig = SteamConfig.spacewar(spacewar_test_group).public_games()
     var setup: GameConfig = Game.configure(arena, player).world_id(ARENA_ID).steam(settings)
     _game = setup.boot(self)
     var booted: GameResult = _game.boot_result()

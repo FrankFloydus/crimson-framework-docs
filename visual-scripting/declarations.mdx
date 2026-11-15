@@ -1,0 +1,75 @@
+---
+title: "Declare graph data"
+sidebarTitle: "Variables and declarations"
+description: "Manage declarations, choose variable types, author collection defaults, and expose settings in Godot's Inspector."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Declare a value when several actions need to read it or when an action needs to update it. The declarations dock also gives reusable graphs, event payloads, and [enums](/visual-scripting/enums) a place to live outside any one card.
+
+<Frame caption="The declarations dock groups variables, functions, macros, custom events, and enums.">
+  <img src="/images/visual-scripting/declarations/dock.png" alt="Visual Script declarations dock with instance variables and the Functions, Macros, Custom Events, and Enums groups" />
+</Frame>
+
+## Choose what owns the value
+
+| Declaration | Where to add it | Lifetime |
+| --- | --- | --- |
+| Instance variable | **+** next to Variables | Each node using the script gets its own value. All the graph paths on that node share it. |
+| Local variable | **+** next to Local Variables inside a function | Each call gets a fresh value. Other functions and the Event Graph cannot read that local. |
+
+Select the row to edit Name, Description, Type, Container, and Default in Details. Press Enter to commit a text or numeric field. A variable starts from its Default unless the attached scene node has an Inspector override. [Script resources and attached instances](/visual-scripting/scripts-and-scenes#asset-and-instance)
+
+## Read or write a declaration
+
+Drag a variable from its row into the canvas. Release to place its getter. Hold **Ctrl** as you release to place its setter. Drop a getter onto a compatible input, or a setter onto a compatible output, to also make the value wire.
+
+<Frame caption="The drag badge names the declaration you are placing.">
+  <img src="/images/visual-scripting/declarations/variable-drag.png" alt="The charge_seconds declaration being dragged over the Visual Script canvas with its name shown in a badge" />
+</Frame>
+
+<Frame caption="A normal drop creates the getter. A Ctrl drop creates the setter.">
+  <img src="/images/visual-scripting/declarations/variable-access.png" alt="Getter and setter cards for the same charge_seconds variable" />
+</Frame>
+
+A getter supplies the current value when an action reads it. A setter needs a white execution wire to perform the assignment. [Get and Set Variable](/visual-scripting/nodes/graph/variable)
+
+## Expose an Inspector setting
+
+For an instance variable, enable Show in Inspector or click its eye in the declarations dock. Select the attached **scene node** in Godot’s Scene dock to edit its value in the Godot Inspector. The script holds the shared default and the scene stores overrides on individual nodes. Godot’s revert control restores that node’s use of the default.
+
+| Details option | What it controls |
+| --- | --- |
+| Inspector → Group | Groups exported properties with the same group name. |
+| Units | A suffix displayed beside a number, without changing its stored value. |
+| Use Range | The editing interval and increment for a numeric setting. Values outside the interval can still be typed. |
+| Show Slider | Whether the ranged setting has a slider in Godot’s Inspector. |
+
+<Frame caption="The graph defines a shared 2.5-second default. The range and units guide editing in Godot’s Inspector.">
+  <img src="/images/visual-scripting/declarations/export-options.png" alt="Exported charge_seconds variable with Show in Inspector checked and Group, Units, Minimum, Maximum, Step, and Show Slider fields" />
+</Frame>
+
+[Pickup prompts tutorial](/visual-scripting/tutorials/pickup-variants)
+
+## Author a collection default
+
+| Container | Type fields | Default editor |
+| --- | --- | --- |
+| Single | Type | A control that matches the selected type. |
+| Array | Element Type | Add Item appends a row. Drag a row handle to change the array order. |
+| Dictionary | Key Type and Value Type | Add Pair adds a key and value. Drag a row handle to change display order while preserving the mapping. |
+
+<Frame caption="The editor numbers the rows from 1. At runtime the first item is at index 0, and the row order determines which value each index returns.">
+  <img src="/images/visual-scripting/declarations/array-default.png" alt="Typed String array with Hangar in the first editor row and Exit in the second" />
+</Frame>
+
+<Frame caption="A dictionary pairs each key with its value. The key identifies an entry even when its row moves.">
+  <img src="/images/visual-scripting/declarations/dictionary-default.png" alt="Typed dictionary containing the keys pilot and medic and values Falcon and Lark" />
+</Frame>
+
+Enter a distinct key for each dictionary row. Use Variant on a collection side when it needs different types of values. To reorder from the keyboard, focus the row handle and press **Alt+Up** or **Alt+Down**. Review the confirmation when changing a variable’s type or container. An existing default may need to change and incompatible wires may be removed. Runtime collection edits return a result, which a setter can store back into the variable. [Value and collection nodes](/visual-scripting/reference/values-and-collections)
+
+## Organize reusable declarations
+
+Drag rows within a declaration group to reorder them. Renaming a declaration updates the cards that refer to it. Use [functions, macros, and events](/visual-scripting/reference/callable-graphs) to give a reusable graph its own entry, arguments, or results.

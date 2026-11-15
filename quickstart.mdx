@@ -1,53 +1,92 @@
 ---
 title: "Start a solo game"
-description: "Learn when to use Crimson for a single-player game and start your first offline session."
+description: "Build a small offline scene and verify that Crimson loads it, places the player, and returns to the menu."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-A **solo game** is a session for one player on their own machine. Crimson starts it offline, so there is no host to find or server to join.
+Build a menu with one button. Selecting New Game loads a test level and places a player at its entrance. Selecting Leave unloads the level and returns to the same menu.
 
-Use Crimson when you want your game to manage a play session. For example, a title screen can stay open until the player chooses **New Game**. Crimson then loads the level, places the player at a spawn marker, and turns on their camera. When the player returns to the menu, `game.leave()` unloads the session so they can start again. Your game still supplies the level, movement, and rules. [Game lifecycle](/game-runtime)
+A solo session runs offline. Use it when you want to start or end play from a persistent menu. For a project that always opens a scene with its player already inside, Godot's usual scene startup may be enough. Standalone modules, such as Inventory, can still run in that project. [Game lifecycle](/game-runtime) · [Inventory](/inventory)
 
-If your game just opens a scene with the player already in it, Godot's normal scene startup may be all you need. You can still use a standalone Crimson module such as [Inventory](/inventory) without booting a `Game`. For a solo game that needs to travel between levels or save world state, use `Game.campaign()`. [Checkpoints](/checkpoints)
+## Build the level and player
 
-To try solo startup, use an empty Godot 4.7 project with Crimson installed. [Installation](/installation)
+Start with any Godot 4.7 project with Crimson installed. Make two Godot scenes and save them with names and locations of your choice. [Install Crimson](/installation) · [Create and save a scene in Godot](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/nodes_and_scenes.html#creating-your-first-scene)
 
-## 1. Choose a level and a player
+| Scene | Set up in the editor |
+| --- | --- |
+| Level | Create a `Node3D` root. Add a child `Node3D` named `SpawnPoints`, then add one `Marker3D` under it at position `(0, 0, 5)`. Add a `MeshInstance3D` directly under the level root, give it a new `BoxMesh`, and set its position to `(0, 1, 0)` and Y rotation to `25°`. Add a `DirectionalLight3D` with rotation `(-30°, -25°, 0°)` to light the box. |
+| Player | Create a `Node3D` root and add one `Camera3D` at position `(0, 1, 0)`. Leave its rotation at zero so it looks toward the box along negative Z once the player spawns. |
 
-- `res://world.tscn`: A `Node3D` with a child named `SpawnPoints`. Put one `Marker3D` under it and add something visible to the world.
-- `res://player.tscn`: A `Node3D` with one `Camera3D` facing the world from the spawn point.
-- `res://main.tscn`: A plain `Node` with the script below.
+Crimson reads the marker under `SpawnPoints` and activates the player's camera. The mesh gives you something to see from that camera.
 
-The level supplies the spawn position. Crimson places the player there and selects its camera.
+## Add the entry scene
 
-## 2. Configure and boot
+Create a third scene with a plain `Node` root and a `Button` child positioned near the upper-left corner. Attach the script below to the root. Save the scene, select the root, then assign your two saved scenes and the button in the Inspector.
 
-[`Game.configure(LEVEL, PLAYER)`](/api/classes/Game/methods/configure) tells Crimson which scenes to use. [`boot(self)`](/api/classes/GameConfig/methods/boot) prepares the game under `Main`. This example calls `play()` right away. A title screen can wait until the player chooses **New Game**.
+| Inspector field | Assign |
+| --- | --- |
+| Level Scene | The level scene with `SpawnPoints`. |
+| Player Scene | The player scene with a camera. |
+| Session Button | The button in this entry scene. |
 
-## 3. Start play and check the result
-
-[`await game.play()`](/api/classes/Game/methods/play) waits for Crimson to load the world and spawn the player. Check [`result.ok`](/api/classes/GameResult/properties/ok) to see if the game is ready. If startup fails, `result.message` explains why.
+[`Game.configure(level, player)`](/api/classes/Game/methods/configure) provides the scenes. [`boot(self)`](/api/classes/GameConfig/methods/boot) attaches Crimson to the entry scene and prepares the services. The world stays unloaded until the button calls [`play()`](/api/classes/Game/methods/play). Both `play()` and [`leave()`](/api/classes/Game/methods/leave) return a result you can await.
 
 ```gdscript
 extends Node
 
-const LEVEL: PackedScene = preload("res://world.tscn")
-const PLAYER: PackedScene = preload("res://player.tscn")
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+@export var session_button: Button
+
+var _game: Game
 
 
 func _ready() -> void:
-    var game: Game = Game.configure(LEVEL, PLAYER).boot(self)
-    var result: GameResult = await game.play()
+    if session_button == null:
+        push_error("Assign Session Button in the Inspector.")
+        return
+
+    session_button.text = "New Game"
+    session_button.disabled = true
+    _game = Game.configure(level_scene, player_scene).boot(self)
+    var booted: GameResult = _game.boot_result()
+    if not booted.ok:
+        push_error(booted.message)
+        return
+
+    session_button.pressed.connect(_toggle_session)
+    session_button.disabled = false
+
+
+func _toggle_session() -> void:
+    session_button.disabled = true
+    var starting: bool = _game.get_phase() == Game.IDLE
+    var result: GameResult
+    if starting:
+        result = await _game.play()
+    else:
+        result = await _game.leave()
+
+    session_button.disabled = false
     if not result.ok:
         push_error(result.message)
         return
 
-    print("Solo ready.")
+    session_button.text = "Leave" if starting else "New Game"
+    print("Solo ready." if starting else "Returned to menu.")
 ```
 
-Run `main.tscn`. The player spawns at the marker, its camera becomes active, and the game logs `Solo ready.`
+## Run the entry scene
 
-<Frame caption="Example solo scene viewed through the spawned player’s camera">
-  ![A red box in a small 3D room.](/images/getting-started/solo.png)
+1. Open the entry scene and press F6. The button shows New Game.
+2. Select New Game. The box appears through the spawned player's camera, the button changes to Leave, and Output prints `Solo ready.`
+3. Select Leave. The level disappears, New Game returns, and Output prints `Returned to menu.` Select New Game again to start a fresh session.
+
+<Frame caption="After New Game, Crimson has mounted the test level and activated the player camera.">
+  <img src="/images/getting-started/solo.png" alt="The loaded test level shows a lit box, with the Leave button in the upper-left corner." />
 </Frame>
+
+If the button stays disabled on startup, check Output and the Inspector assignments. If startup reports an invalid spawn setup, check that `SpawnPoints` is a direct child of the level root and its child is a `Marker3D`. If startup succeeds and the view is empty, check the camera and the level mesh positions.
+
+[Add player movement](/player-controls) · [Register worlds and save progress](/checkpoints)

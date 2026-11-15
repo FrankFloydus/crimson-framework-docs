@@ -1,0 +1,107 @@
+---
+title: "Show Steam-owned items"
+description: "Read item definitions and owned stacks, then claim a configured Steam promotion."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Inventory Service stores ownership of items tied to a Steam account, such as a profile badge or skin. The [Crimson spatial inventory](/inventory) can lay out supplies in a match. For this tutorial, use Steam's item catalog and ownership list to populate a loadout. Steam calls the catalog record a definition. Each owned item or stack has a distinct instance ID and references its definition. [Valve's Steam Inventory guide](https://partner.steamgames.com/doc/features/inventory)
+
+Use `_steam` from the [Steam tutorial](/steam/connect). For a meaningful catalog and grants, switch to [your own AppID](/steam/your-app), enable the Inventory Service, and set up a test item definition in Steamworks. For step 3, configure the item as a promotion for your test account using Steam's promotion rules. Private inventory items are available to accounts in the owning Steamworks partner group. [Item definitions and promotion rules](https://partner.steamgames.com/doc/features/inventory/schema)
+
+## 1. Read the definitions
+
+In `steam_room.tscn` add a Button named `SteamItemCatalog` under `CanvasLayer/Menu` with the label Steam item catalog. Connect it in `_ready()` after Steam is ready with `$CanvasLayer/Menu/SteamItemCatalog.pressed.connect(_show_steam_item_catalog)`. Add this function to `steam_room.gd`. Fetch the definitions so the game can display meaningful names for numeric IDs. [Read item definitions](/api/classes/SteamInventory/methods/definitions)
+
+```gdscript steam_room.gd
+func _show_steam_item_catalog() -> void:
+    var inventory: SteamInventory = _steam.inventory()
+    if inventory == null:
+        push_warning("Steam Inventory is unavailable.")
+        return
+    var catalog: SteamItemDefinitionsResult = await inventory.definitions()
+    if not catalog.ok:
+        push_warning(catalog.message)
+        return
+    for definition: SteamItemDefinition in catalog.value:
+        print("Definition %d: %s" % [definition.definition_id, definition.display_name])
+```
+
+Press the button and look for the name and ID you configured. The catalog shows item types for the app. The account's inventory determines what it can equip.
+
+## 2. Read the player's owned stacks
+
+Add a Button named `SteamOwnedItems` to `CanvasLayer/Menu` with the label Steam owned items. Connect it in `_ready()` with `$CanvasLayer/Menu/SteamOwnedItems.pressed.connect(_show_steam_owned_items)`. Append this function. Each row has the matching definition ID and a count, even if the player owns multiple separate instances of the same item type. [Read the player's items](/api/classes/SteamInventory/methods/items) · [Inspect an item instance](/api/classes/SteamItemInstance)
+
+```gdscript steam_room.gd
+func _show_steam_owned_items() -> void:
+    var inventory: SteamInventory = _steam.inventory()
+    if inventory == null:
+        push_warning("Steam Inventory is unavailable.")
+        return
+    var owned: SteamInventorySnapshotResult = await inventory.items()
+    if not owned.ok:
+        push_warning(owned.message)
+        return
+    print("Owned Steam stacks: ", owned.value.items.size())
+    for stack: SteamItemInstance in owned.value.items:
+        print("Definition %d, quantity %d, instance %s" %
+            [stack.definition_id, stack.quantity, stack.instance_id])
+```
+
+Press Steam Owned Items. A fresh account may show zero stacks even when the catalog already lists definitions. The result is Steam's client view, which may contain cached data. [Inventory snapshot freshness](/api/classes/SteamInventorySnapshot#freshness)
+
+## 3. Claim the test promotion
+
+Add a Button named `SteamClaimReward` under `CanvasLayer/Menu` with the label Steam claim reward. Connect it in `_ready()` with `$CanvasLayer/Menu/SteamClaimReward.pressed.connect(_claim_steam_reward)`. In the root Inspector set Promotion Definition ID to the configured definition's numeric ID. Use an eligible test account that has yet to claim it. The button is a request. Steam applies the configured eligibility rules. [Claim a promotion](/api/classes/SteamInventory/methods/claim_promotion) · [See granted and changed stacks](/api/classes/SteamInventoryChange)
+
+```gdscript steam_room.gd
+@export var promotion_definition_id: int
+
+
+func _claim_steam_reward() -> void:
+    var inventory: SteamInventory = _steam.inventory()
+    if inventory == null or promotion_definition_id <= 0:
+        push_warning("Configure a Steam item definition for this reward.")
+        return
+    var change: SteamInventoryChangeResult = await inventory.claim_promotion(promotion_definition_id)
+    if not change.ok:
+        push_warning(change.message)
+        return
+    print("Granted stacks: %d. Changed stacks: %d." %
+        [change.value.granted.size(), change.value.changed.size()])
+    await _show_steam_owned_items()
+```
+
+Press Steam Claim Reward once. Look for the new or updated stack with the promotion definition ID, then read the owned list after relaunch. Connect the loadout UI to [items_changed](/api/classes/SteamInventory#items_changed) when it also needs to refresh after other Steam changes. Use exact instance IDs for [stack operations](/api/classes/SteamInventory) and validate [signed ownership proofs](/api/classes/SteamInventoryVerifier) on the server before trusting a player's claimed selection.
+
+## Exchange two tokens for a badge
+
+Steam can exchange owned ingredients for an item according to an exchange recipe configured on your AppID. Set up a test badge definition whose recipe accepts two of the same token, then give an eligible test account a token stack with at least two units. Use Steam Owned Items to find that stack's instance ID. An exchange consumes eligible token units. Use a disposable test stack. [Valve's exchange recipes](https://partner.steamgames.com/doc/features/inventory/schema) · [Submit an exchange](/api/classes/SteamInventory/methods/craft)
+
+Add a Button named `CraftSteamBadge` under `CanvasLayer/Menu` with the label Craft Steam badge. In `_ready()` connect it with `$CanvasLayer/Menu/CraftSteamBadge.pressed.connect(_craft_steam_badge)`. Append this fragment. On the root node, enter the badge's definition ID and paste the token stack's full decimal instance ID.
+
+```gdscript steam_room.gd
+const TOKENS_PER_BADGE: int = 2
+
+@export var badge_definition_id: int
+@export var token_stack_id: String
+
+
+func _craft_steam_badge() -> void:
+    var inventory: SteamInventory = _steam.inventory()
+    if inventory == null or badge_definition_id <= 0 or token_stack_id.is_empty():
+        push_warning("Assign the badge definition and the token stack.")
+        return
+    var ingredients: Array[SteamItemQuantity] = [
+        SteamItemQuantity.make(token_stack_id, TOKENS_PER_BADGE)
+    ]
+    var exchange: SteamInventoryChangeResult = await inventory.craft(badge_definition_id, ingredients)
+    if not exchange.ok:
+        push_warning(exchange.message)
+        return
+    print("Badge exchange confirmed.")
+    await _show_steam_owned_items()
+```
+
+Press Craft Steam Badge once. Verify that the badge is present and that two token units disappeared. A failed Steam recipe or insufficient quantity reports an error. Both fields of each [ingredient pair](/api/classes/SteamItemQuantity) refer to this particular exchange, while the item definition controls the permanent rules for the badge.

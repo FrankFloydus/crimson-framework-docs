@@ -31,26 +31,20 @@ The launcher runs for the explicit server role.
 
 ## Example
 
-### Boot the cargo yard from a headless launcher
+### Start a playerless LAN world from a headless launcher
 
-Launch the headless scene with `-- --crimson-role=server`. The server opens four guest seats and reports when the cargo yard is ready.
+Assign the same level and player scenes on the server and client. Launch the server with `-- --crimson-role=server` and wait for its readiness line. [Dedicated LAN setup](/dedicated-lan#create-the-server-entry)
 
 ```gdscript
 extends Node
 
-const CARGO_YARD: StringName = &"cargo_yard"
+const GUEST_SEATS: int = 2
 const SERVER_PORT: int = 24830
-const GUEST_SEATS: int = 4
 
-@export var yard: PackedScene
-@export var player: PackedScene
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+
 
 func _ready() -> void:
-    var setup: GameConfig = Game.configure(yard, player).world_id(CARGO_YARD)
-    setup = setup.lan(GUEST_SEATS).on_port(SERVER_PORT)
-    var server: Game = setup.boot_server(self)
-    server.world_ready.connect(_on_world_ready)
-
-func _on_world_ready(world_id: StringName, _epoch: int) -> void:
-    print("Dedicated world is ready: ", world_id)
+    Game.configure(level_scene, player_scene).lan(GUEST_SEATS).on_port(SERVER_PORT).boot_server(self)
 ```

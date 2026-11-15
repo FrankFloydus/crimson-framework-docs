@@ -1,0 +1,61 @@
+---
+title: Export the tutorial game to Steam
+sidebarTitle: 7. Export and test through Steam
+description: "Install the tutorial game from a private Steam build, join its lobby, and verify the stored achievement."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Finish with the project from [Add an achievement](/steam/add-achievement). You have a training room running under your AppID that can host a friend and award Training Complete. This lesson repeats those checks after installing from Steam instead of starting the local Godot executable.
+
+## Export the training room
+
+1. Set `steam_room.tscn` as the project's main scene. Keep your own AppID in the room's Inspector on both copies.
+2. Create a Windows Desktop x86-64 export preset. Add `crimson_steam` under Custom Features so the export includes `steam_api64.dll`. Use Export all resources for this first build. [Crimson export requirements](/installation#export-for-windows)
+3. Export the project to its own folder. Upload the contents of that folder through SteamPipe, keeping the exported files together. Keep the development `steam_appid.txt` in your staged Godot folder. [Valve's SteamPipe guide](https://partner.steamgames.com/doc/sdk/uploading)
+
+**Check.** Open the export folder. Confirm the Windows executable and `steam_api64.dll` are present before you upload. Check that SteamPipe reports an uploaded build for the intended AppID.
+
+## Test a private Steam installation
+
+Set the uploaded build live on a private test branch and install it from the Steam Library on both test computers. The test accounts need access to the app and the branch. Steam supplies the real launch AppID. [Valve's branch guide](https://partner.steamgames.com/doc/store/application/branches) · [Test on Steam](https://partner.steamgames.com/doc/store/testing)
+
+| Repeat this step | What you should see |
+| --- | --- |
+| Open the installed game through Steam on both computers. | Both copies report Steam ready under your AppID. |
+| Host, invite your friend, and join the training room. | An invitation reaches the guest, and both cameras show the room. |
+| Check Training Complete on the account that earned it. | The menu reads back the unlocked state before joining. |
+
+Run the checks for the release export you intend to distribute. If an installed build fails, first confirm the selected branch, the account's access, the AppID, and the Steam runtime shipped in the export. [Troubleshoot the build](/steam/testing)
+
+## Continue from this project
+
+The same Steam attachment can open the Overlay, display more achievements, or store files in Steam Cloud. If the room needs to run after the hosting player leaves, move its authority to a dedicated server. [Steam feature tutorials](/steam/client-services) · [Host the room on a dedicated server](/steam/dedicated-servers) · [Steamworks API module](/api/modules/steamworks)
+
+## Check direct launch
+
+Start the installed private build from its executable to test what happens when a player uses a desktop shortcut. Steam supplies the correct identity to the copy it starts from the Library.
+
+### Relaunch through Steam
+
+For an unwrapped executable, put this block at the very start of `_ready()` before booting Steam. Keep Steam App ID set to your own game and remove the development `steam_appid.txt` from the installed folder. `ERR_SKIP` means this process can close while Steam starts the installed copy. [Relaunch a game through Steam](/api/classes/Steamworks/methods/restart_through_steam_if_needed)
+
+```gdscript steam_room.gd
+    var launch_result: Error = Steamworks.restart_through_steam_if_needed(steam_app_id)
+    if launch_result == ERR_SKIP:
+        get_tree().quit()
+        return
+    if launch_result != OK:
+        _status.text = "Steam launch check failed."
+        return
+```
+
+**Check.** Install the changed build from your test branch. Start its executable directly and watch for the Steam-managed copy to open with the correct AppID. Then launch it from the Steam Library and check that it reaches the menu once. [Steam's relaunch behavior](https://partner.steamgames.com/doc/sdk/api#SteamAPI_RestartAppIfNecessary)
+
+### Test a DRM-wrapped build
+
+If you use Steam's optional DRM wrapper, apply it to the primary export executable using Valve's tool. The wrapper handles Steam's launch check. Omit the GDScript relaunch block above from the wrapped build and upload it to a private branch. [Valve's Steam DRM instructions](https://partner.steamgames.com/doc/features/drm)
+
+**Check.** Install the wrapped copy on a licensed test account. Start it from the Steam Library and repeat the connection, lobby, and achievement-read checks.
+
+[Previous · Add an achievement](/steam/add-achievement)

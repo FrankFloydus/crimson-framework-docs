@@ -1,0 +1,144 @@
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+export const graph = {
+  "clipboard": "Crimson Visual Script Document 1\nGwAAAAIAAAAEAAAABAAAAGJhc2UVAAAABAAAAE5vZGUEAAAACAAAAGRvY3VtZW50GwAAAAMAAAAEAAAABwAAAHZlcnNpb24AAgAAAAEAAAAEAAAABQAAAG5vZGVzAAAAHAAAAAMAAAAbAAAAAwAAAAQAAAACAAAAaWQAAAIAAAABAAAABAAAAAQAAABraW5kFQAAAAUAAAByZWFkeQAAAAQAAAAIAAAAcG9zaXRpb24FAAAAAAAEQwAA0EIbAAAABAAAAAQAAAACAAAAaWQAAAIAAAACAAAABAAAAAQAAABraW5kFQAAAAUAAABwcmludAAAAAQAAAAHAAAAbWVzc2FnZQAEAAAACwAAAEdyYXBoIHJlYWR5AAQAAAAIAAAAcG9zaXRpb24FAAAAAIAERAAA0EIbAAAABQAAAAQAAAACAAAAaWQAAAIAAAADAAAABAAAAAQAAABraW5kFQAAAAcAAABsaXRlcmFsAAQAAAAIAAAAcG9zaXRpb24FAAAAAAAEQwAAdEMEAAAAAwAAAHBpbgAbAAAAAwAAAAQAAAACAAAAaWQAABUAAAAFAAAAdmFsdWUAAAAEAAAABQAAAHRpdGxlAAAABAAAAAUAAABWYWx1ZQAAAAQAAAAEAAAAdHlwZQIAAAAEAAAABAAAAAYAAAB2YWx1ZXMAABsAAAABAAAAFQAAAAUAAAB2YWx1ZQAAAAQAAAAXAAAAR3JhcGggcmVhZHkgZnJvbSBhIHdpcmUABAAAAAsAAABjb25uZWN0aW9ucwAcAAAAAgAAABsAAAAEAAAABAAAAAQAAABmcm9tAgAAAAEAAAAEAAAACAAAAGZyb21fcGluFQAAAAQAAAB0aGVuBAAAAAIAAAB0bwAAAgAAAAIAAAAEAAAABgAAAHRvX3BpbgAAFQAAAAIAAABpbgAAGwAAAAQAAAAEAAAABAAAAGZyb20CAAAAAwAAAAQAAAAIAAAAZnJvbV9waW4VAAAABgAAAHJlc3VsdAAABAAAAAIAAAB0bwAAAgAAAAIAAAAEAAAABgAAAHRvX3BpbgAAFQAAAAcAAABtZXNzYWdlAA==",
+  "edges": [
+    {
+      "color": "#ccced8",
+      "from": {
+        "node": "1",
+        "pin": "then"
+      },
+      "kind": "execution",
+      "to": {
+        "node": "2",
+        "pin": "in"
+      }
+    },
+    {
+      "color": "#d775b7",
+      "from": {
+        "node": "3",
+        "pin": "result"
+      },
+      "kind": "data",
+      "to": {
+        "node": "2",
+        "pin": "message"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "disabled": false,
+      "height": 75.0,
+      "id": "1",
+      "kind": "ready",
+      "role": "event",
+      "rows": [
+        {
+          "output": {
+            "color": "#ccced8",
+            "id": "then",
+            "kind": "execution",
+            "label": "Then",
+            "shape": "scalar",
+            "showLabel": false,
+            "type": "Execution"
+          },
+          "y": 54.0
+        }
+      ],
+      "style": "standard",
+      "title": "On Ready",
+      "width": 170.0,
+      "x": 132.0,
+      "y": 104.0
+    },
+    {
+      "disabled": false,
+      "height": 101.0,
+      "id": "2",
+      "kind": "print",
+      "role": "call",
+      "rows": [
+        {
+          "input": {
+            "color": "#ccced8",
+            "id": "in",
+            "kind": "execution",
+            "label": "In",
+            "shape": "scalar",
+            "showLabel": false,
+            "type": "Execution"
+          },
+          "output": {
+            "color": "#ccced8",
+            "id": "then",
+            "kind": "execution",
+            "label": "Then",
+            "shape": "scalar",
+            "showLabel": false,
+            "type": "Execution"
+          },
+          "y": 54.0
+        },
+        {
+          "input": {
+            "color": "#d775b7",
+            "id": "message",
+            "kind": "data",
+            "label": "Message",
+            "shape": "scalar",
+            "showLabel": true,
+            "type": "String"
+          },
+          "y": 80.0
+        }
+      ],
+      "style": "standard",
+      "title": "Print",
+      "width": 170.0,
+      "x": 530.0,
+      "y": 104.0
+    },
+    {
+      "disabled": false,
+      "height": 75.0,
+      "id": "3",
+      "kind": "literal",
+      "role": "value",
+      "rows": [
+        {
+          "default": "Graph ready from a wire",
+          "input": {
+            "color": "#d775b7",
+            "id": "value",
+            "kind": "data",
+            "label": "Value",
+            "shape": "scalar",
+            "showLabel": true,
+            "type": "String"
+          },
+          "output": {
+            "color": "#d775b7",
+            "id": "result",
+            "kind": "data",
+            "label": "Result",
+            "shape": "scalar",
+            "showLabel": true,
+            "type": "String"
+          },
+          "y": 54.0
+        }
+      ],
+      "style": "standard",
+      "title": "Literal",
+      "width": 294.0,
+      "x": 132.0,
+      "y": 244.0
+    }
+  ],
+  "title": "Event Graph",
+  "version": 1
+}

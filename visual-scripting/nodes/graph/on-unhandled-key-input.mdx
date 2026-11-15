@@ -1,0 +1,25 @@
+---
+title: "On Unhandled Key Input"
+description: "Handle keyboard events after GUI controls and shortcuts have had a chance to consume them."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Unhandled Key Input for a keyboard-only action, such as moving a selection with a key when a text field does not handle it. It runs after the shortcut stage and before On Unhandled Input.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-unhandled-key-input.png" alt="On Unhandled Key Input card with an execution arrow and a typed Input Event pin" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the path on Godot's `_unhandled_key_input()` callback. |
+| Input Event | `InputEvent` output | Carries an `InputEventKey`. Use Cast To InputEventKey to expose keyboard-specific members such as Keycode. |
+
+## Check whether the GUI handled a key
+
+Add As Text from Input Event, wire the callback through As Text and Print, and connect Result to Print → Message. Press a character key in an unfocused viewport and again in a focused text field. The first key reaches the graph. If the text field handles that key, its event stops before this stage.
+
+[On Shortcut Input](/visual-scripting/nodes/graph/on-shortcut-input) · [On Unhandled Input](/visual-scripting/nodes/graph/on-unhandled-input) · [Godot Node._unhandled_key_input](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-unhandled-key-input)

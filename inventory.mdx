@@ -1,37 +1,65 @@
 ---
 title: "Inventory"
-description: "Build a grid backpack, move items between cells, and add equipment and world pickups."
+description: "Understand how Crimson places items in a grid and how your game shows, moves, and saves them."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Crimson's inventory module tracks which items fit in a grid and where they are placed. Your game supplies the items, controls, and presentation. A standalone grid works in a local backpack, a stash, or a loot chest without starting a game session.
+Use Crimson Inventory for a backpack, stash, or loot chest where the shape of an item matters. A medkit might occupy two cells side by side and a radio might stand vertically. Crimson checks which cells an item needs, keeps track of what occupies them, and commits a placement only when it fits.
 
-| Piece | What it represents |
+## What makes up a backpack
+
+| Part | Who owns it |
 | --- | --- |
-| [`SpatialInventory`](/api/classes/SpatialInventory) | The grid and its occupancy. Create one with [`Inventory.grid(size)`](/api/classes/Inventory/methods/grid). |
-| Item instance ID | A stable `StringName` for one item. Two medkits can share a definition and have separate instance IDs. Your game keeps names, icons, and other item data keyed by those IDs. |
-| [`InventoryItemView`](/api/classes/InventoryItemView) | A read-only snapshot of an item's ID, zero-based top-left cell, unrotated footprint, and rotation. Read it again after a move. |
-| Your inventory UI | Godot controls that draw the grid and translate clicks or drags into inventory actions. Read committed placements to refresh the view. |
+| Item records | Your game gives each item a stable ID and supplies its name, icon, quantity, or other data. Two medkits can share a definition and still have separate instance IDs. |
+| Grid model | Crimson's `SpatialInventory` stores the grid dimensions and the placement of each item ID. It owns which cells are occupied. |
+| Placement views | An `InventoryItemView` describes one item's placement as it was when you read it. Read the view again after a move. |
+| Backpack UI | Your Godot controls draw the cells and items, translate mouse positions into cells, and ask the grid to place or move an item. |
 
-## Pack a starting kit
+An item and its placement are separate records. The ID tells your UI which icon to draw. The placement tells it where to draw the icon and how much space it covers. The same item keeps its ID when you move it to another cell or bag.
 
-Use [`add(id, footprint)`](/api/classes/SpatialInventory/methods/add) to place an item in the first free position where it fits. Cells are searched left to right across each row from the top, with the footprint unrotated. To put an item at a specific cell, use [`try_place()`](/api/classes/SpatialInventory/methods/try_place).
+## How a placement fits
 
-The backpack quickstart gives you a working scene where buttons pack supplies and the grid shows the result. [Build a visible backpack](/inventory/quickstart)
+A placement has an origin, an unrotated footprint, and a rotation flag. The origin is the top-left occupied cell. Columns count right from zero and rows count down from zero. The footprint supplies width and height before rotation. Turning an item swaps those dimensions.
 
-## Extend the backpack
+```text
+       column
+        0 1 2 3
+row 0   M M . .
+    1   . . R .
+    2   . . R .
+```
 
-| Add | Guide |
+In this `4 × 3` grid, the medkit starts at `(0, 0)` and covers two horizontal cells. The radio starts at `(2, 1)` and covers two vertical cells. Clicking either radio cell selects the same item. The radio's origin remains `(2, 1)`.
+
+For a new item, [add()](/api/classes/SpatialInventory/methods/add) searches left to right, then top to bottom, using the original orientation. For an exact cell, pass the origin and rotation yourself. When an item moves, the grid checks the target bounds and occupancy while allowing the destination to overlap the item's own starting cells. A rejected edit preserves the original placement. [Place, move, and rotate items](/inventory/items#place-an-item-at-an-exact-cell)
+
+## How the UI stays in sync
+
+1. Read the placed items to draw the backpack.
+2. During a drag, ask the grid whether the proposed placement fits. Draw the preview in the UI.
+3. On drop, commit the move. The grid checks the latest state before applying it. Refresh from the committed placements after success. If other scripts can change the model, listen to its change signals too.
+
+To save the backpack, keep its grid snapshot and the game records those IDs refer to. On load, resolve the records and import the layout. [Snapshots](/inventory/snapshots)
+
+## Choose a local or coordinated inventory
+
+| Need | Start here |
 | --- | --- |
-| Pick up a grid item with the mouse and drop it in a free spot. | [Drag and drop](/inventory/drag-and-drop) |
-| Define item records, choose cells and rotation, and handle stack quantities. | [Items and stacks](/inventory/items) |
-| Give an actor equipment slots and add containers or temporary staging. | [Containers and equipment](/inventory/containers-and-equipment) |
-| Apply several changes together when inventory moves or changes ownership. | [Inventory transactions](/inventory/transactions) |
-| Save grid layouts and refresh changed placements. | [Snapshots and change signals](/inventory/snapshots) |
+| Own placements in a local UI, tools screen, or game script | Create a standalone grid with `Inventory.grid()`. It can run without a Crimson game session. |
+| Have the host or server decide who can take a world item | Configure a coordinated game's backpack. When a pickup succeeds, the authority writes the item into the player's bag and consumes its world source together. [Coordinated pickups](/inventory/coordinated-pickups) |
 
-## Pick up an item in a coordinated game
+## Build a working backpack
 
-A coordinated backpack ties item placement to a world pickup. The authority checks the player and commits removal from the world and placement in the backpack at one revision. [Build a coordinated world pickup](/inventory/coordinated-pickups)
+Follow one project from an empty scene to a visible backpack you can fill, drag items around, and rotate. The tutorial gives you the complete scene and script. [Backpack tutorial](/inventory/quickstart)
 
-For class signatures and lower-level actions, see the [Inventory API module](/api/modules/inventory).
+## Reference
+
+| When you need to… | Read |
+| --- | --- |
+| Place, transfer, combine, or sort items | [Items and stacks](/inventory/items) |
+| Add a loot chest, workbench tray, or equipment slots | [Containers and equipment](/inventory/containers-and-equipment) |
+| Save positions or refresh changed tiles | [Snapshots and change signals](/inventory/snapshots) |
+| Charge credits, move offers, or settle a trade | [Wallets and trade](/inventory/transactions) |
+
+[Inventory API module](/api/modules/inventory)

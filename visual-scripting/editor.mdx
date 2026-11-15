@@ -1,0 +1,103 @@
+---
+title: "Use the graph editor"
+sidebarTitle: "Graph editor"
+description: "Find, place, connect, and edit nodes in the Visual Script workspace."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Open a `.crimsonscript` from the script icon in Godot's Scene dock or choose Edit Visual Script in the Inspector. Crimson opens the Visual Script main screen. Switch back to 2D, 3D, or Script from Godot's toolbar and return to Visual Script to resume editing. [Scripts and scenes](/visual-scripting/scripts-and-scenes)
+
+## Workspace
+
+<Frame caption="The numbered callouts match the workspace legend below. Click the image to enlarge it.">
+  <img src="/images/visual-scripting/workspace-annotated.png" alt="Godot Visual Script workspace. 1 Graph canvas. 2 Details. 3 Declarations. 4 Graph toolbar. 5 Scene dock. 6 FileSystem dock. 7 Godot Inspector." />
+</Frame>
+
+| No. | Area | What you can do there |
+| --- | --- | --- |
+| 1 | Graph canvas | Place, connect, select, and move nodes. Edit the values beside unconnected inputs. |
+| 2 | Details | Edit the selected card or declaration. Expand sections such as Inspector for exported variables or Signals for scene references. Fields reflow as you narrow the sidebar. |
+| 3 | Declarations | Add variables, functions, macros, custom events, and enums with the + beside each section. Drag a declaration into the graph. The eye beside an instance variable controls whether it appears in Godot's Inspector. |
+| 4 | Graph toolbar | Read the graph breadcrumb on the left, find placed cards with Search in the center, and open Graph Tools on the right. [Graph Tools](/visual-scripting/graph-tools) |
+| 5 | Godot Scene dock | Open an attached visual script from its script icon. Drag a scene node to the canvas to add a typed reference to it. [Scene nodes](/visual-scripting/reference/scene-nodes) |
+| 6 | Godot FileSystem dock | Find a script or resource. Drag an asset to the canvas to choose how the graph will use it. [Use assets](/visual-scripting/reference/resources-and-input) |
+| 7 | Godot Inspector | Inspect the selected scene node and its attached script. Edit a scene instance's exported variable overrides here. [Inspector exports](/visual-scripting/declarations#expose-an-inspector-setting) |
+
+When a breakpoint pauses execution, the Visual Script debugger appears below Details. It shows the current node, values, watches, and call stack. [Debug a running graph](/visual-scripting/debugging)
+
+## Move around a graph
+
+Drag with the middle mouse button to pan. Use the mouse wheel to zoom around the pointer. Press F to frame the selection or Home to frame the whole graph. A also frames the whole graph. Click the canvas before using its shortcuts if you were editing a field or another Godot dock.
+
+Click Event Graph in the breadcrumb to return from a function or macro. Double-click a call card to open its definition. Opening a function frames its whole graph. Use Alt+Left and Alt+Right to revisit graphs from your navigation history. To return to a particular graph view, press Ctrl+0–9 to store a Quick Jump and Shift+0–9 to recall the same slot. Quick Jumps are local to your editor and keyed to the saved script.
+
+## Add nodes from the picker
+
+Right-click empty canvas or press Space to open the picker. Search for a node or class, or expand a category. Click a result once or press Enter to place it. Start a wire from a pin and release it on empty canvas to open the picker with that pin as context. The pending wire stays visible. A compatible selection places the new node and connects it.
+
+<Frame caption="The picker shows available operations. For the Crimson Print card, choose Print under Debug.">
+  <img src="/images/visual-scripting/add-node-picker.png" alt="Add-node picker with its search field and categorized results" />
+</Frame>
+
+With Context Sensitive on, a typed pin surfaces its own members first and groups inherited members by class. Turn it off to browse the wider catalog. An incompatible result can still be placed as a separate card. [Use Godot objects from a graph](/visual-scripting/godot-integration)
+
+## Find nodes and references
+
+| I want to… | Use |
+| --- | --- |
+| Add a new card | Right-click empty canvas or press Space to open the picker. Drag from a pin to narrow the results to operations you can connect. |
+| Jump to a card I already placed | Type in the toolbar's Find nodes field or focus it with Ctrl+F. Match a card name, kind, or graph name in the current script. |
+| Find where a specific declaration is used | Select a declaration or a card that uses it, then press Ctrl+Shift+F or choose Find References from its context menu. The results are scoped to that declaration. |
+
+Results from the Event Graph, functions, and macros appear directly below the field and show their graph names. As you type, nonmatching cards on the visible canvas dim. Click a result or use the arrow keys and Enter to open its graph, frame the card, and select it. Clear the query or press Escape to restore the normal view.
+
+<Frame caption="Searching for Print finds both cards in the script. On Ready fades to show that it does not match.">
+  <img src="/images/visual-scripting/graph-tools/find-in-script.png" alt="Two Print results below the toolbar search field and a dimmed On Ready card on the Event Graph" />
+</Frame>
+
+<Frame caption="Choosing the second result opens report_door_status and selects its Print card. The breadcrumb gives you a way back.">
+  <img src="/images/visual-scripting/graph-tools/find-result.png" alt="The report_door_status function breadcrumb above a Function Entry wired into the selected Print card" />
+</Frame>
+
+## Read and connect pins
+
+Arrow pins carry execution. Hover the row near an arrow or its label to highlight that pin in gray. Colored pins carry data. Hover a data pin or its label to see its type. When dragging a wire, a check mark means the pin can accept it. Drop on a compatible occupied input to replace the existing wire, or press Escape to cancel the drag. For an unconnected input, use its inline value field or drop a compatible asset onto its resource field. [How graphs run](/visual-scripting/graph-language)
+
+Right-click a data pin and choose Promote to Variable to create a declaration of the same type. An input uses its available default and connects to a getter. An output connects to a setter. Wire execution into the setter after the producing action. Inside a function, use Promote to Local Variable to keep that variable in the function. [Get and Set Variable](/visual-scripting/nodes/graph/variable)
+
+## Select and edit cards
+
+Click a card to select it or drag a rectangle on blank canvas to select a group. Hold Shift to add to the selection or Ctrl to remove from it. Right-click a selected card to open actions for the selection.
+
+| Task | Command |
+| --- | --- |
+| Delete cards and their wires | Delete or the card menu's Delete. To keep neighboring nodes connected where possible, use [Delete and Reconnect](/visual-scripting/graph-tools#bypass-or-reconnect-nodes). |
+| Reuse a set of cards | Ctrl+C copies, Ctrl+X cuts, Ctrl+V pastes, and Ctrl+D duplicates. Ordinary nodes copied from the same graph keep internal wires and relative placement. Event entries and graph boundaries stay in their graph. |
+| Duplicate and retain data inputs | Alt+V or Duplicate with Inputs copies the selected cards and reconnects incoming data. Existing incoming execution stays with the original cards. |
+| Follow connections | Alt+A expands the selection upstream. Alt+D expands it downstream. |
+| Organize a group | Select cards and press C to create a comment frame. Rename or resize the frame, or drag it to move its members together. Deleting the frame leaves the cards in place. |
+| Extract reusable behavior | Choose Collapse to Function or Collapse to Macro from the card menu. [Choose and extract a callable graph](/visual-scripting/reference/callable-graphs) |
+| Skip a card temporarily | Choose Disable (Do Not Compile) on a card that supports bypassing. Its appearance changes and execution skips the disabled operation. Choose Enable Compile to restore it. |
+| Undo or redo | Ctrl+Z undoes the last graph edit. Ctrl+Y or Ctrl+Shift+Z redoes it. |
+
+To paste a self-contained example from the handbook, choose **Copy graph** on its viewer. Press Ctrl+V on the Event Graph canvas of a Crimson Visual Script with the example's base class or a subclass. Choose **Replace** or **Keep Both** for each name clash. **Replace** keeps existing references to the declaration and is available when their interface can be preserved. **Keep Both** gives the incoming declaration a free name such as `my_var_1` and points the pasted nodes to it. The import is one undoable edit.
+
+If the destination already handles a lifecycle event such as On Ready, the incoming entry becomes a Custom Event with its wires and data pins. Call the Custom Event explicitly to run the imported branch. [Call a Custom Event](/visual-scripting/nodes/graph/custom-event) · [Try it with the first graph](/visual-scripting/first-graph)
+
+### Context menus
+
+| Open on | Common actions |
+| --- | --- |
+| Blank canvas | Open the node picker. Add Custom Event creates the declaration and its entry card in the Event Graph. |
+| Node card | Edit the selection, align it, follow its links, or set a breakpoint on an eligible operation. |
+| Pin | Promote to Variable, Watch Pin, Break All Pin Links, or Reset Input to Default when available. |
+| Wire | Insert Node on Wire, Straighten Connection, Reroute Wire, or Break Link. |
+
+See [Graph Tools](/visual-scripting/graph-tools) for the alignment and wire-editing commands.
+
+## Save and reload
+
+Crimson saves completed graph edits to the `.crimsonscript` file after a short pause, including undo and redo. It saves pending graph edits when you open another script or run the project. Ctrl+S on the canvas saves immediately. Click Apply in the Custom Script editor to commit your code to the graph. Save attachments and Inspector overrides through Godot's Scene → Save Scene. [Asset and instance ownership](/visual-scripting/scripts-and-scenes#asset-and-instance)
+
+If another application changes the file on disk, Crimson pauses autosave and keeps your current edits in memory. Graph Tools → Reload from Disk opens the disk version after confirmation and discards those edits. If a save failed for a reason you have resolved, choose Retry Autosave when it appears. [Troubleshoot a graph](/visual-scripting/troubleshooting)

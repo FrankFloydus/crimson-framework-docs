@@ -1,0 +1,28 @@
+---
+title: "Cast to a type"
+description: "Check an object's type before using members that only exist on that type."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Cast To when an object comes from a general pin but the next operation needs a more specific type. Search for the destination type, such as Cast To Camera3D.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/cast.png" alt="Cast To Camera3D card with Object, Success, Failure, and As Camera3D pins" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Tests the supplied object at this point in the path. |
+| Object | `Object` input | The candidate object. An unwired input defaults to `null`. |
+| Success | Execution output | Runs when the object is live and matches the selected class or a subclass. |
+| Failure | Execution output | Runs when the object is missing, freed, or incompatible. |
+| As Camera3D | Selected object type | The same object on Success, with the narrower type. The pin name follows the cast type. |
+
+## Check an optional camera
+
+Feed a `Node3D` variable into Object and run On Ready → Cast To Camera3D. Route Success to a camera method and supply As Camera3D to its Target. Wire Failure to Print with `No camera assigned`. Assign a camera to exercise the first path. Clear the variable to exercise the second.
+
+Read the typed result on Success. The cast preserves the object's identity. For a target under Script References, the object also needs that script or a compatible derived script. [Cast from a typed Godot reference](/visual-scripting/reference/godot-calls#narrow-a-reference-before-using-subtype-members)

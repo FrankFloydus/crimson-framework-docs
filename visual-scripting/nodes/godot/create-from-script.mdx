@@ -1,0 +1,37 @@
+---
+title: "Create from Script"
+description: "Call a saved GDScript's constructor and receive a new typed instance."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Choose Create from Script for a concrete saved GDScript whose Godot base derives from `Node` or `RefCounted`. The card takes its name and inputs from the selected script.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/create-from-script.png" alt="Create BeaconConfig card with an Is Active input, Instance output, and execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Calls the selected script's `_init`. |
+| Constructor arguments, such as Is Active | Script parameter types | Supply the arguments in declaration order. The sample Boolean defaults to `true`. |
+| Instance | The selected script type | Supplies the new object. Pull from this pin to find its public members. |
+| Right arrow | Execution output | Continues once construction succeeds. A constructor error stops the path and reports the card in Output. |
+
+## Create a local configuration object
+
+Save this script as `res://beacon_config.gd`, then select it with Create from Script. Run the card, read Active from its Instance, and branch on that value. Check Is Active for the enabled path or clear it for the disabled path.
+
+```gdscript
+class_name BeaconConfig
+extends RefCounted
+
+var active: bool
+
+func _init(is_active: bool = true) -> void:
+    active = is_active
+```
+
+For a `Node` result, use Add Child if it should stay in the scene. Keep a `RefCounted` result in a variable if another event needs it later. If a script changes its constructor signature, replace the card and reconnect its inputs. [Script types and constructor defaults](/visual-scripting/reference/scene-nodes#construct-from-a-project-script)

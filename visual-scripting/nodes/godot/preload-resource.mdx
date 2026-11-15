@@ -1,0 +1,29 @@
+---
+title: "Preload Resource"
+description: "Reference a known project asset and prepare it before the graph runs."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Choose Preload Resource for a specific saved scene, sound, or other Godot resource that the graph always uses. Drop the asset from FileSystem or select it with the card's asset field.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/preload-resource.png" alt="Preload Resource card with an assigned scene and a Resource data output" />
+</Frame>
+
+## Field and output
+
+| Element | Type | Behavior |
+| --- | --- | --- |
+| Asset field | Saved Godot resource | Stores the asset reference in the graph. Choose a file in Browse Files or drop one onto the field. |
+| Resource | Resource data output | Supplies the loaded object. The output can carry its specific class, such as `PackedScene`. |
+
+This card has no execution pins. It prepares the asset before execution and includes the reference in the graph's export dependencies.
+
+## Place a fixed scene marker
+
+Drop a saved marker scene onto the Event Graph and pick Preload Resource. Feed Resource to Instantiate → Target, then feed the new node from Result to Add Child → Node. Run On Ready → Instantiate → Add Child to see one marker under the script's owner in the Remote scene tree.
+
+## When preparation fails
+
+An empty field, missing asset, or class mismatch prevents the graph from preparing. Check Output and assign a compatible file again. To choose a path at runtime and handle a missing file inside the graph, use [Load Resource](/visual-scripting/nodes/godot/load-resource). [Asset dependencies and UIDs](/visual-scripting/reference/resources-and-input#preload-resource)

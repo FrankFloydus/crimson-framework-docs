@@ -23,7 +23,7 @@ stats() -> SteamStats
 
 ### Update Steam progression after a match victory
 
-After a match victory, update the player's lifetime win count and unlock the first-win achievement using [keys published in Steamworks](/steam/client-services#record-progression). The victory screen reports whether Steam accepted the update.
+Assign the live SteamClient and a status label. Set the two API names to published client-set definitions for your app, then pass the player's total wins to record_victory after a match. The status reports submission. [Confirm a Steam store](/steam/client-services#record-progression)
 
 ```gdscript
 extends Control

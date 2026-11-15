@@ -1,0 +1,46 @@
+---
+title: Capture Steam SDK diagnostics
+description: Record a short batch of SDK messages around a Steam integration problem.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Capture Steam SDK notices around a problem such as a failed room invitation. Crimson's batches contain bounded, sanitized summaries grouped by severity. Use the failing action’s own result message alongside the capture. Spacewar can exercise the capture controls even when Steam has no warning to emit. [Valve's Steamworks debugging flags](https://partner.steamgames.com/doc/sdk/api/debugging)
+
+## 1. Start capture before reproducing the issue
+
+Restart Steam using Valve's `-debug_steamapi` option. In the [connected training room](/steam/connect), add two buttons under `CanvasLayer/Menu` named `StartCapture` and `ReadCapture`. Set their labels to Start Steam capture and Read Steam capture. Append this code to `steam_room.gd`.
+
+```gdscript steam_room.gd
+var _sdk_capture: SteamDiagnostics
+
+func _start_sdk_capture() -> void:
+    _sdk_capture = _steam.diagnostics()
+    if _sdk_capture == null:
+        print("Steam diagnostics are unavailable.")
+        return
+    var result: Error = _sdk_capture.start()
+    print("Capturing Steam diagnostics." if result == OK else error_string(result))
+```
+
+Connect `$CanvasLayer/Menu/StartCapture.pressed` to `_start_sdk_capture` after Steam starts successfully in `_ready()`. The capture hook belongs to one attachment in the process. `ERR_BUSY` means another attachment already owns it. [Steamworks.diagnostics()](/api/classes/Steamworks/methods/diagnostics) · [SteamDiagnostics.start()](/api/classes/SteamDiagnostics/methods/start)
+
+**Check.** Click Start Steam capture and look for `Capturing Steam diagnostics.` in Output. Perform the Steam action you want to investigate.
+
+## 2. Read the batch and release the hook
+
+Append the function below and connect `$CanvasLayer/Menu/ReadCapture.pressed` to `_read_sdk_capture` in the same part of `_ready()`. Draining takes a snapshot and empties the buffer. Read the batch before stopping because stopping clears the buffer. [drain()](/api/classes/SteamDiagnostics/methods/drain) · [stop()](/api/classes/SteamDiagnostics/methods/stop)
+
+```gdscript steam_room.gd
+func _read_sdk_capture() -> void:
+    if _sdk_capture == null:
+        return
+    var batch: SteamDiagnosticBatch = _sdk_capture.drain()
+    _sdk_capture.stop()
+    _sdk_capture = null
+    for message: SteamDiagnosticMessage in batch.messages:
+        print("Steam severity ", message.severity, " — ", message.text)
+    print("Messages: ", batch.messages.size(), " · Dropped: ", batch.dropped_count)
+```
+
+**Check.** Click Read Steam capture and look for the two counts. Zero messages means this action produced no captured SDK notice. A nonzero dropped count means the buffer filled, so repeat with a shorter capture. Click Start Steam capture again to confirm the hook was released.

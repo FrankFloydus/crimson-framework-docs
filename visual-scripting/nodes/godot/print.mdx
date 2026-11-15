@@ -1,0 +1,26 @@
+---
+title: "Print"
+description: "Write a message to Godot's Output when a graph path reaches the card."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Place Debug → Print on an execution path to see when the path runs and what message reaches it.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/print.png" alt="Print action card with execution arrows and a Message input containing Training room ready" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Writes the message when this path reaches the card. |
+| Message | `String` input | Type a message on the card or wire a string into it. The unwired field starts empty. |
+| Right arrow | Execution output | Continues the same path after writing the message. |
+
+## Check that a scene starts
+
+Wire On Ready → Print and set Message to `Training room ready.`. Output shows the line when the scene starts. [First graph walkthrough](/visual-scripting/first-graph)
+
+A string wire supplies the message when Print runs. To print a number or another type, feed it through Godot's global `str` call and wire that call's Result. Connect the call ahead of Print on the execution path. [Godot str](https://docs.godotengine.org/en/4.7/classes/class_%40globalscope.html#class-globalscope-method-str) · [Inspect the path in the debugger](/visual-scripting/debugging)

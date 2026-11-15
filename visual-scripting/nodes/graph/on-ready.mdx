@@ -1,0 +1,26 @@
+---
+title: "On Ready"
+description: "Start a graph after the owning node and its children are ready."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Ready for initialization that needs the script owner's children, such as setting a label or reading a scene reference.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-ready.png" alt="On Ready card and its visible pins in the Crimson editor" />
+</Frame>
+
+## Pins
+
+| Pin | Direction | Meaning |
+| --- | --- | --- |
+| Unlabeled arrow | Execution out | Starts the connected path when Godot calls the owner's `_ready()` callback. |
+
+## Wiring
+
+On Ready → Set Text initializes a label as its scene starts. To initialize a parent from one of its child nodes, connect that child reference to the action's Target.
+
+## Timing
+
+Children normally become ready before their parent. On Ready runs once per node instance by default. Moving an existing node out of the tree and back can require Godot's `request_ready()` before it will receive another ready callback. For work on every insertion, use On Enter Tree. [Godot node lifecycle](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-ready) · [Script ownership](/visual-scripting/scripts-and-scenes)

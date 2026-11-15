@@ -1,107 +1,114 @@
 ---
 title: "Start and travel from a LAN lobby"
-description: "Admit players, bind their identities, and move the match through two registered worlds."
+description: "Admit two connections, start a match after joining, and travel between registered worlds."
 ---
 
 {/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
 
-Use a coordinated game when the host needs a lobby before the first match or the group needs to travel between levels. In this example, the host opens a lobby, waits for one guest, starts the match in a training room, then takes both players to a foundry. Start with an empty Godot 4.7 project with Crimson installed. [Installation](/installation)
+Use a coordinated session when players need to meet in a lobby before entering a level. The host controls admission, assigns each connection a game-owned player ID, and decides when the match starts. After the match starts, the host can bring the group to another level.
+
+This example runs on one computer. The host opens a lobby for one guest, starts them in a training room, then takes both copies to a foundry. The test checks world loading and travel. A coordinated game supplies its own actors for actual play.
 
 ## Prepare the world catalog
 
-Use two level scenes at `res://training.tscn` and `res://foundry.tscn`. For a visual check, give each level an active camera and something distinct to see. A coordinated game supplies its own actors and controllers.
+Start in a Godot 4.7 project with Crimson installed. Make two `Node3D` scenes. Use any filenames. Give each an enabled `Camera3D`, then put something different in front of each camera. For example, use a red unshaded box in the training room and a blue one in the foundry. Save both levels. [Installation](/installation)
 
-Give each level a stable ID with [`WorldDefinition.at()`](/api/classes/WorldDefinition/methods/at). Start with [`Game.campaign()`](/api/classes/Game/methods/campaign) and register the second level with [`with_world()`](/api/classes/GameConfig/methods/with_world). Keep the same world IDs and scene catalog on both peers, and include both scenes when exporting. Keep each ID stable if you move its scene file.
+Create a third scene with a plain `Node` root named `Main`. Attach the script on this page. In the Inspector on `Main`, assign the two saved scenes to Training Scene and Foundry Scene.
+
+[`WorldDefinition.at()`](/api/classes/WorldDefinition/methods/at) pairs a scene path with a stable ID. [`Game.campaign()`](/api/classes/Game/methods/campaign) uses the training room as the starting level and [`with_world()`](/api/classes/GameConfig/methods/with_world) adds the foundry. Use the same IDs and scenes on every peer. Keep the IDs stable when you move a scene or change its filename.
 
 ## Host the lobby and bind players
 
-The host calls [`open_lobby()`](/api/classes/Game/methods/open_lobby) to let players connect. The guest calls [`join_lobby()`](/api/classes/Game/methods/join_lobby) to request a connection. When the guest's [`phase_changed`](/api/classes/Game#signals) signal reports `Game.LOBBY`, the guest is in the lobby. The host binds both players, then calls [`start_match()`](/api/classes/Game/methods/start_match) to load the first level.
-
-[`bind_player()`](/api/classes/Game/methods/bind_player) links a connection to your game's player ID. The LAN host has connection ID `1`. This local test gives both players fixed IDs. In a real game, the host must verify a guest's identity before assigning a player ID.
-
-Use this script on the `Node` root of `res://main.tscn`. **H** opens the lobby and **J** joins. Once the host has bound the guest, **Enter** awaits [`start_match()`](/api/classes/Game/methods/start_match). The host can then press **T** to await [`scenes().load(foundry)`](/api/classes/GameScenes/methods/load). Both peers observe [`world_ready`](/api/classes/Game#signals) when the new world becomes playable.
+| Event | What the code does |
+| --- | --- |
+| Host opens the lobby | [`open_lobby()`](/api/classes/Game/methods/open_lobby) starts listening. Connection ID `1` always belongs to the host. Bind it to a game player ID. |
+| Guest requests entry | [`join_lobby()`](/api/classes/Game/methods/join_lobby) starts connecting. On the guest, wait for `phase_changed` to report `Game.LOBBY`. |
+| Host sees the guest connect | The host receives `peer_joined` and uses [`bind_player()`](/api/classes/Game/methods/bind_player). Assign guest IDs here only after verifying the identity in a shipped game. This local example reserves one fixed guest ID. |
+| Host starts the match or travels | Await [`start_match()`](/api/classes/Game/methods/start_match) for the starting world or [`scenes().load()`](/api/classes/GameScenes/methods/load) for a registered destination. Both copies receive `world_ready` when the world is usable. |
 
 ```gdscript
 extends Node
 
 const TRAINING_ID: StringName = &"training"
 const FOUNDRY_ID: StringName = &"foundry"
-const TRAINING_PATH: String = "res://training.tscn"
-const FOUNDRY_PATH: String = "res://foundry.tscn"
-const LOOPBACK_ADDRESS: String = "127.0.0.1"
+const LOOPBACK: String = "127.0.0.1"
+const LOBBY_PORT: int = 24831
+const TOTAL_PLAYERS: int = 2
 const HOST_PEER_ID: int = 1
 const HOST_PLAYER_ID: String = "local_test_host"
 const GUEST_PLAYER_ID: String = "local_test_guest"
-const HOST_KEY: Key = KEY_H
-const JOIN_KEY: Key = KEY_J
-const START_KEY: Key = KEY_ENTER
-const TRAVEL_KEY: Key = KEY_T
 
-var game: Game
+@export var training_scene: PackedScene
+@export var foundry_scene: PackedScene
+
+var _game: Game
 var _foundry: WorldDefinition
 var _hosting: bool = false
 var _guest_bound: bool = false
+var _transitioning: bool = false
 
 
 func _ready() -> void:
-    var training: WorldDefinition = WorldDefinition.at(TRAINING_ID, TRAINING_PATH)
-    _foundry = WorldDefinition.at(FOUNDRY_ID, FOUNDRY_PATH)
-    game = Game.campaign(training).with_world(_foundry).lan().boot(self)
-    var setup: GameResult = game.boot_result()
-    if not setup.ok:
-        push_error(setup.message)
+    if training_scene == null or foundry_scene == null:
+        push_error("Assign both saved world scenes on Main.")
+        set_process_unhandled_key_input(false)
+        return
+    var training: WorldDefinition = WorldDefinition.at(TRAINING_ID, training_scene.resource_path)
+    _foundry = WorldDefinition.at(FOUNDRY_ID, foundry_scene.resource_path)
+    _game = Game.campaign(training).with_world(_foundry).lan(TOTAL_PLAYERS).on_port(LOBBY_PORT).boot(self)
+    if not _check(_game.boot_result()):
         set_process_unhandled_key_input(false)
         return
 
-    game.peer_joined.connect(_on_peer_joined)
-    game.phase_changed.connect(_on_phase_changed)
-    game.world_ready.connect(_on_world_ready)
+    _game.peer_joined.connect(_on_peer_joined)
+    _game.phase_changed.connect(_on_phase_changed)
+    _game.world_ready.connect(_on_world_ready)
     print("Press H to open the lobby or J to join it.")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
     var key: InputEventKey = event as InputEventKey
-    if key == null or not key.pressed or key.echo:
+    if key == null or not key.pressed or key.echo or _transitioning:
         return
 
-    var phase: int = game.get_phase()
-    if phase == Game.IDLE and key.keycode == HOST_KEY:
-        await _open_lobby()
-    elif phase == Game.IDLE and key.keycode == JOIN_KEY:
-        _check_result(game.join_lobby(LOOPBACK_ADDRESS))
-    elif phase == Game.LOBBY and _hosting and key.keycode == START_KEY:
-        if not _guest_bound:
-            print("Wait for the guest to join.")
-            return
-
-        var result: GameResult = await game.start_match()
-        _check_result(result)
-    elif phase == Game.RUNNING and _hosting and key.keycode == TRAVEL_KEY:
-        var result: GameResult = await game.scenes().load(_foundry)
-        _check_result(result)
+    match _game.get_phase():
+        Game.IDLE:
+            if key.keycode == KEY_H:
+                await _open_lobby()
+            elif key.keycode == KEY_J:
+                _check(_game.join_lobby(LOOPBACK))
+        Game.LOBBY:
+            if _hosting and key.keycode == KEY_ENTER:
+                if not _guest_bound:
+                    print("Wait for the guest to join.")
+                    return
+                _transitioning = true
+                _check(await _game.start_match())
+                _transitioning = false
+        Game.RUNNING:
+            if _hosting and key.keycode == KEY_T:
+                _transitioning = true
+                _check(await _game.scenes().load(_foundry))
+                _transitioning = false
 
 
 func _open_lobby() -> void:
-    _hosting = true
-    if not _check_result(game.open_lobby(LOOPBACK_ADDRESS)):
-        _hosting = false
+    _hosting = _check(_game.open_lobby(LOOPBACK))
+    _guest_bound = false
+    if not _hosting:
         return
-
-    if game.bind_player(HOST_PEER_ID, HOST_PLAYER_ID) != OK:
+    if _game.bind_player(HOST_PEER_ID, HOST_PLAYER_ID) != OK:
         push_error("Could not bind the host.")
         _hosting = false
-        await game.leave()
+        await _game.leave()
         return
-
     print("Lobby open.")
 
 
 func _on_peer_joined(peer_id: int) -> void:
     if not _hosting:
         return
-
-    # This ID is reserved for the single guest in the loopback test.
-    _guest_bound = game.bind_player(peer_id, GUEST_PLAYER_ID) == OK
+    _guest_bound = _game.bind_player(peer_id, GUEST_PLAYER_ID) == OK
     if _guest_bound:
         print("Guest bound. Press Enter to start.")
     else:
@@ -117,7 +124,7 @@ func _on_world_ready(world_id: StringName, epoch: int) -> void:
     print("World ready: %s (epoch %d)" % [world_id, epoch])
 
 
-func _check_result(result: GameResult) -> bool:
+func _check(result: GameResult) -> bool:
     if not result.ok:
         push_error("%s: %s" % [result.code, result.message])
     return result.ok
@@ -125,6 +132,9 @@ func _check_result(result: GameResult) -> bool:
 
 ## Run both peers
 
-Run two instances of `main.tscn`. Press **H** in the first and wait for `Lobby open.` Press **J** in the second. Once the host logs `Guest bound. Press Enter to start.`, press **Enter** there. Both instances log `World ready: training`. Press **T** on the host and both instances log `World ready: foundry`. The epoch in the log identifies the active world load and increases after travel.
+1. Run two copies of the `Main` scene. Set it as the project's main scene to launch both copies with F5. [Run multiple Godot instances](https://docs.godotengine.org/en/4.7/tutorials/scripting/debug/overview_of_debugging_tools.html#customize-run-instances)
+2. Press H in the first window and wait for `Lobby open.` Press J in the second. The guest reaches the lobby and the host logs `Guest bound. Press Enter to start.`
+3. Press Enter on the host. Both copies show the training room and log `World ready: training`.
+4. Press T on the host. Both copies show the foundry and log `World ready: foundry`. The number after `epoch` increases. It distinguishes the current load from the earlier one.
 
-Once play starts, the host decides when both players travel and which game state they share. [Game runtime reference](/api/modules/game-runtime)
+If the guest stays outside the lobby, check that the host opened it first and that UDP port `24831` is free. If a destination fails to load, verify the Inspector assignments and the world IDs on both copies. When exporting, use a preset that includes both level scenes. [Game runtime reference](/api/modules/game-runtime)

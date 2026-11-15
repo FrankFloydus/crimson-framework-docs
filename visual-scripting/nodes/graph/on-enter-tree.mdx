@@ -1,0 +1,24 @@
+---
+title: "On Enter Tree"
+description: "Start a graph each time its owner joins the active scene tree."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Enter Tree for work that should happen each time the node enters the active scene tree, such as registering a resupplied object with a game system.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-enter-tree.png" alt="On Enter Tree card with one outgoing execution arrow" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the connected path when Godot calls the owner's `_enter_tree()` callback. |
+
+## Timing
+
+The parent's On Enter Tree runs before its children's. Wire this entry to Add To Group with the group `resupply_points` to register the owner whenever it joins the tree. It appears in that group again if you remove and reattach the same node. Choose On Ready for work that requires children to have finished their initialization.
+
+[On Ready](/visual-scripting/nodes/graph/on-ready) · [On Exit Tree](/visual-scripting/nodes/graph/on-exit-tree) · [Godot Node._enter_tree](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-enter-tree)
