@@ -1,4 +1,11 @@
 {
+  "Gameplay Tags": {
+    "summary": "Name gameplay states and check whether they meet a rule.",
+    "description": "Assign one [GameplayTag] or a [GameplayTagContainer] in the Inspector. A [GameplayTagCatalog] supplies the declared paths and their implied ancestors. Use [GameplayTagQuery] to share conditions between actions.",
+    "guides": {
+      "Set up gameplay tags": "/gameplay-tags"
+    }
+  },
   "Game runtime": {
     "summary": "Start a game, coordinate its session, and move between worlds.",
     "description": "Start with [Game] when a menu or scene needs to open a solo, LAN, or Steam session. [GameConfig] prepares the session and attaches its services under a scene node that stays alive while the game runs. For a game with several levels, register [WorldDefinition] destinations and use [GameScenes] for travel.",

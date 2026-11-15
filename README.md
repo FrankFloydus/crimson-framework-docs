@@ -2,7 +2,7 @@
 
 # Crimson Framework documentation
 
-This repository contains the Mintlify documentation for the code-first Crimson Framework API. **Docs** contains articles and examples for customers using the purchased addon. **API Reference** contains the Godot class catalog. The current reference was generated from the framework working tree ahead of its next release.
+This repository contains the Mintlify documentation for Crimson Framework v0.0.6 on Godot 4.7. **Docs** contains articles and examples for customers using the purchased addon. **API Reference** contains the Godot class catalog.
 
 ## Preview and check a change
 

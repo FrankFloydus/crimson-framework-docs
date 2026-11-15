@@ -43,6 +43,7 @@ SOURCE_GROUPS = {
     "modules/input/rebinding": "Input",
     "modules/mover": "Mover",
     "modules/visual_scripting": "Visual scripting",
+    "modules/gameplay_tags": "Gameplay Tags",
     "modules/inventory": "Inventory",
     "integration/adapters": "Inventory",
     "modules/match_runtime": "Match runtime",

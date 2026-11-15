@@ -98,6 +98,13 @@
                 ]
               },
               {
+                "group": "Gameplay Tags",
+                "expanded": false,
+                "pages": [
+                  "gameplay-tags"
+                ]
+              },
+              {
                 "group": "Visual scripting",
                 "expanded": false,
                 "pages": [
@@ -2229,6 +2236,124 @@
                           "api/classes/VisualScript/methods/get_graph_base",
                           "api/classes/VisualScript/methods/set_graph",
                           "api/classes/VisualScript/methods/set_graph_base"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Gameplay Tags",
+                "icon": "layer-group",
+                "root": "api/modules/gameplay-tags",
+                "expanded": false,
+                "pages": [
+                  {
+                    "group": "GameplayTag",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayTag",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayTag/methods/as_container",
+                          "api/classes/GameplayTag/methods/find",
+                          "api/classes/GameplayTag/methods/from_name",
+                          "api/classes/GameplayTag/methods/get_tag_name",
+                          "api/classes/GameplayTag/methods/is_valid",
+                          "api/classes/GameplayTag/methods/leaf_name",
+                          "api/classes/GameplayTag/methods/match_depth",
+                          "api/classes/GameplayTag/methods/matches",
+                          "api/classes/GameplayTag/methods/matches_exact",
+                          "api/classes/GameplayTag/methods/parent"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayTagCatalog",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayTagCatalog",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayTagCatalog/methods/add_project_tag",
+                          "api/classes/GameplayTagCatalog/methods/children",
+                          "api/classes/GameplayTagCatalog/methods/descendants",
+                          "api/classes/GameplayTagCatalog/methods/find",
+                          "api/classes/GameplayTagCatalog/methods/get_tags",
+                          "api/classes/GameplayTagCatalog/methods/is_declared",
+                          "api/classes/GameplayTagCatalog/methods/project",
+                          "api/classes/GameplayTagCatalog/methods/register_tag",
+                          "api/classes/GameplayTagCatalog/methods/remove_project_tag",
+                          "api/classes/GameplayTagCatalog/methods/rename_project_tag"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayTagContainer",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayTagContainer",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayTagContainer/methods/add",
+                          "api/classes/GameplayTagContainer/methods/add_leaf",
+                          "api/classes/GameplayTagContainer/methods/append",
+                          "api/classes/GameplayTagContainer/methods/append_matching",
+                          "api/classes/GameplayTagContainer/methods/clear",
+                          "api/classes/GameplayTagContainer/methods/copy",
+                          "api/classes/GameplayTagContainer/methods/equals",
+                          "api/classes/GameplayTagContainer/methods/filter",
+                          "api/classes/GameplayTagContainer/methods/filter_exact",
+                          "api/classes/GameplayTagContainer/methods/from_tags",
+                          "api/classes/GameplayTagContainer/methods/get_tags",
+                          "api/classes/GameplayTagContainer/methods/has",
+                          "api/classes/GameplayTagContainer/methods/has_all",
+                          "api/classes/GameplayTagContainer/methods/has_all_exact",
+                          "api/classes/GameplayTagContainer/methods/has_any",
+                          "api/classes/GameplayTagContainer/methods/has_any_exact",
+                          "api/classes/GameplayTagContainer/methods/has_exact",
+                          "api/classes/GameplayTagContainer/methods/is_empty",
+                          "api/classes/GameplayTagContainer/methods/matches_query",
+                          "api/classes/GameplayTagContainer/methods/remove",
+                          "api/classes/GameplayTagContainer/methods/remove_all",
+                          "api/classes/GameplayTagContainer/methods/size",
+                          "api/classes/GameplayTagContainer/methods/with_parents"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayTagQuery",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayTagQuery",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayTagQuery/methods/all_queries",
+                          "api/classes/GameplayTagQuery/methods/all_tags",
+                          "api/classes/GameplayTagQuery/methods/any_queries",
+                          "api/classes/GameplayTagQuery/methods/any_tags",
+                          "api/classes/GameplayTagQuery/methods/matches",
+                          "api/classes/GameplayTagQuery/methods/no_queries",
+                          "api/classes/GameplayTagQuery/methods/no_tags"
                         ]
                       }
                     ]
