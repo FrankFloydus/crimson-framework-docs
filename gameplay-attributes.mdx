@@ -1,0 +1,265 @@
+---
+title: "Set up gameplay attributes"
+sidebarTitle: "Gameplay Attributes"
+description: "Define health or stamina in Project Settings and give a character its own values through an AbilitySystemComponent."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use gameplay attributes when a character needs numeric state that several parts of the game read or change. For example, a hit can reduce health and a display can show the confirmed result. Define reusable sets in Project Settings and add an AbilitySystemComponent to each character scene that needs its own values. A coordinated match can share the confirmed readings with other players. [AbilitySystemComponent reference](/api/classes/AbilitySystemComponent)
+
+## Author health
+
+Start with a Godot 4.7 project with [Crimson installed](/installation).
+
+1. Open **Project → Project Settings** and select the **Gameplay Attributes** tab at the top of the window. Click **Add Set** and enter `vitals`.
+2. Select the set, click Add Attribute, and enter `health`.
+3. Choose Owner for Replication so the multiplayer example below can use the same set. Click Save.
+
+Together the IDs form `vitals.health`. Use lowercase letters, digits, and single underscores. Start each ID with a letter and keep it at 48 characters or fewer. Set Label and Display Label are optional. Keep the IDs when changing labels or reordering entries so saved values and scripts still refer to the same attribute.
+
+![Gameplay Attributes in Godot Project Settings with vitals selected and the health attribute labeled Hit Points.](/images/gameplay-attributes/project-settings.png)
+
+## Apply a training hit
+
+Create a scene with a `Button` root and add an `AbilitySystemComponent` child named `AbilitySystemComponent`. Select the child, click **Add Attribute Set** under Attribute Sets in the Inspector, and choose `vitals`. Leave Attribute Source set to Local. Attach this script to the button. The game sets health to 100 when the scene opens. Each click deals up to 25 damage, and the game limits each hit to the health remaining. The button listens to committed readings to update its text. [Create and run a Godot scene](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/nodes_and_scenes.html) · [Configure Attribute Sets](/api/classes/AbilitySystemComponent/properties/attribute_sets)
+
+![AbilitySystemComponent Inspector with vitals assigned and Attribute Source set to Local.](/images/gameplay-attributes/component-inspector.png)
+
+```gdscript health_button.gd
+extends Button
+
+const VITALS_SET: StringName = &"vitals"
+const HEALTH: StringName = &"health"
+const STARTING_HEALTH: float = 100.0
+const DAMAGE: float = 25.0
+
+@onready var abilities: AbilitySystemComponent = $AbilitySystemComponent
+
+var _vitals: GameplayAttributeSet
+var _health_watch: GameplayAttributeWatch
+
+
+func _ready() -> void:
+    _vitals = abilities.get_attribute_set(VITALS_SET)
+    if _vitals == null:
+        text = "Choose the vitals set on AbilitySystemComponent."
+        disabled = true
+        return
+    var status: Error = _vitals.set_base(HEALTH, STARTING_HEALTH)
+    if status != OK:
+        text = "Could not set starting health: " + error_string(status)
+        disabled = true
+        return
+    _health_watch = _vitals.watch_attribute(HEALTH)
+    _health_watch.changed.connect(_on_health_changed)
+    _show_health(_health_watch.get_value())
+    pressed.connect(_apply_hit)
+
+
+func _apply_hit() -> void:
+    var reading: GameplayAttributeValue = _health_watch.get_value()
+    if reading == null:
+        return
+    var damage: float = minf(DAMAGE, reading.get_current())
+    var status: Error = _vitals.add_base(HEALTH, -damage)
+    if status != OK:
+        push_error("Could not apply the training hit: " + error_string(status))
+
+
+func _on_health_changed(_previous: GameplayAttributeValue, confirmed: GameplayAttributeValue) -> void:
+    _show_health(confirmed)
+
+
+func _show_health(reading: GameplayAttributeValue) -> void:
+    if reading == null:
+        text = "Add health to the vitals set."
+        disabled = true
+        return
+    var health_points: float = reading.get_current()
+    text = "Health %d · Take a hit" % roundi(health_points)
+    disabled = health_points <= 0.0
+```
+
+Run the scene with **F6**. The button shows Health 100. Click it once to see Health 75. Keep clicking until it reaches zero and the button becomes disabled.
+
+Each local component starts with its own values of zero. `get_attribute_set()` gives you a handle for one set, so you can use `health` within `vitals`. The game can set a starting value with `set_base()` and apply changes with `add_base()`. Put rules such as a health limit in the game code that applies changes. `get_attribute()` returns a snapshot that stays the same after later edits. Keep a reference to the watch while you want its `changed` signal. [Get a set from the component](/api/classes/AbilitySystemComponent/methods/get_attribute_set) · [Read an attribute](/api/classes/GameplayAttributeSet/methods/get_attribute) · [Add a delta](/api/classes/GameplayAttributeSet/methods/add_base) · [Set the base](/api/classes/GameplayAttributeSet/methods/set_base) · [Watch an attribute](/api/classes/GameplayAttributeSet/methods/watch_attribute) · [Watch signal](/api/classes/GameplayAttributeWatch#signals)
+
+## Generate C++ accessors
+
+If your game uses a C++ extension, open Gameplay Attributes and click Generate. The editor validates and saves the draft before writing a header for each set. For `vitals`, look for `generated/gameplay_attributes/vitals_attributes.gen.hpp` under the game project root. Include it from your game extension and build that extension. You can continue using the same purchased Crimson addon.
+
+The generated C++ namespace for the set is `crimson::generated::vitals_attributes`. Pass the scene node to `find_set(*abilities)` to get a typed helper for that component's `vitals` set. Check the returned `std::optional<Set>` before calling methods such as `vitals->get_health()`. The namespace also exposes functions that accept a lower-level `GameplayAttributes` handle. [Lower-level attribute owner](/api/classes/GameplayAttributes)
+
+| Helper | Use it to |
+| --- | --- |
+| `health_id` | Refer to the exact ID `vitals.health`. |
+| `get_health()`, `get_health_base()` | Read current or base. The returned `std::optional<double>` is empty when that reading is unavailable. |
+| `set_health_base()`, `add_health_base()` | Set a value such as starting health, or apply a delta. Check the returned Godot error. |
+| `bind_health_changed()` | Connect a callback taking the previous and current readings. Either can be null when availability changes. Keep the returned watch reference while listening. |
+
+Generate writes headers for the current sets. If you replace or remove a set, update your game's includes and call sites, then remove the retired header from the project.
+
+## Share character readings in coordinated play
+
+In a coordinated match, the host commits changes and decides who can see them. Enable Attributes on the game configuration before boot. Give each character a stable ID and bind its AbilitySystemComponent to that ID. The owner and observers are admitted player IDs from the game. [Enable match attributes](/api/classes/GameConfig/methods/attributes) · [Get the match service](/api/classes/Game/methods/attributes) · [Bind a component to the match](/api/classes/MatchAttributes/methods/bind_component)
+
+| Replication setting | Who receives the current value |
+| --- | --- |
+| Authority only | The value stays on the authority. |
+| Owner | The admitted player assigned to the character. |
+| Observers | The owner and admitted players the game marks as observers of the character. |
+
+This example gives the guest a training character, then has the host apply a hit. The host uses the component's configured sets to create the character and set its health to 100 in one transaction. The first reading includes that value. Use `vitals` with its `health` replication set to Owner. [Coordinated lobby setup](/coordinated-lan) · [Begin a transaction](/api/classes/TransactionCoordinator/methods/begin) · [Queue the component's sets](/api/classes/MatchAttributes/methods/queue_add_component) · [Queue a base value](/api/classes/MatchAttributes/methods/queue_base) · [Commit both changes](/api/classes/TransactionCoordinator/methods/commit)
+
+1. Create a scene named `Training` with a plain `Node` root and save it.
+2. Create a separate scene with a plain `Node` root named `Main`. Add an `AbilitySystemComponent` child named `AbilitySystemComponent`. In its Inspector, choose `vitals` in Attribute Sets and Match in Attribute Source.
+3. Attach the following script to `Main` and assign Training Scene in the Inspector. Make `Main` the project's main scene.
+
+```gdscript training_match.gd
+extends Node
+
+const LOOPBACK: String = "127.0.0.1"
+const LOBBY_PORT: int = 24832
+const TOTAL_PLAYERS: int = 2
+const HOST_PEER_ID: int = 1
+const HOST_PLAYER_ID: String = "training_host"
+const GUEST_PLAYER_ID: String = "training_guest"
+const TRAINING_WORLD: StringName = &"training"
+const TRAINING_CHARACTER: String = "training_character"
+const VITALS_SET: StringName = &"vitals"
+const HEALTH: StringName = &"health"
+const QUALIFIED_HEALTH: StringName = &"vitals.health"
+const STARTING_HEALTH: float = 100.0
+const DAMAGE: float = 25.0
+
+@export var training_scene: PackedScene
+
+@onready var abilities: AbilitySystemComponent = $AbilitySystemComponent
+
+var _game: Game
+var _attributes: MatchAttributes
+var _vitals: GameplayAttributeSet
+var _health_watch: GameplayAttributeWatch
+var _hosting: bool = false
+var _guest_ready: bool = false
+var _starting: bool = false
+
+
+func _ready() -> void:
+    set_process_unhandled_key_input(false)
+    if training_scene == null:
+        push_error("Assign Training Scene on Main.")
+        return
+    var training: WorldDefinition = WorldDefinition.at(TRAINING_WORLD, training_scene.resource_path)
+    var config: GameConfig = Game.campaign(training).lan(TOTAL_PLAYERS).on_port(LOBBY_PORT).attributes()
+    _game = config.boot(self)
+    if not _check(_game.boot_result()):
+        return
+    _attributes = _game.attributes()
+    _game.peer_joined.connect(_on_peer_joined)
+    _game.world_ready.connect(_on_world_ready)
+    set_process_unhandled_key_input(true)
+    print("Press H to host or J to join the training lobby.")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    var key: InputEventKey = event as InputEventKey
+    if key == null or not key.pressed or key.echo or _starting:
+        return
+    if _game.get_phase() == Game.IDLE:
+        if key.keycode == KEY_H:
+            await _open_lobby()
+        elif key.keycode == KEY_J:
+            _check(_game.join_lobby(LOOPBACK))
+    elif _hosting and _game.get_phase() == Game.LOBBY and key.keycode == KEY_ENTER:
+        if not _guest_ready:
+            print("Wait for the guest to join.")
+            return
+        _starting = true
+        _check(await _game.start_match())
+        _starting = false
+    elif _hosting and _vitals != null and key.keycode == KEY_K:
+        _apply_hit()
+
+
+func _apply_hit() -> void:
+    var reading: GameplayAttributeValue = _vitals.get_attribute(HEALTH)
+    if reading == null:
+        return
+    var damage: float = minf(DAMAGE, reading.get_current())
+    var status: Error = _vitals.add_base(HEALTH, -damage)
+    if status != OK:
+        push_error("Could not apply the training hit: " + error_string(status))
+
+
+func _open_lobby() -> void:
+    _hosting = _check(_game.open_lobby(LOOPBACK))
+    if not _hosting:
+        return
+    if _game.bind_player(HOST_PEER_ID, HOST_PLAYER_ID) != OK:
+        push_error("Could not bind the host.")
+        _hosting = false
+        await _game.leave()
+        return
+    print("Training lobby open.")
+
+
+func _on_peer_joined(peer_id: int) -> void:
+    if not _hosting or _guest_ready:
+        return
+    if _game.bind_player(peer_id, GUEST_PLAYER_ID) != OK:
+        push_error("Could not bind the guest.")
+        return
+    var coordinator: TransactionCoordinator = _game.transactions()
+    var transaction: GameTransaction = coordinator.begin()
+    var status: Error = _attributes.queue_add_component(transaction, abilities, TRAINING_CHARACTER, GUEST_PLAYER_ID)
+    if status == OK:
+        status = _attributes.queue_base(transaction, TRAINING_CHARACTER, QUALIFIED_HEALTH, STARTING_HEALTH)
+    if status != OK:
+        push_error("Could not prepare the training character: " + error_string(status))
+        return
+    var committed: Dictionary = coordinator.commit(transaction)
+    _guest_ready = bool(committed.get("ok", false))
+    if _guest_ready:
+        print("Training character ready. Press Enter to start.")
+    else:
+        push_error("Could not commit the training character: " + str(committed.get("message", "")))
+
+
+func _on_world_ready(_world_id: StringName, _epoch: int) -> void:
+    var status: Error = _attributes.bind_component(abilities, TRAINING_CHARACTER)
+    if status != OK:
+        push_error("Could not bind the training character: " + error_string(status))
+        return
+    _vitals = abilities.get_attribute_set(VITALS_SET)
+    if _vitals == null:
+        push_error("Choose the vitals set on AbilitySystemComponent.")
+        return
+    _health_watch = _vitals.watch_attribute(HEALTH)
+    _health_watch.changed.connect(_on_health_changed)
+    _show_health(_health_watch.get_value())
+
+
+func _on_health_changed(_previous: GameplayAttributeValue, confirmed: GameplayAttributeValue) -> void:
+    _show_health(confirmed)
+
+
+func _show_health(reading: GameplayAttributeValue) -> void:
+    if reading == null:
+        print("Training health unavailable.")
+        return
+    print("Training health: %d" % roundi(reading.get_current()))
+
+
+func _check(result: GameResult) -> bool:
+    if not result.ok:
+        push_error("%s: %s" % [result.code, result.message])
+    return result.ok
+```
+
+1. Run two instances of Main. Press H in the first window and wait for `Training lobby open.` Press J in the second window. [Run multiple Godot instances](https://docs.godotengine.org/en/4.7/tutorials/scripting/debug/overview_of_debugging_tools.html#customize-run-instances)
+2. When the host prints `Training character ready.`, press Enter in the host window. Both instances should print `Training health: 100`.
+3. Press K in the host window. Both instances should print `Training health: 75`.
+
+Both instances bind the component to the same character ID when the world is ready. The guest reads the latest confirmed value, then listens for committed changes. If a character leaves a player's view, a retained watch can report an unavailable value. Use `has_base()` before reading a base value. Clients receive the current value. [Update recipient visibility](/api/classes/MatchAttributes/methods/set_visibility) · [Check base availability](/api/classes/GameplayAttributeValue/methods/has_base) · [Read the current value](/api/classes/GameplayAttributeValue/methods/get_current)

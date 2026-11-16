@@ -13,6 +13,7 @@ description: "Code-first game actions and services owned by a live scene scope."
 ## Examples
 
 - [Answer a Steam invitation from the title screen](/api/classes/Game/methods/pending_invite#example)
+- [Give the guest a training character and share its health](/api/classes/MatchAttributes/methods/queue_add_component#example)
 - [Start a match after a LAN guest joins, then travel together](/api/classes/Game/methods/start_match#example)
 - [Open the training room from the title screen](/api/classes/Game/methods/play#example)
 - [Choose the match for an external debug panel](/api/classes/Game/methods/current#example)
@@ -54,6 +55,14 @@ Select a live code-first game for global access, or pass null to clear it.
 #### [`accept_invite`](/api/classes/Game/methods/accept_invite)
 
 Await the result of accepting the exact pending offer.
+
+#### [`attributes`](/api/classes/Game/methods/attributes)
+
+Return the live coordinated match's gameplay attributes service.
+
+#### [`bind_ability_system`](/api/classes/Game/methods/bind_ability_system)
+
+Bind the mounted actor's ability system to this coordinated match.
 
 #### [`bind_player`](/api/classes/Game/methods/bind_player)
 

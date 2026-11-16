@@ -1,4 +1,18 @@
 {
+  "Gameplay Abilities": {
+    "summary": "Grant and run scripted actions on an actor.",
+    "description": "Write a [GameplayAbility] script and grant it to an [AbilitySystemComponent]. Each attempt receives a [GameplayAbilityActivation] with the actor, component, level, and completion methods for that run.",
+    "guides": {
+      "Give an actor a gameplay ability": "/gameplay-abilities"
+    }
+  },
+  "Gameplay Attributes": {
+    "summary": "Author, change, and observe numeric gameplay state.",
+    "description": "Define reusable attribute sets in Project Settings and attach an [AbilitySystemComponent] to each scene that needs its own values. Read or change a [GameplayAttributeSet] and follow a value with a [GameplayAttributeWatch]. A coordinated game uses [MatchAttributes] to bind the component to an authoritative character and share permitted readings.",
+    "guides": {
+      "Set up gameplay attributes": "/gameplay-attributes"
+    }
+  },
   "Gameplay Tags": {
     "summary": "Name gameplay states and check whether they meet a rule.",
     "description": "Assign one [GameplayTag] or a [GameplayTagContainer] in the Inspector. A [GameplayTagCatalog] supplies the declared paths and their implied ancestors. Use [GameplayTagQuery] to share conditions between actions.",

@@ -105,6 +105,20 @@
                 ]
               },
               {
+                "group": "Gameplay Attributes",
+                "expanded": false,
+                "pages": [
+                  "gameplay-attributes"
+                ]
+              },
+              {
+                "group": "Gameplay Abilities",
+                "expanded": false,
+                "pages": [
+                  "gameplay-abilities"
+                ]
+              },
+              {
                 "group": "Visual scripting",
                 "expanded": false,
                 "pages": [
@@ -447,6 +461,8 @@
                             "expanded": false,
                             "pages": [
                               "api/classes/Game/methods/accept_invite",
+                              "api/classes/Game/methods/attributes",
+                              "api/classes/Game/methods/bind_ability_system",
                               "api/classes/Game/methods/bind_player",
                               "api/classes/Game/methods/boot_result",
                               "api/classes/Game/methods/campaign",
@@ -513,6 +529,7 @@
                             "icon": "code",
                             "expanded": false,
                             "pages": [
+                              "api/classes/GameConfig/methods/attributes",
                               "api/classes/GameConfig/methods/boot",
                               "api/classes/GameConfig/methods/boot_server",
                               "api/classes/GameConfig/methods/from_definition",
@@ -2354,6 +2371,182 @@
                           "api/classes/GameplayTagQuery/methods/matches",
                           "api/classes/GameplayTagQuery/methods/no_queries",
                           "api/classes/GameplayTagQuery/methods/no_tags"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Gameplay Attributes",
+                "icon": "layer-group",
+                "root": "api/modules/gameplay-attributes",
+                "expanded": false,
+                "pages": [
+                  {
+                    "group": "AbilitySystemComponent",
+                    "icon": "cube",
+                    "root": "api/classes/AbilitySystemComponent",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Properties",
+                        "icon": "sliders",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/AbilitySystemComponent/properties/attribute_sets",
+                          "api/classes/AbilitySystemComponent/properties/attribute_source"
+                        ]
+                      },
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/AbilitySystemComponent/methods/add_base",
+                          "api/classes/AbilitySystemComponent/methods/cancel_ability",
+                          "api/classes/AbilitySystemComponent/methods/clear_ability",
+                          "api/classes/AbilitySystemComponent/methods/get_ability_level",
+                          "api/classes/AbilitySystemComponent/methods/get_attribute",
+                          "api/classes/AbilitySystemComponent/methods/get_attribute_set",
+                          "api/classes/AbilitySystemComponent/methods/get_attribute_sets",
+                          "api/classes/AbilitySystemComponent/methods/get_attribute_source",
+                          "api/classes/AbilitySystemComponent/methods/give_ability",
+                          "api/classes/AbilitySystemComponent/methods/is_ability_active",
+                          "api/classes/AbilitySystemComponent/methods/set_attribute_sets",
+                          "api/classes/AbilitySystemComponent/methods/set_attribute_source",
+                          "api/classes/AbilitySystemComponent/methods/set_base",
+                          "api/classes/AbilitySystemComponent/methods/try_activate_ability",
+                          "api/classes/AbilitySystemComponent/methods/watch_attribute"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayAttributeSet",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayAttributeSet",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayAttributeSet/methods/add_base",
+                          "api/classes/GameplayAttributeSet/methods/get_attribute",
+                          "api/classes/GameplayAttributeSet/methods/get_id",
+                          "api/classes/GameplayAttributeSet/methods/set_base",
+                          "api/classes/GameplayAttributeSet/methods/watch_attribute"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayAttributeValue",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayAttributeValue",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayAttributeValue/methods/get_base",
+                          "api/classes/GameplayAttributeValue/methods/get_current",
+                          "api/classes/GameplayAttributeValue/methods/has_base"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayAttributeWatch",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayAttributeWatch",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayAttributeWatch/methods/get_value"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "GameplayAttributes",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayAttributes",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayAttributes/methods/add_base",
+                          "api/classes/GameplayAttributes/methods/from_sets",
+                          "api/classes/GameplayAttributes/methods/get_attribute",
+                          "api/classes/GameplayAttributes/methods/set_base",
+                          "api/classes/GameplayAttributes/methods/watch_attribute"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "MatchAttributes",
+                    "icon": "cube",
+                    "root": "api/classes/MatchAttributes",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/MatchAttributes/methods/add_character",
+                          "api/classes/MatchAttributes/methods/bind_component",
+                          "api/classes/MatchAttributes/methods/for_character",
+                          "api/classes/MatchAttributes/methods/queue_add_character",
+                          "api/classes/MatchAttributes/methods/queue_add_component",
+                          "api/classes/MatchAttributes/methods/queue_base",
+                          "api/classes/MatchAttributes/methods/queue_remove_character",
+                          "api/classes/MatchAttributes/methods/queue_visibility",
+                          "api/classes/MatchAttributes/methods/remove_character",
+                          "api/classes/MatchAttributes/methods/set_visibility"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Gameplay Abilities",
+                "icon": "layer-group",
+                "root": "api/modules/gameplay-abilities",
+                "expanded": false,
+                "pages": [
+                  "api/classes/GameplayAbility",
+                  {
+                    "group": "GameplayAbilityActivation",
+                    "icon": "cube",
+                    "root": "api/classes/GameplayAbilityActivation",
+                    "expanded": false,
+                    "pages": [
+                      {
+                        "group": "Methods",
+                        "icon": "code",
+                        "expanded": false,
+                        "pages": [
+                          "api/classes/GameplayAbilityActivation/methods/end",
+                          "api/classes/GameplayAbilityActivation/methods/get_actor",
+                          "api/classes/GameplayAbilityActivation/methods/get_component",
+                          "api/classes/GameplayAbilityActivation/methods/get_default_tags",
+                          "api/classes/GameplayAbilityActivation/methods/get_level",
+                          "api/classes/GameplayAbilityActivation/methods/is_active"
                         ]
                       }
                     ]

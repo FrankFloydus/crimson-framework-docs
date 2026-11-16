@@ -44,8 +44,11 @@ SOURCE_GROUPS = {
     "modules/mover": "Mover",
     "modules/visual_scripting": "Visual scripting",
     "modules/gameplay_tags": "Gameplay Tags",
+    "modules/attributes": "Gameplay Attributes",
+    "modules/abilities": "Gameplay Abilities",
     "modules/inventory": "Inventory",
     "integration/adapters": "Inventory",
+    "integration/adapters/doc_classes/MatchAttributes.xml": "Gameplay Attributes",
     "modules/match_runtime": "Match runtime",
     "modules/network": "Network",
     "modules/save": "Save and restore",
@@ -199,7 +202,7 @@ def add_authored_class(classes: dict[str, ClassDoc], source_path: str, root: ET.
     name = root.attrib["name"]
     if name in classes:
         raise ValueError(f"Duplicate authored XML for {name}.")
-    group = SOURCE_GROUPS.get(area) or LEGACY_SOURCE_GROUPS.get(area)
+    group = SOURCE_GROUPS.get(source_path) or SOURCE_GROUPS.get(area) or LEGACY_SOURCE_GROUPS.get(area)
     if group is None:
         raise ValueError(f"Assign {source_path} to an API module.")
     classes[name] = ClassDoc(name, group, root, None)
