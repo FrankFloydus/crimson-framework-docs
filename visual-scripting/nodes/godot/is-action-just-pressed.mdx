@@ -1,0 +1,26 @@
+---
+title: "Is Action Just Pressed"
+description: "Check whether a Godot Input Map action began on the current frame or physics tick."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Is Action Just Pressed to trigger a choice once per press. Read the card from an execution path such as On Process with a Branch.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/is-action-just-pressed.png" alt="Is Action Just Pressed card showing the Action selector, Exact Match checkbox, and Boolean Result output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Action | `StringName` input | Choose a name from Project Settings → Input Map, or wire its name. An unset or unknown name returns `false`. |
+| Exact Match | `bool` input | Defaults to `false`. Enable it to match the binding's extra key or mouse modifiers, or the direction for joypad motion. |
+| Result | `bool` output | `true` on the frame or physics tick when the action became pressed. The card has only data pins. |
+
+## Report one interaction per press
+
+Set Action to `interact`, bound to E in the Godot Input Map. Connect Result to Branch → Condition. Run On Process → Branch, then True → Print with `Interacted`. Holding E produces one line. Release and press again to produce a second line.
+
+The query reads Godot's global input state. A UI control consuming the input event does not clear this result. For gameplay that should respond only after the UI has handled input, use On Unhandled Input. [Godot Input.is_action_just_pressed](https://docs.godotengine.org/en/4.7/classes/class_input.html#class-input-method-is-action-just-pressed) · [Input propagation](/visual-scripting/reference/resources-and-input#choose-an-input-entry-or-a-state-query)

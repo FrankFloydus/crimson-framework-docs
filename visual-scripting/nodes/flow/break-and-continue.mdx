@@ -1,0 +1,32 @@
+---
+title: "Break and Continue"
+description: "End the current loop or skip to its next pass."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Break when you have everything you need from a loop. Use Continue to skip the rest of one pass.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/break-and-continue.png" alt="Break and Continue cards side by side, each with one incoming execution arrow" />
+</Frame>
+
+## Pins
+
+| Card | Pin | Effect |
+| --- | --- | --- |
+| Break | In, execution input | Leaves the innermost active loop. That loop runs its Completed exit. |
+| Continue | In, execution input | Advances the innermost active loop to its next iteration or condition check. |
+
+Both cards end their current body route immediately. Put them on a Body path in the same graph as the loop. For a nested loop, the control affects the inner one.
+
+## Find or skip a checkpoint
+
+In a For Each loop over `Hangar`, `Operations`, and `Exit`, use Equal and Branch to check whether Item is `Operations`. On False, report Item. On True, choose the loop control for the outcome you want.
+
+| True wire | Items reported | Completed |
+| --- | --- | --- |
+| To Break | `Hangar` | Runs as soon as the loop reaches `Operations`. |
+| To Continue | `Hangar`, `Exit` | Runs after the last entry. |
+
+Use a variable inside Body to keep the found entry for work after Completed. [For Each](/visual-scripting/nodes/flow/for-each)

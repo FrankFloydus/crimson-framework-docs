@@ -1,0 +1,67 @@
+---
+title: "Installation"
+description: "Add the purchased Crimson Framework package to a Godot project on Windows."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Install Crimson once per Godot project. The addon supplies the native classes and editor tools. After installing it, you can open an existing project, start from an empty project, or use a standalone module in a game you already have.
+
+## Before you start
+
+- The current Crimson Framework addon ZIP from your purchase. It includes the Windows DLLs for the editor and for debug and release exports.
+- Godot 4.7 stable for Windows x86-64 with standard single precision. [Godot 4.7 downloads](https://godotengine.org/download/archive/4.7-stable/)
+- A new or existing Godot project.
+
+For Steam features, install Valve's runtime after Crimson. Solo play and direct LAN sessions work with the addon package. [Steam setup](/steam/setup)
+
+## Install the addon
+
+If your project already uses Crimson, follow the [update steps](#update-an-existing-project).
+
+1. Close Godot if your project is open.
+2. Extract the addon ZIP into the folder that contains `project.godot`. If the project already has an `addons/` folder, merge the folders so your other addons stay in place. Check these core files and keep any other directories supplied with the addon.
+
+   ```text
+   your-game/
+   ├── project.godot
+   └── addons/
+       └── crimson-framework/
+           ├── crimson-framework.gdextension
+           ├── crimson-framework.gdextension.uid
+           ├── bin/
+           │   ├── crimson_framework.windows.template_debug.x86_64.dll
+           │   └── crimson_framework.windows.template_release.x86_64.dll
+           ├── editor/
+           ├── images/
+           ├── input/
+           └── licenses/
+   ```
+
+3. Open the project in Godot and wait for it to scan the files. Godot loads Crimson automatically.
+
+## Verify the installation
+
+Open Godot's class reference from Search Help in the Script workspace and search for `Game`. If `configure()` and `play()` are listed, Godot loaded Crimson's runtime classes. [Game API](/api/classes/Game)
+
+To check graph authoring, select a node, open Attach Script, and look for Crimson Visual Script in the Language list. [Create your first graph](/visual-scripting/first-graph)
+
+| What you see | What to check |
+| --- | --- |
+| `Game` is missing and Output reports a GDExtension load error | Check the Godot version and architecture, then confirm the descriptor and both DLLs are inside the project's `addons/crimson-framework/` folder. |
+| Godot reports a duplicate class | Check for a second copy of Crimson or a standalone inventory or save addon that registers the same class. |
+| Script Language is missing after replacing DLLs | Close every editor using that project and reopen it so Godot loads the installed DLL. |
+
+## Update an existing project
+
+1. Back up or commit the project and close Godot. Keep a copy of any Valve runtime DLLs you installed in the addon folder.
+2. Replace `addons/crimson-framework/` with the folder from the updated package. For Steam projects, restore Valve's runtime before reopening the project. [Steam setup](/steam/setup)
+3. Open the project and check that your scenes and scripts load.
+
+## Export for Windows
+
+Use Godot 4.7 export templates and a Windows Desktop `x86_64` preset. With Export all resources, Godot includes the matching Crimson debug or release DLL. If you export only selected resources, include `res://addons/crimson-framework/crimson-framework.gdextension` with the scenes and resources your game needs. Keep the exported files together and start the executable from that folder to verify it loads the addon. [Godot export guide](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html) · [Verify an exported visual script](/visual-scripting/export)
+
+For a Steam build, add the runtime DLL and configure the Steam export feature before exporting. [Steam setup](/steam/setup)
+
+[Start a solo game](/quickstart) · [Host and join on one computer](/multiplayer-quickstart)

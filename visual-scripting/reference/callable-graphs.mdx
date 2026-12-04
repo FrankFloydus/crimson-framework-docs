@@ -1,0 +1,92 @@
+---
+title: "Define, call, and extract graphs"
+sidebarTitle: "Functions, macros, and events"
+description: "Define inputs and outputs, follow call and return paths, reuse graphs, and invoke Crimson functions from Godot."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Declare reusable behavior when multiple paths need the same operation or when another object needs a named entry point. The saved [VisualScript](/api/classes/VisualScript) holds the definitions. Each attached owner runs its own instance of them.
+
+| Need | Use | What the caller gets |
+| --- | --- | --- |
+| Carry out one operation and continue | Function | One execution input, one continuation, and any declared data outputs. |
+| Reuse a decision with named routes | Macro | The execution entrances and exits declared on the macro, and optional data outputs. |
+| Start a listener path with a payload | Custom Event | A separate entry in the Event Graph. Emit passes values to the entry and continues after the handler finishes. |
+| Combine data-producing nodes | Collapse to Function or Collapse to Macro | A *pure* call that runs when an output is read. |
+
+## Define a signature
+
+Click **+** next to Functions or Macros to create and open the definition. Select the declaration or an existing call card to open its Details. Expand Inputs and Outputs and use + Input or + Output to add typed data pins.
+
+<Frame caption="status_text accepts a Boolean named Ready and returns a String named Message. The declaration controls every call card.">
+  <img src="/images/visual-scripting/declarations/function-signature.png" alt="Function Details for status_text with its typed Ready input and Message output expanded" />
+</Frame>
+
+| Where a pin is declared | On the caller card | Inside the called graph |
+| --- | --- | --- |
+| Function or macro Inputs | The values supplied to the call. An input’s Default, when available, is used if its wire and inline value are absent. | The matching outputs on Function Entry or Macro Entry. |
+| Function or macro Outputs | The values returned by an executed call. | Inputs on Return. Supply them on the return path. |
+| Custom event Inputs | The values supplied to Emit. | Outputs on the event’s entry card. |
+
+Renaming a pin changes its label while preserving its wires. Disconnect affected wires before an incompatible type change or removal. Calls in every graph of the script use the same signature.
+
+Use a declaration’s Name to find it in the picker. A function or custom event name must also be available on the owner node. Use Description for hover help. Settings → Category and Keywords guide picker search. Compact Title changes the label on the call card.
+
+## Return data from a function
+
+Drag the function declaration onto the canvas, use Add Call in Details, or find it by name in the picker. Double-click the call card to open its graph. Use Event Graph in the breadcrumb to return to the caller when it lives there. [Navigate the graph editor](/visual-scripting/editor)
+
+<Frame caption="The function call runs before Print. Its Message output supplies the value to print.">
+  <img src="/images/visual-scripting/declarations/function-call.png" alt="status_text function call with its Ready input supplied and both execution and Message connected to Print" />
+</Frame>
+
+Function Entry exposes the values supplied by the caller. Return ends the function and publishes the declared values, then the call card continues. A path that ends without reaching Return leaves its result unavailable to downstream actions.
+
+Add temporary state under Local Variables inside the function. Each call, including a nested call, starts from fresh local defaults. Instance variables are shared with the caller on the same owner. [Variables and declarations](/visual-scripting/declarations)
+
+### Call a graph function from GDScript
+
+The attached node exposes the function by its declared name. Arguments bind in signature order. You can omit trailing inputs that have defaults. Missing required arguments, extra arguments, and incompatible types cause a call error.
+
+| Outputs | Godot return value |
+| --- | --- |
+| None | `null` |
+| One | Its value directly |
+| Several | A `Dictionary` keyed by stable pin identifiers. Renaming a pin label keeps its identifier. |
+
+[Call a function](/visual-scripting/nodes/graph/call-function) · [Godot Object.call](https://docs.godotengine.org/en/4.7/classes/class_object.html#class-object-method-call)
+
+## Route callers through a macro
+
+New macros start with one execution entrance and one exit, wired from Macro Entry to Return. The first time you click + Execution Input or + Execution Output in the signature, the editor keeps the default route as an explicit pin and adds a new named route. An incoming execution wire selects the corresponding Macro Entry arrow. An arrow entering Return resumes the caller at the matching macro output. Supply any shared data outputs for each return route before reaching Return.
+
+A macro can contain a Sequence that reaches more than one return route. Each connected caller route runs when reached, in sequence order. If the macro’s selected internal path never reaches a return route, the caller stops at that call. Macros are called through graph cards. Use a function when a Godot object must invoke it by name.
+
+<Frame caption="route_request maps two internal return routes to its Accepted and Blocked exits.">
+  <img src="/images/visual-scripting/declarations/macro-routes.png" alt="Macro call card exposing the Allowed data input and named Accepted and Blocked execution outputs" />
+</Frame>
+
+[Named macro routes](/visual-scripting/nodes/graph/call-macro)
+
+## Extract a reusable operation
+
+Select the graph nodes you want to move, right-click, and choose Collapse to Function or Collapse to Macro. Crimson puts the selection inside a new definition and replaces it with a call. Data wires crossing the selection become typed pins. A data-only producer used exclusively inside the selection can move with its consumer. A value shared with the outside graph remains outside and is passed through an input.
+
+For a function, select a portion with one execution entrance and one continuation. For a macro, select multiple routes when the caller needs to distinguish each exit. If a macro needs multiple execution exits and shared data outputs, collapse its execution paths first, then add the common data outputs to its signature and populate them on each route.
+
+Exclude event entries, graph entry and return boundaries, and local variable references from the selection. Select the loop together with its Break or Continue. Include the relevant path if a wire would otherwise leave the selection and return to it.
+
+If the selection contains only value cards that contribute an output, the extracted definition can be pure. A pure call runs when a connected action reads its data. The next action can evaluate the call again, so keep side effects out of those graphs. Pause at an action that reads the result and inspect Computed in the debugger. [Debug a running graph](/visual-scripting/debugging#read-the-paused-state)
+
+## Start a custom event with typed values
+
+Select Add Custom Event in the picker or click **+** in Custom Events. Define its inputs in Details and add its entry to Event Graph. Add Emit Event places its caller card. When that card runs, the payload arrives at the event entry on the same owner. The entry has output pins for the payload.
+
+<Frame caption="Emit announce supplies a Message. The entry receives Message as data and starts its own execution path.">
+  <img src="/images/visual-scripting/declarations/event-payload.png" alt="Emit announce with a String Message input next to the announce custom event with a typed Message output" />
+</Frame>
+
+The handler runs before Emit continues. It cannot suspend when invoked from Emit or from Custom Script through `graph`. A custom event invoked directly through Godot can start a top-level Event Graph path that waits. To handle an ordinary Godot signal, add the signal’s own event card instead. [Wait and resume rules](/visual-scripting/reference/flow-control#pause-one-path-and-resume-it-later)
+
+[Custom Event and Emit](/visual-scripting/nodes/graph/custom-event)

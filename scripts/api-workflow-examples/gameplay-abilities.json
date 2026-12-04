@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Run a guard until its timer ends",
+    "setup": "Save this script as guard_ability.gd. Use the guide's training scene and controller to grant it at level 2. Press G to see it run for 1.5 seconds. Press G and then C during a later run to see the cancellation and cleanup messages in order. [Set up the timed guard](/gameplay-abilities#create-a-timed-guard-in-gdscript)",
+    "members": [
+      "GameplayAbilityActivation.methods.get_actor",
+      "GameplayAbilityActivation.methods.get_level",
+      "GameplayAbilityActivation.methods.is_active",
+      "GameplayAbilityActivation.methods.end"
+    ],
+    "primary": "GameplayAbilityActivation.methods.end",
+    "code": "extends GameplayAbility\n\nconst SECONDS_PER_LEVEL: float = 0.75\n\n\nfunc on_can_activate(activation: GameplayAbilityActivation) -> bool:\n    return activation.get_actor() != null\n\n\nfunc on_activated(activation: GameplayAbilityActivation) -> void:\n    var level: int = activation.get_level()\n    print(\"Guard active at level %d.\" % level)\n    var duration: float = SECONDS_PER_LEVEL * float(level)\n    var timer: SceneTreeTimer = get_tree().create_timer(duration, false)\n    timer.timeout.connect(_finish_guard.bind(activation), CONNECT_ONE_SHOT)\n\n\nfunc on_canceled(_activation: GameplayAbilityActivation) -> void:\n    print(\"Guard canceled.\")\n\n\nfunc on_ended(_activation: GameplayAbilityActivation, canceled: bool) -> void:\n    print(\"Guard ended (canceled).\" if canceled else \"Guard ended.\")\n\n\nfunc _finish_guard(activation: GameplayAbilityActivation) -> void:\n    if not activation.is_active():\n        return\n    var status: Error = activation.end()\n    if status != OK:\n        push_error(\"Could not end the guard: \" + error_string(status))\n"
+  },
+  {
+    "title": "Grant a timed guard and trigger it from input",
+    "setup": "Save the guide's guard_ability.gd script at the project root. Create a Node scene with an AbilitySystemComponent child and attach this script to the root. Press G to start the guard or C to cancel its current run. [Build the guard ability](/gameplay-abilities#create-a-timed-guard-in-gdscript)",
+    "members": [
+      "AbilitySystemComponent.methods.give_ability",
+      "AbilitySystemComponent.methods.try_activate_ability",
+      "AbilitySystemComponent.methods.cancel_ability",
+      "AbilitySystemComponent.methods.is_ability_active"
+    ],
+    "primary": "AbilitySystemComponent.methods.give_ability",
+    "code": "extends Node\n\nconst GUARD: Script = preload(\"res://guard_ability.gd\")\nconst GUARD_LEVEL: int = 2\n\n@onready var abilities: AbilitySystemComponent = $AbilitySystemComponent\n\nvar _guard: int\n\n\nfunc _ready() -> void:\n    _guard = abilities.give_ability(GUARD, GUARD_LEVEL)\n    if _guard == 0:\n        push_error(\"Could not grant the guard ability.\")\n        set_process_unhandled_key_input(false)\n        return\n    print(\"Press G to guard. Press C while guarding to cancel.\")\n\n\nfunc _unhandled_key_input(event: InputEvent) -> void:\n    var key: InputEventKey = event as InputEventKey\n    if key == null or not key.pressed or key.echo:\n        return\n    if key.keycode == KEY_G:\n        var status: Error = abilities.try_activate_ability(_guard)\n        if status != OK:\n            push_warning(\"Could not start the guard: \" + error_string(status))\n    elif key.keycode == KEY_C and abilities.is_ability_active(_guard):\n        var status: Error = abilities.cancel_ability(_guard)\n        if status != OK:\n            push_error(\"Could not cancel the guard: \" + error_string(status))\n"
+  },
+  {
+    "title": "Extend a guard using an ability default tag",
+    "setup": "Use this as guard_ability.gd in the training scene. Add ability.guard.extended to the script's Ability Tags field and save. Run the scene and press G to see the guard last 3.0 seconds. Remove the tag, rerun, and see it last 1.5 seconds. [Configure the ability's default tags](/gameplay-abilities#set-default-tags-on-an-ability)",
+    "members": [
+      "GameplayAbilityActivation.methods.get_default_tags"
+    ],
+    "primary": "GameplayAbilityActivation.methods.get_default_tags",
+    "code": "extends GameplayAbility\n\nconst SECONDS_PER_LEVEL: float = 0.75\nconst EXTENDED_GUARD_TAG: StringName = &\"ability.guard.extended\"\nconst EXTENDED_GUARD_MULTIPLIER: float = 2.0\n\n\nfunc on_can_activate(activation: GameplayAbilityActivation) -> bool:\n    return activation.get_actor() != null\n\n\nfunc on_activated(activation: GameplayAbilityActivation) -> void:\n    var level: int = activation.get_level()\n    var duration: float = SECONDS_PER_LEVEL * float(level)\n    var ability_tags: GameplayTagContainer = activation.get_default_tags(GameplayAbilityActivation.ABILITY_TAGS)\n    var extended_tag: GameplayTag = GameplayTag.find(EXTENDED_GUARD_TAG)\n    if ability_tags.has_exact(extended_tag):\n        duration *= EXTENDED_GUARD_MULTIPLIER\n    print(\"Guard active for %.1f seconds.\" % duration)\n    var timer: SceneTreeTimer = get_tree().create_timer(duration, false)\n    timer.timeout.connect(_finish_guard.bind(activation), CONNECT_ONE_SHOT)\n\n\nfunc on_canceled(_activation: GameplayAbilityActivation) -> void:\n    print(\"Guard canceled.\")\n\n\nfunc on_ended(_activation: GameplayAbilityActivation, canceled: bool) -> void:\n    print(\"Guard ended (canceled).\" if canceled else \"Guard ended.\")\n\n\nfunc _finish_guard(activation: GameplayAbilityActivation) -> void:\n    if not activation.is_active():\n        return\n    var status: Error = activation.end()\n    if status != OK:\n        push_error(\"Could not end the guard: \" + error_string(status))\n"
+  }
+]

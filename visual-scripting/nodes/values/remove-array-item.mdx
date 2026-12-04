@@ -1,0 +1,35 @@
+---
+title: "Remove Array Item"
+description: "Delete the item at a position and let later items shift down."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Remove Array Item when you know the position to delete, such as the next task in a queue. Find it under Collections → Arrays.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/remove-array-item.png" alt="Remove Array Item node with Array and Index inputs, Result and Succeeded outputs, and two execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| In | Execution input | Runs the edit once when execution reaches the card. |
+| Array | Input · `Array` | Source array. Defaults to `[]`. |
+| Index | Input · `int` | Zero-based position to remove. Defaults to `0`. |
+| Then | Execution output | Continues on both success and failure. |
+| Result | Output · `Array` | Shallow copy without that item, or the input array if the index is outside its range. |
+| Succeeded | Output · `bool` | True when the specified index exists. |
+
+## Move to the next objective
+
+1. Connect [Make Array](/visual-scripting/nodes/values/make-array) with String items `Reach the tower` and `Find the relay` to Array. Leave Index at `0`.
+2. Connect On Ready → Remove Array Item → Debug → Print.
+3. Feed Result into [Get Array Item](/visual-scripting/nodes/values/get-array-item) at index `0`. Feed the lookup's Value to Print → Message.
+
+The output prints `Find the relay`. Set the removal index to `2` to see `Reach the tower` from the unchanged array.
+
+## Keep the new queue
+
+Items after the removed one move down by one index. To retain that change across later executions, assign Result to your queue variable after Then. A negative index or an index at or beyond the current length sets Succeeded to `false`.

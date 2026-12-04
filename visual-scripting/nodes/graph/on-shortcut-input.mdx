@@ -1,0 +1,25 @@
+---
+title: "On Shortcut Input"
+description: "Handle keyboard or gamepad shortcuts after the GUI gets the event."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Shortcut Input for a command such as opening a map with a keyboard or gamepad button. Godot reaches this stage after early input and GUI handling, before the unhandled input stages.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-shortcut-input.png" alt="On Shortcut Input card with an execution arrow and a typed Input Event pin" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the path on Godot's `_shortcut_input()` callback. |
+| Input Event | `InputEvent` output | Carries an unconsumed `InputEventKey`, `InputEventShortcut`, or `InputEventJoypadButton`. |
+
+## Route a map shortcut
+
+In the Godot Input Map, bind `open_map` to F2 or a gamepad button. From Input Event choose Is Action Pressed and set Action to `open_map` with Allow Echo off. Connect the callback to that call and then to Branch. Wire its Result into Branch → Condition and True into Show on the map panel. Pressing the binding opens the panel if the event reaches this stage. If the shortcut owns that event, use the viewport's Set Input As Handled to stop it from reaching later stages.
+
+[On Unhandled Key Input](/visual-scripting/nodes/graph/on-unhandled-key-input) · [Godot Node._shortcut_input](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-shortcut-input)

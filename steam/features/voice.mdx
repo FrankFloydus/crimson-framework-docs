@@ -1,0 +1,120 @@
+---
+title: "Test push-to-talk"
+description: "Capture speech after a player presses a button and verify Steam's decoded audio before adding voice chat."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Voice chat has three parts. Steam captures and compresses microphone audio, your game decides who receives it, and the receiving game decodes and plays it. Start with a microphone test so you can verify capture before adding networking or playback. [Valve's Steam Voice guide](https://partner.steamgames.com/doc/features/voice)
+
+Use the room from [Connect with Spacewar](/steam/connect). In Steam's voice settings, select a microphone and check its input. In the room scene, add a Button named `Microphone` under `CanvasLayer/Menu` with the text “Hold to test microphone.” The test keeps speech on this PC. Tell the player what the button does before they press it.
+
+## 1. Capture only while the player holds the button
+
+Add this code to `steam_room.gd`, then call `_set_up_mic_test()` near the end of `_ready()` after Steam is ready. Retain the capture handle as long as the player can use the test. [SteamVoice.capture()](/api/classes/SteamVoice/methods/capture) · [SteamVoiceCapture.start()](/api/classes/SteamVoiceCapture/methods/start)
+
+```gdscript
+var _test_capture: SteamVoiceCapture
+var _test_recording: bool = false
+
+
+func _set_up_mic_test() -> void:
+    var voice: SteamVoice = _steam.voice()
+    if voice == null:
+        _status.text = "Steam Voice is unavailable."
+        return
+    _test_capture = voice.capture()
+    var microphone: Button = $CanvasLayer/Menu/Microphone
+    microphone.button_down.connect(_start_mic_test)
+    microphone.button_up.connect(_stop_mic_test)
+    get_window().focus_exited.connect(_stop_mic_test)
+
+
+func _start_mic_test() -> void:
+    var result: Error = _test_capture.start()
+    _test_recording = result == OK
+    _status.text = "Microphone test recording." if result == OK else error_string(result)
+
+
+func _stop_mic_test() -> void:
+    if not _test_recording:
+        return
+    _test_recording = false
+    var result: Error = _test_capture.stop()
+    _status.text = "Microphone test stopped." if result == OK else error_string(result)
+```
+
+Try it. Hold the button and look for `Microphone test recording.` Release it or switch away from the game and look for `Microphone test stopped.` Stopping the capture lets the owner read a short audio tail. This microphone check stops reading immediately when you release the button. [SteamVoiceCapture.stop()](/api/classes/SteamVoiceCapture/methods/stop)
+
+## 2. Decode a frame and check the sample count
+
+Add the next excerpt. `_process()` is a convenient place to poll because Steam can return an empty result between audio frames. When speech arrives, Steam returns compressed bytes. Decode them to see the mono PCM samples your playback code would receive. [SteamVoiceCapture.read_frame()](/api/classes/SteamVoiceCapture/methods/read_frame) · [SteamVoice.decode()](/api/classes/SteamVoice/methods/decode)
+
+```gdscript
+const PCM_BYTES_PER_SAMPLE: int = 2
+
+
+func _process(_delta: float) -> void:
+    if not _test_recording:
+        return
+    var frame: SteamVoiceFrameResult = _test_capture.read_frame()
+    if frame.error == ERR_UNAVAILABLE:
+        return
+    if not frame.ok:
+        _status.text = frame.message
+        return
+    var decoded: SteamVoicePcmResult = _steam.voice().decode(frame.value.bytes)
+    if not decoded.ok:
+        _status.text = decoded.message
+        return
+    var samples: int = floori(float(decoded.value.samples.size()) / PCM_BYTES_PER_SAMPLE)
+    _status.text = "%d samples at %d Hz" % [samples, decoded.value.sample_rate_hz]
+```
+
+Try it. Hold the button and speak. The label should show a positive sample count and the decoded sample rate. Releasing the button restores the stopped message. If no frames arrive, check the microphone Steam is using and whether the operating system allows its input.
+
+## 3. Play back a short test phrase
+
+Use headphones. Add a Button called `PlayMicTest` under `CanvasLayer/Menu` with the text “Play microphone test.” Add an AudioStreamPlayer named `MicPlayback` directly under Main. This step buffers up to three seconds while you hold the test button. It plays only when you press Play microphone test after releasing the capture button. [Godot's PCM playback format](https://docs.godotengine.org/en/4.7/classes/class_audiostreamwav.html)
+
+Add the following to `steam_room.gd`. In `_set_up_mic_test()`, connect `PlayMicTest.pressed` to `_play_test_phrase`. At the start of `_start_mic_test()`, call `_clear_test_phrase()` before capturing again. At the end of `_process()`, call `_keep_test_voice(decoded.value.samples, decoded.value.sample_rate_hz)` once decoding succeeds.
+
+```gdscript
+const MIC_TEST_SECONDS: int = 3
+
+var _test_voice_samples: PackedByteArray = PackedByteArray()
+var _test_voice_rate: int = 0
+
+
+func _clear_test_phrase() -> void:
+    var playback: AudioStreamPlayer = $MicPlayback
+    playback.stop()
+    playback.stream = null
+    _test_voice_samples.clear()
+
+
+func _keep_test_voice(samples: PackedByteArray, rate_hz: int) -> void:
+    _test_voice_rate = rate_hz
+    var capacity: int = MIC_TEST_SECONDS * _test_voice_rate * PCM_BYTES_PER_SAMPLE
+    var bytes_to_keep: int = mini(samples.size(), capacity - _test_voice_samples.size())
+    if bytes_to_keep > 0:
+        _test_voice_samples.append_array(samples.slice(0, bytes_to_keep))
+
+
+func _play_test_phrase() -> void:
+    if _test_recording or _test_voice_samples.is_empty():
+        _status.text = "Hold the test button, speak briefly, then release it."
+        return
+    var clip: AudioStreamWAV = AudioStreamWAV.new()
+    clip.format = AudioStreamWAV.FORMAT_16_BITS
+    clip.mix_rate = _test_voice_rate
+    clip.data = _test_voice_samples
+    var playback: AudioStreamPlayer = $MicPlayback
+    playback.stream = clip
+    playback.play()
+    _status.text = "Playing the local microphone test."
+```
+
+Try it. Hold the microphone button and say “Training ready.” Release it, press Play microphone test, and listen for the phrase. Press Play before recording anything in a fresh run to check the empty state. The bytes stay in memory and are cleared when you start a new test or leave the scene.
+
+For an integrated match, `GameVoice` in the lower-level `GameRuntime` attachment routes frames through game authority. Start and stop talking from push-to-talk controls, use the authority's recipient policy to choose eligible listeners, and queue decoded PCM from `frame_received` in your own Godot playback path. Keep permission to capture distinct from permission to receive voice. [GameRuntime.voice()](/api/classes/GameRuntime/methods/voice) · [GameVoice](/api/classes/GameVoice)

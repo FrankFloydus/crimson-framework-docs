@@ -1,0 +1,63 @@
+---
+title: "Move an actor from a script"
+description: "Give an AI or scripted actor a movement target and observe its fixed-step motion."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use [Mover](/api/classes/Mover) when game logic decides where a 3D actor should go. A patrol script, a flying drone, or an automated platform can use it without creating player controls. The body advances motion on physics ticks. Its type and the supplied movement rule determine how it interacts with the world.
+
+| Actor | Setup | What motion does |
+| --- | --- | --- |
+| Free-flying drone or decorative object | `Node3D` with [`Mover.attach(body)`](/api/classes/Mover/methods/attach) | Moves in world space without gravity or collision. |
+| Collision-aware flying character | `CharacterBody3D` with a collision shape, Floating motion mode, and `Mover.attach(body)` | Applies the steering velocity through Godot's character collision. |
+| Walking AI | `CharacterBody3D` with a collision shape, Grounded motion mode, and `Mover.attach(body, Locomotion.ground())` | Uses floor support, acceleration, braking, gravity, and air control. |
+
+Choose [ControlsComponent](/player-controls) when movement comes from a local player's input and view. Fixed-world multiplayer uses [session-owned movement](/networked-movement) for replicated player bodies.
+
+## Send a drone across a room
+
+Use a Godot 4.7 project with [Crimson installed](/installation). Create a scene with a `Node3D` root and a child `Node3D` named `SupplyDrone`. Attach this script to SupplyDrone and run the scene. For a visible pass, put a BoxMesh on a `MeshInstance3D` under the drone, light the scene, and point a camera at both its starting position and a point four metres to its right. The Output check works on an empty scene.
+
+```gdscript supply_drone.gd
+extends Node3D
+
+const SPEED: float = 2.0
+const PASS_SECONDS: float = 2.0
+
+
+func _ready() -> void:
+    var mover: Mover = Mover.attach(self)
+    if mover == null:
+        push_error("Could not attach the supply drone's mover.")
+        return
+
+    var departure: Vector3 = global_position
+    var started: Error = mover.move(Vector3.RIGHT * SPEED)
+    if started != OK:
+        push_error("Could not start the drone: %s" % error_string(started))
+        return
+
+    await get_tree().create_timer(PASS_SECONDS, false, true).timeout
+    var stopped: Error = mover.stop()
+    if stopped != OK:
+        push_error("Could not stop the drone: %s" % error_string(stopped))
+        return
+
+    print("Supply drone stopped after %.1f m." % departure.distance_to(global_position))
+```
+
+Godot's Output reports approximately four metres. This example asks for a velocity of two metres per second along world +X. The timer runs with physics processing and ends the pass after about two seconds.
+
+## Steer and observe movement
+
+- [`move()`](/api/classes/Mover/methods/move) takes a world-space velocity in metres per second. The request persists until replaced or cleared. In a patrol, compute the normalized direction toward the next waypoint, multiply it by speed, and call `move()` again when the waypoint changes.
+- [`velocity`](/api/classes/Mover/properties/velocity) reports what the last completed physics step applied. A grounded actor can be slower than the request while accelerating or when a wall blocks it.
+- [`stop()`](/api/classes/Mover/methods/stop) clears the steering request. Neutral steering stops on the next movement step. A grounded character brakes on the floor and keeps gravity and collision. An airborne character can coast until it lands.
+- [`jump()`](/api/classes/Mover/methods/jump) queues a single grounded takeoff attempt on a live standalone actor. The next physics step must find floor support. An airborne attempt expires.
+
+Call steering from the main thread. If a steering script uses `_physics_process()`, run it before physics processing priority `100` within the same main-thread processing group to affect the current tick. Keep position and velocity writes in the mover during normal steering so it can resolve motion consistently.
+
+## Change how an actor moves
+
+Use [`Locomotion.ground()`](/api/classes/Locomotion/methods/ground) as the starting rule for a walking actor. Pass the configured rule when first attaching. Attaching again to the same body returns the existing handle. Change the rule with [`use_rule()`](/api/classes/Mover/methods/use_rule) and check the returned Error. The mover snapshots the rule for the next step and keeps the current steering request. [MotionRule fields](/api/classes/MotionRule)

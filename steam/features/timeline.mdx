@@ -1,0 +1,65 @@
+---
+title: "Mark a Steam recording"
+description: "Add an objective marker to Steam Game Recording and let a player find its footage."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A Steam Timeline marker is a bookmark in Steam Game Recording. Use one for a moment a player might want to revisit, such as successfully finishing training. The player's Steam recording setting controls whether there is footage at that point. [Valve's Steam Timelines guide](https://partner.steamgames.com/doc/features/timeline)
+
+Use the room from [Connect with Spacewar](/steam/connect). Run a rendered build with [the Overlay enabled](/steam/setup), enable Game Recording in Steam, and start recording before testing. Use your [own AppID](/steam/your-app) to verify production marker presentation. Add a Button called `MarkTraining` below `CanvasLayer/Menu` and set its text to “Mark training complete.”
+
+## 1. Record the end of training
+
+Add these members to `steam_room.gd` and call `_set_up_recording_marker()` near the end of `_ready()` after Steam is ready. A button stands in for the training-completed event. Keep the event identity so you can later ask about that exact moment. [SteamTimeline.mark()](/api/classes/SteamTimeline/methods/mark) · [SteamTimelineEvent](/api/classes/SteamTimelineEvent)
+
+```gdscript
+var _training_timeline: SteamTimeline
+var _training_marker: SteamTimelineEvent
+
+
+func _set_up_recording_marker() -> void:
+    _training_timeline = _steam.timeline()
+    var button: Button = $CanvasLayer/Menu/MarkTraining
+    if _training_timeline == null or not _training_timeline.is_available():
+        button.disabled = true
+        _status.text = "Steam Timeline is unavailable."
+        return
+    button.pressed.connect(_mark_training_complete)
+
+
+func _mark_training_complete() -> void:
+    var result: SteamTimelineEventResult = _training_timeline.mark("Training complete")
+    if not result.ok:
+        _status.text = result.message
+        return
+    _training_marker = result.value
+    _status.text = "Training marker submitted."
+```
+
+Try it. Press Mark training complete during a recording. Confirm `Training marker submitted.`, then open the recording in Steam and look for the marker at that moment. If you only see the status message, check that Steam was actually recording the game.
+
+## 2. Find the recorded moment from the room
+
+Add a Button named `ReviewTraining` with the text “Review training.” Add this function to the same script. In `_set_up_recording_marker()`, connect that button's `pressed` signal to `_review_training_marker` below the existing signal connection. Steam can answer whether it has footage before the game tries to display it. [SteamTimeline.recording_exists()](/api/classes/SteamTimeline/methods/recording_exists) · [SteamTimeline.open_in_overlay()](/api/classes/SteamTimeline/methods/open_in_overlay)
+
+```gdscript
+func _review_training_marker() -> void:
+    var marker: SteamTimelineEvent = _training_marker
+    if marker == null:
+        _status.text = "Mark training first."
+        return
+    var recording: SteamBoolResult = await _training_timeline.recording_exists(marker)
+    if not recording.ok:
+        _status.text = recording.message
+        return
+    if not recording.value:
+        _status.text = "Steam has no footage for this marker."
+        return
+    var result: Error = _training_timeline.open_in_overlay(marker)
+    _status.text = "Recording requested." if result == OK else error_string(result)
+```
+
+Try it. After Steam has recorded the marker, press Review training and check that Steam shows the recorded moment. Repeat with Game Recording disabled to verify the no-footage message.
+
+Use a range for an interval such as the time an alarm was active. Use a phase for a whole segment such as a round that may contain several ranges and individual markers. Pass marker options for a description, icon, or clip suggestion. [SteamTimeline.mark_range()](/api/classes/SteamTimeline/methods/mark_range) · [SteamTimeline.start_phase()](/api/classes/SteamTimeline/methods/start_phase) · [TimelineMarkerOptions](/api/classes/TimelineMarkerOptions)

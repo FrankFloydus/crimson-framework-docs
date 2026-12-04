@@ -1,0 +1,199 @@
+---
+title: "Graph tools"
+description: "Straighten wires, align cards, arrange a graph, and reconnect nodes as you edit."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Graph Tools for commands that affect the current graph or its editing controls. To lay out specific cards, select them, right-click one of the selected cards, and open Alignment. Click the canvas before using a shortcut if another control has keyboard focus.
+
+[Keyboard shortcuts](#keyboard-shortcuts)
+
+## Graph Tools menu
+
+Open Graph Tools at the right end of the graph toolbar. The screenshot shows a saved script open at its Event Graph, with Auto Insert on.
+
+<Frame caption="Graph Tools in a saved Event Graph. The three wiring commands say whether they will turn their setting on or off.">
+  <img src="/images/visual-scripting/graph-tools/graph-tools-menu.png" alt="Graph Tools menu showing Paste Nodes, Find Nodes, Frame Graph, Reload from Disk, wire appearance, and three wiring toggles" />
+</Frame>
+
+| Command | What it does |
+| --- | --- |
+| Open Event Graph | Returns from a function or macro to the script's Event Graph. It appears while a subgraph is open. |
+| Paste Nodes · Ctrl+V | Places copied cards and their internal connections in the current graph when those cards can be pasted there. |
+| Find Nodes · Ctrl+F | Focuses the toolbar's Find nodes field to search for cards already placed in the script. [Find nodes and references](/visual-scripting/editor#find-nodes-and-references) |
+| Frame Graph · Home | Fits all cards in the current graph into the canvas. |
+| Reload from Disk | Appears for a script that has a path. Confirming the reload discards unsaved graph edits. |
+| Retry Autosave | Appears after an autosave error. Retry after resolving the cause. [Save and reload](/visual-scripting/editor#save-and-reload) |
+| Cycle Wire Style | Switches between curved, straight, and right-angle lines. The connections remain the same. |
+| Use Neutral Wire Colors | Shows data wires in a neutral color while their sockets retain type colors. Choose Show Data Type Wire Colors to restore colored wires. |
+| Click Multi-Connect | Lets a plain click on a data output start a wire to several inputs. It starts off. |
+| Auto Connect | Previews an unambiguous link to a nearby card as you drag a single node. It starts off. |
+| Auto Insert | Previews inserting a dragged card between the endpoints of a compatible existing wire. It starts on. |
+
+## Preview automatic wiring
+
+### Auto Connect
+
+Turn on Auto Connect, then drag an unconnected Print card toward the right side of On Ready. When the two cards have a single compatible connection, a wire appears while you hold the card. Release to keep it. Hold Alt while moving if you want to position the card without automatic wiring.
+
+<Frame caption="While dragging. Moving Print near On Ready previews an execution wire between them.">
+  <img src="/images/visual-scripting/graph-tools/auto-connect-preview.png" alt="Selected Print card held near On Ready with an execution wire preview" />
+</Frame>
+
+<Frame caption="After release. The connected sockets stay filled and the wire remains in the graph.">
+  <img src="/images/visual-scripting/graph-tools/auto-connect-result.png" alt="On Ready connected to Print after releasing the card" />
+</Frame>
+
+### Auto Insert
+
+With Auto Insert on, drag Branch onto an existing execution wire. While you hold Branch over the wire, the preview replaces the original link with two links. Release to keep them. The previous destination connects to True. Add a False destination separately if the graph needs one.
+
+<Frame caption="While dragging. The previous On Ready to Print wire is replaced in the preview by On Ready to Branch and True to Print.">
+  <img src="/images/visual-scripting/graph-tools/auto-insert-preview.png" alt="Selected Branch card held over the previous execution connection with two wires previewed" />
+</Frame>
+
+<Frame caption="After release. Branch is part of the execution path and its False output is still available.">
+  <img src="/images/visual-scripting/graph-tools/auto-insert-result.png" alt="On Ready connected to Branch, whose True output connects to Print" />
+</Frame>
+
+### Click Multi-Connect
+
+Turn on Click Multi-Connect and click a data output. Click each compatible input you want to feed from it. Press Escape when you are finished. The connections you made stay in place.
+
+<Frame caption="The first Message input is connected. The active wire follows the pointer toward the second Message input.">
+  <img src="/images/visual-scripting/graph-tools/multi-connect-preview.png" alt="A String Literal connected to one Print card while a pending wire approaches the second Print card" />
+</Frame>
+
+<Frame caption="After clicking the second Message input and pressing Escape, both Print cards read the same String Literal.">
+  <img src="/images/visual-scripting/graph-tools/multi-connect-result.png" alt="The two Print Message inputs connected to a single Literal Result output" />
+</Frame>
+
+## Align and arrange nodes
+
+Select the cards, right-click one of them, and open Alignment. Most layout commands need at least two selected cards. Snap to Grid can also move a single selected card.
+
+<Frame caption="The Alignment submenu belongs to the selected cards' right-click menu.">
+  <img src="/images/visual-scripting/graph-tools/alignment-menu.png" alt="Alignment submenu listing Straighten Connections, six alignment choices, two distribution choices, Snap to Grid, and Arrange" />
+</Frame>
+
+| Command | Result |
+| --- | --- |
+| Straighten Connections · Q | Moves linked cards vertically to line up their connected sockets. |
+| Align Left, Center, or Right | Moves selected cards horizontally to share a left edge, horizontal center, or right edge. |
+| Align Top, Middle, or Bottom | Moves selected cards vertically to share a top edge, vertical middle, or bottom edge. |
+| Distribute Horizontally or Vertically | Gives cards even gaps along the chosen axis, keeping their order on that axis. |
+| Snap to Grid | Moves the position of each selected card to the nearest grid intersection. |
+| Arrange · Alt+R | Uses the connections between selected cards to lay them out in columns and stack sibling cards. |
+
+### Straighten a wire with Q
+
+Select both ends of a connection and press Q. The cards keep their horizontal positions. When selected connections require different heights, execution wires take priority. To straighten just one wire, right-click it and choose Straighten Connection. With no cards selected, you can also hover the wire and press Q.
+
+<Frame caption="Before Q. The execution output and input sit at different heights.">
+  <img src="/images/visual-scripting/graph-tools/straighten-before.png" alt="Selected On Ready and Print cards with a curved execution wire reaching downward" />
+</Frame>
+
+<Frame caption="After Q. Print moves up until both sockets share a horizontal line.">
+  <img src="/images/visual-scripting/graph-tools/straighten-after.png" alt="On Ready and Print with the same horizontal positions and a straight execution wire" />
+</Frame>
+
+### Align card edges
+
+Choose Alignment → Align Left to line up the left edges when cards form a column. The wire can still curve because the sockets are on different rows.
+
+<Frame caption="Before Align Left. The two cards start in different columns.">
+  <img src="/images/visual-scripting/graph-tools/align-before.png" alt="Selected On Ready and Print cards offset on both axes" />
+</Frame>
+
+<Frame caption="After Align Left. Both left edges share a grid line and the cards retain their heights.">
+  <img src="/images/visual-scripting/graph-tools/align-after.png" alt="On Ready and Print stacked with aligned left edges" />
+</Frame>
+
+### Arrange a selected path
+
+Select the part of the graph you want to lay out, then press Alt+R. In a branch with two destinations, both destination cards end up in the same downstream column. For one stubborn wire after arranging, straighten that wire separately.
+
+<Frame caption="Before Arrange. One branch destination is above and to the left of Branch.">
+  <img src="/images/visual-scripting/graph-tools/arrange-before.png" alt="Four selected graph cards with branch destinations scattered on either side" />
+</Frame>
+
+<Frame caption="After Arrange. The two Print cards share the column after Branch. Their True and False wires stay connected.">
+  <img src="/images/visual-scripting/graph-tools/arrange-after.png" alt="On Ready in the first column, Branch in the second, and both Print destinations in the third" />
+</Frame>
+
+## Add, exchange, and remove wires
+
+| Task | Gesture |
+| --- | --- |
+| Route a wire around cards | Double-click the wire or choose Reroute Wire from its context menu. Drag the reroute dot to position it. Pull a wire from its output side to reuse a data value. Right-click the dot and choose Dissolve Reroute to remove the dot and preserve the connection. |
+| Send a value to several inputs | Shift-drag from a data output across compatible inputs and release, or Shift-click the output and click each input. With Click Multi-Connect on, a plain click on the output starts the gesture. Press Escape to finish. |
+| Connect nearby cards | Select cards and press Alt+C, or choose Connect Selected Nodes, to link unambiguous compatible pins. With Auto Connect on, drag a single card near a compatible neighbor and release when the preview shows the link you want. Hold Alt during the move to suppress automatic wiring. |
+| Insert a card on a wire | With Auto Insert on, drag one compatible card over the wire and release when the preview shows the two replacement connections. A Branch continues the previous path through True. For a new card, right-click the wire and choose Insert Node on Wire. |
+| Exchange destinations | Click a wire, Shift-click a second wire, then press Alt+T to swap their compatible destinations. Move the pointer off the pins before using that shortcut. Or point at each of two compatible pins of the same direction and press Alt+T on each. |
+| Trace links | Click a wire to highlight it. Shift-click adds a wire to the highlight, and Ctrl-click removes it. Middle-double-click a pin to highlight its connections. |
+| Cut one or more wires | Right-click a single wire and choose Break Link. Alt+middle-drag across several wires to cut them. Alt-click a pin or choose Break All Pin Links to clear every connection on that pin. |
+
+## Bypass or reconnect nodes
+
+These actions reconnect the upstream and downstream neighbors of a compatible chain. If the selection has ambiguous successors or needs external data, Crimson leaves its connections in place.
+
+| Task | Command |
+| --- | --- |
+| Remove the cards after reconnecting | Select the chain and press Alt+X or choose Delete and Reconnect. |
+| Leave the cards on the canvas | Press Alt+Shift+X or choose Bypass and Keep. Shaking one card back and forth while dragging also bypasses it. Start dragging on a selected card to shake off the whole selection. |
+| Remove the cards and keep a copy | Choose Bypass and Copy. The removed cards go onto the clipboard for later use. |
+
+## Keyboard shortcuts
+
+Click the canvas for shortcuts that act on the graph. Click a declaration for shortcuts that act on the declarations sidebar. A paused graph has its own debugger commands. On macOS, use Command for Ctrl in commands such as Find Nodes, Save, and Copy. Ctrl while dropping a variable is a separate mouse modifier.
+
+### Find, navigate, and save
+
+| Shortcut | Scope and action | Menu or control |
+| --- | --- | --- |
+| Space | Canvas. Open the node picker. | Right-click blank canvas |
+| Ctrl+F | Visual Script workspace. Focus the Find nodes field and search the current script. | Find nodes in the toolbar or Graph Tools → Find Nodes |
+| Ctrl+Shift+F | Selected declaration or card that uses one. Find its references. | Card context menu → Find References when available |
+| Enter | Picker or Find Nodes. Add the selected node type or jump to the selected result. | Click the result |
+| F | Canvas. Fit the selected cards in view. | Card context menu → Frame Selection |
+| Home or A | Canvas. Fit the current graph in view. | Graph Tools → Frame Graph |
+| Alt+Left or Alt+Right | Visual Script workspace. Go back or forward in graph navigation history. | Event Graph in the breadcrumb returns directly to the root graph |
+| Ctrl+0–9 or Shift+0–9 | Canvas in a saved script. Store or recall a Quick Jump using the same digit. | Keyboard only |
+| Ctrl+S | Visual Script workspace. Save the current graph immediately. | Autosave also saves completed graph edits |
+| Ctrl+Z | Canvas. Undo the last graph edit. | Keyboard only |
+| Ctrl+Y or Ctrl+Shift+Z | Canvas. Redo the last undone graph edit. | Keyboard only |
+
+### Edit nodes, connections, and declarations
+
+| Shortcut or gesture | Scope and action | Menu or control |
+| --- | --- | --- |
+| Shift-click or Shift-box-select | Canvas. Add cards to the selection. | — |
+| Ctrl-click or Ctrl-box-select | Canvas. Remove cards from the selection. | — |
+| Ctrl+X, Ctrl+C, or Ctrl+D | Canvas or declarations sidebar. Cut, copy, or duplicate the selection. | Card or declaration context menu → Cut, Copy, or Duplicate |
+| Ctrl+V | Canvas. Paste cards. Declarations sidebar. Paste into a compatible declaration section. | Graph Tools → Paste Nodes or declaration context menu → Paste |
+| Delete | Canvas or declarations sidebar. Delete the selection. | Card or declaration context menu → Delete |
+| F2 | Declarations sidebar. Rename the selected declaration. | Declaration context menu → Rename |
+| C | Canvas. Make a comment frame around the selection. | Card context menu → Create Comment from Selection |
+| Alt+V | Canvas. Duplicate the cards and preserve their incoming data links. | Card context menu → Duplicate with Inputs |
+| Alt+A or Alt+D | Canvas. Expand the selection upstream or downstream. | Card context menu → Select Upstream or Select Downstream |
+| Alt+C | Canvas. Connect compatible selected cards when the match is unambiguous. | Card context menu → Connect Selected Nodes |
+| Q | Canvas. Straighten selected connections or the hovered wire with no selection. | Card context menu → Alignment → Straighten Connections, or wire context menu → Straighten Connection |
+| Alt+R | Canvas. Arrange selected cards by their connections. | Card context menu → Alignment → Arrange |
+| Alt+T | Canvas. Exchange two selected wire destinations or the links on two compatible pins. | Keyboard only |
+| Alt+X or Alt+Shift+X | Canvas. Reconnect around selected cards, then delete or keep those cards. | Card context menu → Delete and Reconnect or Bypass and Keep |
+| Alt-click a pin | Canvas. Break the links on that pin. | Pin context menu → Break All Pin Links |
+| Alt+middle-drag across wires | Canvas. Cut each crossed wire. | Wire context menu → Break Link cuts one wire |
+| Escape | Canvas during a wire gesture. Cancel the wire drag or end multi-connect. | — |
+
+### Debug a graph
+
+| Shortcut | Scope and action | Menu or control |
+| --- | --- | --- |
+| F9 | Canvas. Add or remove breakpoints on eligible selected cards. | Card context menu → Add Breakpoint or Remove Breakpoint |
+| F5 | Paused Visual Script debugger. Resume execution. | Continue |
+| F10 | Paused debugger. Run the current node and pause at the next one in the graph or its caller. | Step Over |
+| F11 | Paused debugger. Pause at the next node, including inside a called graph. | Step In |
+| Shift+F11 | Paused debugger. Finish the current call and pause in its caller. | Step Out |
+
+[Set breakpoints, step, and inspect values](/visual-scripting/debugging)

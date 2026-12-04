@@ -1,0 +1,27 @@
+---
+title: "Do Once"
+description: "Run one activation and block later arrivals until Reset."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Do Once for a one-time action that another event can rearm, such as a checkpoint announcement.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/do-once.png" alt="Do Once card with a normal execution input, Reset, Start Closed, and one execution output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Passes once while armed, then blocks later arrivals. |
+| Reset | Execution input | Rearms the card without running Then. |
+| Start Closed | `bool` input | Defaults to false. Set it to true to block the first arrival until a reset. |
+| Then | Execution output | Runs on an accepted arrival. |
+
+## Announce a checkpoint once
+
+Wire a checkpoint trigger to Do Once → In and a restart event to Reset. With Start Closed cleared, only the first trigger reaches Then and announces the checkpoint. The first trigger after restart announces it again.
+
+After an accepted arrival, the card stays blocked on this script instance. Use Reset to rearm it. Changing Start Closed later does not reinitialize recorded state. [Do N](/visual-scripting/nodes/flow/do-n)

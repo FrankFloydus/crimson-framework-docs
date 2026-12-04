@@ -1,0 +1,74 @@
+---
+title: Verify a Steam inventory item on a server
+description: "Sign one item from a player's inventory and verify that it belongs to the admitted Steam player."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+An authenticated player can choose a Steam-owned cosmetic before joining an arena. The server needs evidence that this account owns the selected item. Steam can sign an inventory selection on the client, and the dedicated game server can verify that proof against a currently admitted account. [Steam Inventory result serialization](https://partner.steamgames.com/doc/api/ISteamInventory#SerializeResult)
+
+Use your own AppID, a test account holding an item from [Show Steam-owned items](/steam/features/inventory), and the working [dedicated server and guest](/steam/dedicated-servers). This exercise passes one proof file directly to your test server so you can check Steam's verification before wiring it into a match message.
+
+## 1. Get a signed proof for one item
+
+Use `steam_room.tscn` from [Use your own AppID](/steam/your-app) to generate a proof. Copy an owned instance ID from your inventory output. Add a Button under `CanvasLayer/Menu` and set its text to `Save item proof`. Connect its `pressed` signal to `_save_item_proof()` and append this code to `steam_room.gd`. Enter the instance ID in Proof Item ID on Main. Keep it as a string so every digit is preserved. [Request a signed selection](/api/classes/SteamInventory/methods/proof)
+
+```gdscript
+const PROOF_FILE: String = "user://training-item.proof"
+@export var proof_item_id: String
+
+
+func _save_item_proof() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    var inventory: SteamInventory = _steam.inventory()
+    if inventory == null:
+        _status.text = "Steam Inventory is unavailable."
+        return
+    var selected: PackedStringArray = PackedStringArray([proof_item_id])
+    var proof: SteamBytesResult = await inventory.proof(selected)
+    if not proof.ok:
+        _status.text = proof.message
+        return
+    var file: FileAccess = FileAccess.open(PROOF_FILE, FileAccess.WRITE)
+    if file == null or not file.store_buffer(proof.value):
+        _status.text = "Could not save the test proof."
+        return
+    file.close()
+    _status.text = "Proof saved for the test server."
+    print(ProjectSettings.globalize_path(PROOF_FILE))
+```
+
+**Check.** Open the room and click Save item proof. The menu should report that the proof was saved, and the printed path should point to a non-empty file. Close the room. Keep the file private and move on promptly. The verifier accepts proofs up to five minutes old.
+
+## 2. Verify after the player joins
+
+Append this code to `steam_server.gd`. Set Proof Steam ID in the server scene to the SteamID64 of your licensed test player. Copy the file into the server's `user://` directory under the same filename. Call `_check_first_player_proof()` after the successful start in `_ready()`. This test expects one guest. The exported Steam ID is set by the test operator on the server. In a real match, take the expected identity from the authenticated sender's admission on the authority. [Dedicated inventory verifier](/api/classes/SteamDedicatedServer/methods/inventory_verifier)
+
+```gdscript
+const PROOF_FILE: String = "user://training-item.proof"
+@export var proof_steam_id: String
+
+
+func _check_first_player_proof() -> void:
+    var server: SteamDedicatedServer = SteamServices.server_for(_server_game)
+    if server == null:
+        push_error("Steam dedicated services are unavailable.")
+        return
+    while server.status().ready and server.status().authenticated_players == 0:
+        await server.status_changed
+    if not server.status().ready:
+        return
+    var proof: PackedByteArray = FileAccess.get_file_as_bytes(PROOF_FILE)
+    var verifier: SteamInventoryVerifier = server.inventory_verifier()
+    var verified: SteamInventorySnapshotResult = await verifier.verify(proof, proof_steam_id)
+    if not verified.ok:
+        print("Item proof rejected: ", verified.message)
+        return
+    for item: SteamItemInstance in verified.value.items:
+        print("Verified item definition ", item.definition_id, " x", item.quantity)
+```
+
+**Check.** Start `steam_server.tscn` and join from `steam_guest.tscn` using the same test account that created the proof. The server should print the verified definition and quantity. Try again with Proof Steam ID set to a different valid SteamID64. The server should reject the same bytes because that account is not the admitted owner. Remove the test proof file and the file-based hook after this exercise.
+
+When you connect this to your loadout system, use the verified item definition to choose the cosmetic and keep the match state on the server. The proof describes a selection at the time Steam signed it. Use a fresh proof when a later action requires fresh ownership evidence. [Verify a proof](/api/classes/SteamInventoryVerifier/methods/verify) · [Read proof freshness](/api/classes/SteamInventorySnapshot#freshness)

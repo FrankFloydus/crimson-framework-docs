@@ -1,0 +1,26 @@
+---
+title: "Break Vector2"
+description: "Read the two components of a Vector2 as separate numbers."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Break Vector2 when a condition or calculation needs one coordinate from a two-dimensional value. Find it under Values.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/break-vector2.png" alt="Break Vector2 node with a Vector2 Value input and separate X and Y outputs" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| Value | Input · `Vector2` | Vector to inspect. Supply a `Vector2` such as a position or a [Make Vector2](/visual-scripting/nodes/values/make-vector2) result. |
+| X | Output · `float` | First component of Value. |
+| Y | Output · `float` | Second component of Value. |
+
+## Check which side of the origin a marker occupies
+
+In a Node2D graph, connect the Node2D → Get Position property card's Value to Break Vector2 → Value. Feed X into Greater → A and a float literal `0.0` into B. Use On Ready to run Branch, and wire Greater → Result to Condition. Add a Debug → Print card on True with `Marker is right of origin` as its Message. Move the node to a positive X position in the editor and run to see the message.
+
+The two outputs are data pins. The graph reads a component when an execution path needs it. If the supplied runtime value has the wrong type, reading a component reports an error. [Godot Vector2](https://docs.godotengine.org/en/4.7/classes/class_vector2.html)

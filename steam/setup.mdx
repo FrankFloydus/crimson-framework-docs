@@ -1,0 +1,60 @@
+---
+title: Prepare a Spacewar test project
+sidebarTitle: 1. Prepare a test project
+description: "Add the Steam runtime and prepare one Godot executable for local tests under AppID 480."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Prepare one Windows Godot project to run under Spacewar. These steps give Steam the app identity it needs when Godot starts your project from a local executable.
+
+## Add the Steam runtime
+
+1. Install Crimson in a Godot 4.7 Windows x86-64 project. You can start with an empty project. [Install Crimson](/installation)
+2. Download the Steamworks SDK from Valve. Use the SDK version specified for your Crimson addon. The addon used in this tutorial was verified with SDK 1.65. From the SDK, copy `redistributable_bin/win64/steam_api64.dll` into `addons/crimson-framework/bin/` in your Godot project. Place it beside the Crimson DLLs. [Valve's Steamworks SDK](https://partner.steamgames.com/doc/sdk)
+3. Start Steam and sign in. Run Steam and Godot as the same Windows user and at the same permission level.
+
+## Launch with an AppID
+
+Steam supplies your AppID when a game launches from its Steam Library entry. For this local test, put the development AppID next to a separate copy of Godot. [Valve's initialization requirements](https://partner.steamgames.com/doc/sdk/api#SteamAPI_Init)
+
+1. Create a local test folder, such as `C:\SteamTest\Godot`.
+2. Copy the Godot 4.7 Windows executable and its console companion into that folder.
+3. Create `steam_appid.txt` in the same folder. The entire file should be one line containing `480`. Check that Windows has not saved it with a second `.txt` extension.
+
+```text
+Godot/
+├── Godot_v4.7-stable_win64.exe
+├── Godot_v4.7-stable_win64_console.exe
+└── steam_appid.txt
+```
+
+The two folders serve different purposes. Your Godot project holds the Crimson addon and `steam_api64.dll`. Your test executable folder holds `steam_appid.txt`.
+
+### Launch a local connection check
+
+In the [next lesson](/steam/connect), you will create `steam_room.tscn` in the root of the project. Reuse this command as you add each feature to the training room. Change the two Windows paths to your own folders. The final argument initializes the Steam Overlay before the Godot window opens, so the same command also works for the invitation and achievement steps.
+
+```powershell
+$steamTestEngine = 'C:\SteamTest\Godot'
+$steamTestProject = 'C:\Games\SteamTutorial'
+
+Push-Location -LiteralPath $steamTestEngine
+try {
+    & .\Godot_v4.7-stable_win64_console.exe --path $steamTestProject res://steam_room.tscn -- --crimson-steam-overlay=480
+} finally {
+    Pop-Location
+}
+```
+
+Starting from the test executable's directory gives Steam the intended AppID. Keep the editor in its normal installation folder for authoring.
+
+[Next · Connect to Steam](/steam/connect)
+
+## Enable the Overlay for a development launch
+
+Later lessons that open Steam menus use the Overlay, the Steam panel that appears over a rendered game. Enable the Steam Overlay in the Steam client. The local launch command above includes `-- --crimson-steam-overlay=480` for this purpose. This flag belongs after Godot's `--` separator. Use the matching AppID for a different test. [Valve's Overlay requirements](https://partner.steamgames.com/doc/features/overlay#requirements)
+
+## Export and verify on Windows
+
+When you are ready to replace the test AppID with your own, follow the [Windows Steam export guide](/steam/shipping). That guide covers the export preset, selecting the right runtime, and testing a Steam-installed build.

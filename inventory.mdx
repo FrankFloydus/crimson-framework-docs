@@ -1,0 +1,65 @@
+---
+title: "Inventory"
+description: "Understand how Crimson places items in a grid and how your game shows, moves, and saves them."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Crimson Inventory for a backpack, stash, or loot chest where the shape of an item matters. A medkit might occupy two cells side by side and a radio might stand vertically. Crimson checks which cells an item needs, keeps track of what occupies them, and commits a placement only when it fits.
+
+## What makes up a backpack
+
+| Part | Who owns it |
+| --- | --- |
+| Item records | Your game gives each item a stable ID and supplies its name, icon, quantity, or other data. Two medkits can share a definition and still have separate instance IDs. |
+| Grid model | Crimson's `SpatialInventory` stores the grid dimensions and the placement of each item ID. It owns which cells are occupied. |
+| Placement views | An `InventoryItemView` describes one item's placement as it was when you read it. Read the view again after a move. |
+| Backpack UI | Your Godot controls draw the cells and items, translate mouse positions into cells, and ask the grid to place or move an item. |
+
+An item and its placement are separate records. The ID tells your UI which icon to draw. The placement tells it where to draw the icon and how much space it covers. The same item keeps its ID when you move it to another cell or bag.
+
+## How a placement fits
+
+A placement has an origin, an unrotated footprint, and a rotation flag. The origin is the top-left occupied cell. Columns count right from zero and rows count down from zero. The footprint supplies width and height before rotation. Turning an item swaps those dimensions.
+
+```text
+       column
+        0 1 2 3
+row 0   M M . .
+    1   . . R .
+    2   . . R .
+```
+
+In this `4 × 3` grid, the medkit starts at `(0, 0)` and covers two horizontal cells. The radio starts at `(2, 1)` and covers two vertical cells. Clicking either radio cell selects the same item. The radio's origin remains `(2, 1)`.
+
+For a new item, [add()](/api/classes/SpatialInventory/methods/add) searches left to right, then top to bottom, using the original orientation. For an exact cell, pass the origin and rotation yourself. When an item moves, the grid checks the target bounds and occupancy while allowing the destination to overlap the item's own starting cells. A rejected edit preserves the original placement. [Place, move, and rotate items](/inventory/items#place-an-item-at-an-exact-cell)
+
+## How the UI stays in sync
+
+1. Read the placed items to draw the backpack.
+2. During a drag, ask the grid whether the proposed placement fits. Draw the preview in the UI.
+3. On drop, commit the move. The grid checks the latest state before applying it. Refresh from the committed placements after success. If other scripts can change the model, listen to its change signals too.
+
+To save the backpack, keep its grid snapshot and the game records those IDs refer to. On load, resolve the records and import the layout. [Snapshots](/inventory/snapshots)
+
+## Choose a local or coordinated inventory
+
+| Need | Start here |
+| --- | --- |
+| Own placements in a local UI, tools screen, or game script | Create a standalone grid with `Inventory.grid()`. It can run without a Crimson game session. |
+| Have the host or server decide who can take a world item | Configure a coordinated game's backpack. When a pickup succeeds, the authority writes the item into the player's bag and consumes its world source together. [Coordinated pickups](/inventory/coordinated-pickups) |
+
+## Build a working backpack
+
+Follow one project from an empty scene to a visible backpack you can fill, drag items around, and rotate. The tutorial gives you the complete scene and script. [Backpack tutorial](/inventory/quickstart)
+
+## Reference
+
+| When you need to… | Read |
+| --- | --- |
+| Place, transfer, combine, or sort items | [Items and stacks](/inventory/items) |
+| Add a loot chest, workbench tray, or equipment slots | [Containers and equipment](/inventory/containers-and-equipment) |
+| Save positions or refresh changed tiles | [Snapshots and change signals](/inventory/snapshots) |
+| Charge credits, move offers, or settle a trade | [Wallets and trade](/inventory/transactions) |
+
+[Inventory API module](/api/modules/inventory)

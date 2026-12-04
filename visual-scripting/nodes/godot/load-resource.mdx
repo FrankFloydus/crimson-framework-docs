@@ -1,0 +1,33 @@
+---
+title: "Load Resource"
+description: "Load a resource selected at runtime and route success and failure through separate paths."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Load Resource when the path can change while the game runs. To constrain the result type, open the picker by dragging from a typed resource input and add the card there.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/load-resource.png" alt="Load Resource card with Path input, Success and Failure arrows, and Resource output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Starts a synchronous load at this point in the path. |
+| Path | `String` input | Project path or a registered resource UID. Defaults to an empty string. |
+| Success | Execution output | Runs if Godot returns a resource compatible with the card's output type. |
+| Failure | Execution output | Runs on an empty, missing, unrecognized, or incompatible resource. |
+| Resource | `Resource` or a constrained resource type | The loaded asset. Read it on the Success path. |
+
+## Load a marker and handle a missing asset
+
+Add Load Resource from Instantiate → Target so it expects a `PackedScene`. Set Path to an existing marker scene in the project.
+
+| Route | Wire it to | Expected result |
+| --- | --- | --- |
+| Success | Instantiate → Add Child. Connect Instantiate → Result to Add Child → Node. | The marker appears under the script owner when Parent is empty. |
+| Failure | Debug → Print with `Marker scene unavailable`. | Point Path to a missing file to see the diagnostic in Output. |
+
+A runtime path alone adds no export dependency. Include assets addressed only by Path in selective exports. Use [Preload Resource](/visual-scripting/nodes/godot/preload-resource) for a fixed, required asset. [Godot resource loading and export](/visual-scripting/reference/resources-and-input#load-resource)

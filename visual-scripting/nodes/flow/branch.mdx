@@ -1,0 +1,38 @@
+---
+title: "Branch"
+description: "Choose one of two execution paths from a Boolean condition."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Connect a Boolean such as a permission check or a collection lookup's Found result. Each exit has its own downstream actions.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/branch.png" alt="Branch card with an incoming execution arrow, a Condition checkbox, and True and False exit arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Reaches the decision and reads Condition. |
+| Condition | `bool` input | Defaults to `false`. A connected wire supplies the condition instead. |
+| True | Execution output | Runs when Condition is true. |
+| False | Execution output | Runs when Condition is false. |
+
+## Check access to a hangar
+
+Wire a Boolean such as `has_access` into Condition. Connect each exit to a Debug → Print card.
+
+| Exit | Message |
+| --- | --- |
+| True | `Hangar access granted` |
+| False | `Hangar access denied` |
+
+With `has_access` true, the event prints the granted message. With `has_access` false, it prints the denied message. A lookup’s Found output can drive the same pattern.
+
+<Frame caption="The Boolean value from has_access chooses the path. Both exits are available on the canvas.">
+  <img src="/images/visual-scripting/reference/branch-routes.png" alt="A Branch between On Ready and two Print cards with the has_access getter wired to Condition" />
+</Frame>
+
+One activation takes a single route. If that exit has no wire, the path ends. To select a value for one action, use [Select](/visual-scripting/reference/values-and-collections#choose-a-value-with-select). For named states, use [Switch on Enum](/visual-scripting/nodes/flow/switch-on-enum).

@@ -1,0 +1,27 @@
+---
+title: "Add Child"
+description: "Attach a newly constructed node beneath a live parent in the scene tree."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Run Add Child after Create Node, Instantiate, or another action that hands you a detached Godot node. Leave Parent unwired to attach it to the script owner.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/add-child.png" alt="Add Child card with Node and Parent inputs and execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Attaches the supplied child when this path reaches the card. |
+| Node | `Node` input | Required detached child. Use the result published by the constructor or scene instance. |
+| Parent | `Node` input | Node to attach beneath. Defaults to the current script owner. |
+| Right arrow | Execution output | Continues once the child is attached. Keep using the constructor's data output to refer to it. |
+
+## Add a timer when the scene starts
+
+Wire On Ready → Create Timer → Add Child. Connect the Timer data output to Add Child → Node and leave Parent unwired. When the scene runs, the Remote scene tree shows the timer under the script owner.
+
+The parent and child must both be live. A child that already has a parent, a child paired with itself, or a child whose attachment would create a cycle stops the path with a diagnostic. Use a fresh constructor result each time you need a new instance. [Godot Node.add_child](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-method-add-child)

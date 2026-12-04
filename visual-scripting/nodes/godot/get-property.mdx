@@ -1,0 +1,27 @@
+---
+title: "Get a property"
+description: "Read the current value of a Godot property when a connected action needs it."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a Get property card to supply an object's current state. To add Get Visible, drag from a `Control` or `Node2D` reference and choose the property result under CanvasItem.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/get-property.png" alt="Compact Visible getter card showing its Boolean Value output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Target | Object that owns the property | The object to read. For Get Visible, the target is a `CanvasItem`. A compatible script owner can be the default. |
+| Value | Declared property type | The current property value when a downstream action reads it. Get Visible returns a `bool`. |
+
+The getter has only data pins. An action reads it as part of that action's own execution. A compact self getter can hide its target. Use Show Target from the card's context menu to expose it.
+
+## Check a label's initial state
+
+Drag from a `Label` reference to add Get Visible and wire Value to Branch → Condition. Run On Ready → Branch with a different Print on each exit. Changing the label's Visible setting before play changes which exit runs.
+
+Get Visible reads the item's own `visible` property. An item with Visible enabled can still be hidden by an ancestor. Call Is Visible In Tree when effective visibility matters. [Godot CanvasItem.visible](https://docs.godotengine.org/en/4.7/classes/class_canvasitem.html#class-canvasitem-property-visible)

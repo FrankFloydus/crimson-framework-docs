@@ -1,0 +1,24 @@
+---
+title: "Scene reference"
+description: "Get an existing Godot node by a path relative to the graph owner."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Drag an existing node from Godot's Scene dock onto the graph to reference it. The card takes the node's name, such as Anchor.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/scene-reference.png" alt="Compact Anchor scene-reference card with a typed object output" />
+</Frame>
+
+## Output
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| The referenced node's type, such as `Marker3D` | Object output | Resolves the node at the saved relative path. Hover the output to inspect its type. The card has no execution pins. |
+
+## Use a scene child as the target
+
+Drag a `Marker3D` child named Anchor into a `Node3D` graph. Pull from the card's output and add Get Global Position. Its Target is the existing marker in that instance of the scene.
+
+If more than one node shares the script, select the intended owner before dragging the target. The Source path in Details starts from that owner. The referenced node must exist and be live when the graph reads the output. Use an exported typed variable when different scenes place the target at different paths. [Scene reference lifetime](/visual-scripting/reference/scene-nodes#when-a-reference-is-valid)

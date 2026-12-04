@@ -1,0 +1,102 @@
+---
+title: "Track stats and achievement progress"
+description: "Read a Steam stat, store training progress, and show an achievement milestone."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a Steam stat for a value that follows the player's Steam account, such as training runs completed. Your game decides when a run counts. Steam stores the number and can show a notification when the player reaches a milestone. Keep the connected `_steam` from the [Steam tutorial](/steam/connect) in `steam_room.gd`.
+
+## 1. Read a stat in Spacewar
+
+Spacewar exposes Valve's `NumGames` integer stat. Add a Button named `SteamStats` under `CanvasLayer/Menu` with the label Read Steam stat. Inside your existing `_ready()`, after Steam is ready, add `$CanvasLayer/Menu/SteamStats.pressed.connect(_read_training_stat)`. Append the following code to the script. [Read an integer stat](/api/classes/SteamStats/methods/stat_int)
+
+```gdscript steam_room.gd
+const RUNS_STAT: String = "NumGames"
+
+
+func _read_training_stat() -> void:
+    var stats: SteamStats = _steam.stats()
+    if stats == null:
+        push_warning("Steam stats are unavailable.")
+        return
+    var runs: SteamIntResult = stats.stat_int(RUNS_STAT)
+    if runs.ok:
+        print("Steam runs: ", runs.value)
+    else:
+        push_warning(runs.message)
+```
+
+Run under AppID 480 and click Read Steam stat. Look for `Steam runs:` with your current count. If Steam reports the stats are still loading, wait briefly and press again.
+
+## 2. Store a completed run on your AppID
+
+Switch the project to [your own AppID](/steam/your-app). In Steamworks, create a client-set INT stat with API name `training_runs` and default `0`. Publish the stat settings. Change `RUNS_STAT` in the previous step to `"training_runs"`. Run the game and read it before adding a writer. A new test account should see `0`. [Valve's stats configuration](https://partner.steamgames.com/doc/features/achievements)
+
+Add a Button named `RecordSteamRun` under the same menu with the label Record Steam Run and connect its `pressed` signal in `_ready()` with `$CanvasLayer/Menu/RecordSteamRun.pressed.connect(_record_test_run)`. In the tutorial this button stands in for the gameplay event that confirms a completed run. Append these functions. [Build a stat edit](/api/classes/SteamStats/methods/edit) · [Submit it](/api/classes/SteamStatsEdit/methods/submit) · [Observe storage](/api/classes/SteamStats#stats_stored)
+
+```gdscript steam_room.gd
+const STEAM_STAT_STORE_OK: int = 1
+
+
+func _record_test_run() -> void:
+    var stats: SteamStats = _steam.stats()
+    if stats == null:
+        push_warning("Steam stats are unavailable.")
+        return
+    var previous: SteamIntResult = stats.stat_int(RUNS_STAT)
+    if not previous.ok:
+        push_warning(previous.message)
+        return
+
+    if not stats.stats_stored.is_connected(_on_training_stats_stored):
+        stats.stats_stored.connect(_on_training_stats_stored)
+    var edit: SteamStatsEdit = stats.edit().set_int(RUNS_STAT, previous.value + 1)
+    var submitted: SteamStatsSubmissionResult = edit.submit()
+    if not submitted.ok:
+        push_warning(submitted.message)
+
+
+func _on_training_stats_stored(steam_result: int) -> void:
+    if steam_result == STEAM_STAT_STORE_OK:
+        print("Steam confirmed a stats store.")
+    else:
+        push_warning("Steam stats store result %d." % steam_result)
+```
+
+Press the new button once in your connected build. Wait for Steam's store callback, quit, and read the stat after restarting. It should have increased by one. The first read protects the current total and the relaunch verifies storage beyond the local session. In a complete game, submit the absolute total tracked by your gameplay system. Steam's store signal is shared across the app. If several edits run together, check the stat you changed.
+
+## 3. Show a milestone on the way to an unlock
+
+In Steamworks, publish an achievement with API name `TRAINING_TEN_RUNS`. Ask Steam to show progress after the fifth run. The next step grants the achievement at ten. Launch with the Overlay enabled and use a test account that can still earn it. [Show progress](/api/classes/SteamStats/methods/show_progress) · [Unlock an achievement](/steam/add-achievement)
+
+Append the function below. In `_record_test_run()`, add `return` after `push_warning(submitted.message)` and call `_show_run_milestone(previous.value + 1)` after that `if` block. The submitted count is available in Steam's local stats cache before storage completes.
+
+```gdscript steam_room.gd
+const RUNS_ACHIEVEMENT: String = "TRAINING_TEN_RUNS"
+const HALFWAY_RUNS: int = 5
+const REQUIRED_RUNS: int = 10
+
+
+func _show_run_milestone(completed_runs: int) -> void:
+    if completed_runs != HALFWAY_RUNS:
+        return
+    var stats: SteamStats = _steam.stats()
+    if stats == null:
+        push_warning("Steam stats are unavailable.")
+        return
+    var status: Error = stats.show_progress(RUNS_ACHIEVEMENT, completed_runs, REQUIRED_RUNS)
+    if status != OK:
+        push_warning(error_string(status))
+```
+
+Starting below five runs, press Record Steam Run until you reach five. Look for the achievement progress notification in the rendered window. Read the achievement afterward to confirm it is still locked. The milestone displays progress. [Achievement state](/api/classes/SteamStats/methods/achievement)
+
+## 4. Store the final stat and unlock together
+
+In `_record_test_run()`, add these two lines between the line creating `edit` and the line calling `edit.submit()`. Both changes go to Steam in one store request at the end of the run. [Stage an unlock](/api/classes/SteamStatsEdit/methods/unlock)
+
+- Add `if previous.value + 1 == REQUIRED_RUNS:` at the same indentation as `var edit`.
+- On the next line, indent once more and add `edit.unlock(RUNS_ACHIEVEMENT)`.
+
+Record the remaining runs and look for the full unlock on the tenth. Relaunch and use the [achievement readback](/steam/add-achievement) with `TRAINING_TEN_RUNS` to verify it. If a later change fails, earlier changes can still be in Steam's cache, so check the submission details before retrying. [Partial application](/api/classes/SteamStatsSubmission)

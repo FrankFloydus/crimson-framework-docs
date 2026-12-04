@@ -1,0 +1,89 @@
+---
+title: "Publish and install a Workshop item"
+description: "Find a Workshop item, install its files, and upload a private training item under your AppID."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Workshop distributes files made by players, such as a training challenge. Steam tracks each upload with a published ID, then downloads the content when a player asks for it or subscribes. Your game defines the file format and decides what it can load. This lesson handles one plain-text briefing. [Valve's Workshop guide](https://partner.steamgames.com/doc/features/workshop/implementation)
+
+Keep the connected `_steam` and `CanvasLayer/Menu` from the [Steam tutorial](/steam/connect). Use [your own AppID](/steam/your-app) with ISteamUGC file transfer enabled and Steam Cloud quota for previews. Publish both settings. You can bring an existing test item tagged `Training` or create the private item in step 2.
+
+## 1. Look up a training item
+
+Add a Button named `BrowseWorkshop` to `CanvasLayer/Menu` with the label Browse Workshop. Connect it in `_ready()` after Steam is ready using `$CanvasLayer/Menu/BrowseWorkshop.pressed.connect(_browse_training_workshop)`. Append the function below. The tag restricts results to the collection your game knows how to use. [Build a Workshop query](/api/classes/SteamWorkshopQuery) · [Read Workshop metadata](/api/classes/SteamWorkshopItem)
+
+```gdscript steam_room.gd
+const TRAINING_TAG: String = "Training"
+
+
+func _browse_training_workshop() -> void:
+    var workshop: SteamWorkshop = _steam.workshop()
+    if workshop == null:
+        push_warning("Steam Workshop is unavailable.")
+        return
+    var page: SteamWorkshopPageResult = await workshop.query().tagged(TRAINING_TAG).fetch()
+    if not page.ok:
+        push_warning(page.message)
+        return
+    print("Workshop matches: ", page.value.items.size())
+    for entry: SteamWorkshopItem in page.value.items:
+        print("%s [%s]" % [entry.title, entry.published_id])
+```
+
+Press Browse Workshop. An accessible indexed item appears with a title and decimal published ID. An empty page means no matching visible results. A private draft may be absent from search. Save a result ID to install it in step 3, or create your own item next.
+
+## 2. Upload a private briefing
+
+Create a folder on disk and put only `briefing.txt` in it. Write a line of text in the file, such as `Follow the blue lights to the range.` Save a small PNG preview outside that folder. Add a Button named `UploadWorkshop` under `CanvasLayer/Menu` with the label Upload Workshop. Connect it in `_ready()` with `$CanvasLayer/Menu/UploadWorkshop.pressed.connect(_upload_training_workshop)`. Append the two exported paths and the function to `steam_room.gd`. Select the folder and preview in the root node's Inspector. [Create a Workshop draft](/api/classes/SteamWorkshop/methods/new_item) · [Submit the files](/api/classes/SteamWorkshopPublishRequest/methods/submit)
+
+```gdscript steam_room.gd
+@export_global_dir var workshop_content_folder: String
+@export_global_file("*.png") var workshop_preview_path: String
+
+
+func _upload_training_workshop() -> void:
+    var workshop: SteamWorkshop = _steam.workshop()
+    if workshop == null or workshop_content_folder.is_empty() or workshop_preview_path.is_empty():
+        push_warning("Choose the content folder and PNG preview first.")
+        return
+    var draft: SteamWorkshopPublishRequest = workshop.new_item().named("Training briefing")
+    draft = draft.with_content(workshop_content_folder).with_preview(workshop_preview_path)
+    draft = draft.tagged(TRAINING_TAG).visibility(SteamWorkshopPublishRequest.PRIVATE)
+    var published: SteamWorkshopPublicationResult = await draft.submit()
+    if published.value != null:
+        print("Workshop item ID: ", published.value.published_id)
+        if published.value.needs_legal_agreement:
+            print("Accept the Steam Workshop agreement before sharing the item.")
+    if not published.ok:
+        push_warning(published.message)
+```
+
+Press Upload Workshop once and keep the ID when Steam reports it. The uploader can check the new item in Steam and use the ID to run the install checkpoint. If Steam requires the Workshop agreement, open it for the uploader using [show_legal_agreement()](/api/classes/SteamWorkshop/methods/show_legal_agreement) or follow Steam's prompt. Use the returned ID and [edit the existing item](/api/classes/SteamWorkshopItemRef/methods/edit) when retrying a partially completed publication or replacing its files.
+
+## 3. Install the selected item
+
+Add a Button named `InstallWorkshop` under the same menu with the label Install Workshop. Connect it in `_ready()` using `$CanvasLayer/Menu/InstallWorkshop.pressed.connect(_install_training_workshop)`. Append the export and function below. In the root node's Inspector set Workshop Item ID to your test item's published ID from step 1 or step 2. Keep it as text so all decimal digits survive. In a real Workshop browser, pass the selected row's ID to the install action. [Address an item by ID](/api/classes/SteamWorkshop/methods/item) · [Install Workshop files](/api/classes/SteamWorkshopItemRef/methods/install)
+
+```gdscript steam_room.gd
+@export var workshop_item_id: String
+
+
+func _install_training_workshop() -> void:
+    var workshop: SteamWorkshop = _steam.workshop()
+    if workshop == null or workshop_item_id.is_empty():
+        push_warning("Choose an accessible Workshop item first.")
+        return
+    var item: SteamWorkshopItemRef = workshop.item(workshop_item_id)
+    var result: SteamWorkshopInstallResult = await item.install()
+    if not result.ok:
+        push_warning(result.message)
+        return
+    var briefing: String = result.value.directory.path_join("briefing.txt")
+    if not FileAccess.file_exists(briefing):
+        push_warning("This item has no training briefing.")
+        return
+    print("Training briefing downloaded: ", briefing)
+```
+
+Press Install Workshop and wait for the local path. Open that path on disk and verify the file. To follow an item's updates, [subscribe](/api/classes/SteamWorkshopItemRef/methods/subscribe) and await that result, then install it. For a game that consumes downloaded files, check expected names, sizes, and content before loading them. Serve Workshop files as data.

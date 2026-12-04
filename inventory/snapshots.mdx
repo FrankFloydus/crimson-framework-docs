@@ -1,0 +1,48 @@
+---
+title: "Snapshots and change signals"
+description: "Save a backpack's layout separately from its item records and refresh the UI from committed placements."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A snapshot lets you restore a backpack's arrangement without placing each item again. Save the layout and the item records together so the IDs still resolve to the data your UI needs.
+
+## Save both parts of the backpack
+
+| Data | What belongs there |
+| --- | --- |
+| Grid snapshot | The format version, dimensions, and placement of each item ID. [Export a snapshot](/api/classes/SpatialInventory/methods/export_snapshot) |
+| Game item records | Each ID's item definition, quantity, and other game-owned attributes. |
+| Related inventory state | Equipment slots, active trade offers, or other models your game needs to resume the session. [Equipment](/inventory/containers-and-equipment#equip-a-two-handed-tool) · [Trades](/inventory/transactions#handle-a-trade-that-stays-open) |
+
+## Restore a backpack layout
+
+`export_snapshot()` returns a detached dictionary. For example, a two-by-one medkit at the bottom of a four-by-three grid has this layout. This is an example record of the format.
+
+```gdscript
+{
+    "version": 1,
+    "grid_size": Vector2i(4, 3),
+    "placements": [
+        {
+            "id": &"medkit_17",
+            "footprint": Vector2i(2, 1),
+            "origin": Vector2i(2, 2),
+            "rotated": false,
+        },
+    ],
+}
+```
+
+Restore the item records the snapshot refers to, then import the layout into the live grid. The importer checks the entire layout before replacing it, including dimensions, duplicate IDs, bounds, and overlaps. A rejected layout preserves the grid currently in use. Handle item-record and grid errors before showing a successful load. [Import a snapshot](/api/classes/SpatialInventory/methods/import_snapshot)
+
+Godot's Variant byte encoding preserves `Vector2i` and `StringName`. For JSON, encode vectors as explicit coordinates and rebuild `Vector2i` values before importing. For a coordinated game's checkpoint, use the game's state and world restore flow. [Game checkpoints](/checkpoints)
+
+## Choose how much to redraw
+
+| UI need | Notification |
+| --- | --- |
+| Redraw a small backpack when its grid changes | Listen to `changed` and read the current placements. [changed](/api/classes/SpatialInventory#changed) |
+| Redraw a few changed tiles on a large grid | Enable placement deltas and listen to `placements_changed(ids, full_refresh)`. Look up each changed ID. If its placement is absent, remove the tile. If `full_refresh` is true, redraw the whole backpack. [Enable deltas](/api/classes/SpatialInventory/methods/set_placement_deltas_enabled) · [placements_changed](/api/classes/SpatialInventory#placements_changed) |
+
+Configuration and imports that change the grid can request a full refresh. A preview or a rejected change sends no update. Transfers and batches write all their grids before notifying observers. Read the committed grids in the signal handler so the UI reflects the actual outcome. [Apply placement changes](/api/classes/SpatialInventory/methods/apply_placement_changes)

@@ -1,0 +1,27 @@
+---
+title: "On Input"
+description: "Inspect viewport input before Godot dispatches it to GUI controls."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Input when the graph needs an early look at the viewport's input event. It runs before the GUI stage for events which reach the owner.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-input.png" alt="On Input card with an execution arrow and a typed Input Event pin" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the path on Godot's `_input()` callback. |
+| Input Event | `InputEvent` output | Carries the event being dispatched. Drag from the pin to find its methods and check its action, device, or type. |
+
+## Inspect incoming events
+
+For a temporary input trace, add As Text from the Input Event pin and connect its Result to Print → Message. Run As Text and then Print from the callback's execution arrow. Press a key while a text field has focus. The trace records the input, and the text field still receives it.
+
+A call to Set Input As Handled on the viewport stops further dispatch of the current event. Choose On Unhandled Input for gameplay that gives the GUI first chance to handle an event.
+
+[On Unhandled Input](/visual-scripting/nodes/graph/on-unhandled-input) · [Godot input propagation](https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html#how-does-it-work)

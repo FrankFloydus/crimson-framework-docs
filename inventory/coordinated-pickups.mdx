@@ -1,0 +1,43 @@
+---
+title: "Coordinated world pickups"
+description: "Commit a backpack placement and consumption of its world source as one authority action."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A shared world item should disappear only after an eligible player has actually taken it. Put this decision on the authority, the host or server that owns the world's state. Crimson checks the player's backpack and commits its placement and the change to the world source together. If a pickup cannot fit, it stays available in the world. [Coordinated games](/game-runtime#choose-how-worlds-progress)
+
+The backpack in this flow is a [MatchInventory](/api/classes/MatchInventory) tied to a running match. It exposes the player's pickup command. The [local backpack tutorial](/inventory/quickstart) uses a standalone grid you can edit and render directly.
+
+## What the pickup source does
+
+| Stage | What your game provides | What Crimson does |
+| --- | --- | --- |
+| Configure the game | A backpack size and an [InventoryPickupSource](/api/classes/InventoryPickupSource) for a coordinated game. | It gives each participating player a backpack record when needed. [Backpack settings](/api/classes/InventoryConfig/methods/backpack) · [Pickup source](/api/classes/InventoryConfig/methods/pickups) |
+| Prepare the match | In `_register_stores()`, register the committed source state when your pickup source owns it. | It prepares the authority's backpack store and asks the pickup source to register its state for the new match. [Store registration](/api/classes/InventoryPickupSource/methods/_register_stores) |
+| Request the pickup | The requesting player sends the stable pickup ID. In `_resolve_pickup()`, check the trusted player ID, current source state, and game rules such as reach. | It resolves the player and asks the source for an item ID, footprint, source store, and edit that will consume the item. Returning `null` denies the request. [Resolve a pickup](/api/classes/InventoryPickupSource/methods/_resolve_pickup) · [Describe the source edit](/api/classes/InventoryPickup/methods/take) |
+| Apply the change | The source store's prepare function rechecks that the item can still be taken. Return the proposed committed state from that function. | If the item fits and the source edit is accepted, it commits both changes. [Request a pickup](/api/classes/MatchInventory/methods/pick_up) |
+
+Keep your callbacks synchronous and defer effects until the transaction succeeds. For example, updating the pickup store is part of the operation. Hiding a mesh or playing a sound belongs to the code that presents the committed result. [Transaction store rules](/api/classes/TransactionCoordinator/methods/register_store)
+
+## Try the complete API example
+
+The aid-station example packs one of two supplies into a one-cell backpack. It uses two buttons to stand in for world interactions, so you can see the full-backpack case without a level asset or a player controller.
+
+1. Save a scene with a plain `Node` root as `res://aid_station.tscn`. The script uses this path for the world it registers.
+2. In a separate scene, add a `VBoxContainer` under a `Node` root. Give it two buttons labeled Take medkit and Take flare and a status label.
+3. Attach the shared example script to the root. Use the Inspector to assign the buttons and label to Medkit Button, Flare Button, and Status, then run this scene. [Complete aid-station script](/api/classes/GameConfig/methods/inventory#example)
+
+### Check that a full backpack preserves supplies
+
+Click Take medkit. The button disappears, and the status reports the new placement at `(0, 0)`. Then click Take flare. The status explains that the backpack has no room, and the flare stays available.
+
+<Frame caption="The remaining flare stays available after the one-cell backpack fills.">
+  <img src="/images/inventory/aid-station-full.png" alt="Aid station showing the remaining Take flare button and the full backpack result" />
+</Frame>
+
+## Use the same rule in multiplayer
+
+Read the typed [InventoryResult](/api/classes/InventoryResult) after awaiting the pickup. On success, `item_id` and `origin` describe the committed placement, while `revision` identifies the published transaction revision. On failure, use `code` to decide how to handle the outcome and `message` for feedback. Keep the world item visible if the request fails.
+
+The authority keeps the backpack store private by default. Your game decides which committed world and inventory changes to show each participant. Resolve the local backpack again when a new match starts. A dedicated server has no local player backpack of its own. [Resolve the local backpack](/api/classes/GameInventory/methods/backpack) · [Inventory API module](/api/modules/inventory)

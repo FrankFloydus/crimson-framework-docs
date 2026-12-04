@@ -1,0 +1,149 @@
+---
+title: "Give an actor a gameplay ability"
+sidebarTitle: "Gameplay Abilities"
+description: "Author a GDScript or Crimson Visual Script ability, grant it to an actor, and end or cancel it."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a gameplay ability for an action an actor can start and finish, such as a timed guard. The ability is a script based on `GameplayAbility`. Its `AbilitySystemComponent` grants that script at a level, keeps track of whether it is running, and creates a fresh script instance for each activation. [Ability script](/api/classes/GameplayAbility) · [AbilitySystemComponent](/api/classes/AbilitySystemComponent)
+
+## Create a timed guard in GDScript
+
+Start with a Godot 4.7 project with Crimson installed. Create a scene named `GuardTraining` with a `Node` root and an `AbilitySystemComponent` child named `AbilitySystemComponent`. Leave Attribute Source set to Local. [Install Crimson](/installation) · [Attribute Source](/api/classes/AbilitySystemComponent/properties/attribute_source)
+
+Create `res://guard_ability.gd` with this script. The guard runs for three quarters of a second per level. A timer ends the run. When another action interrupts the guard, `on_canceled()` reports the interruption before `on_ended()` reports the outcome.
+
+```gdscript guard_ability.gd
+extends GameplayAbility
+
+const SECONDS_PER_LEVEL: float = 0.75
+
+
+func on_can_activate(activation: GameplayAbilityActivation) -> bool:
+    return activation.get_actor() != null
+
+
+func on_activated(activation: GameplayAbilityActivation) -> void:
+    var level: int = activation.get_level()
+    print("Guard active at level %d." % level)
+    var duration: float = SECONDS_PER_LEVEL * float(level)
+    var timer: SceneTreeTimer = get_tree().create_timer(duration, false)
+    timer.timeout.connect(_finish_guard.bind(activation), CONNECT_ONE_SHOT)
+
+
+func on_canceled(_activation: GameplayAbilityActivation) -> void:
+    print("Guard canceled.")
+
+
+func on_ended(_activation: GameplayAbilityActivation, canceled: bool) -> void:
+    print("Guard ended (canceled)." if canceled else "Guard ended.")
+
+
+func _finish_guard(activation: GameplayAbilityActivation) -> void:
+    if not activation.is_active():
+        return
+    var status: Error = activation.end()
+    if status != OK:
+        push_error("Could not end the guard: " + error_string(status))
+```
+
+Attach the following script to the root of `GuardTraining`. The component returns a positive grant handle when it accepts the script. Keep that handle to use the ability again or cancel its current run. [Grant an ability](/api/classes/AbilitySystemComponent/methods/give_ability) · [Activate a grant](/api/classes/AbilitySystemComponent/methods/try_activate_ability) · [Cancel a run](/api/classes/AbilitySystemComponent/methods/cancel_ability)
+
+```gdscript guard_training.gd
+extends Node
+
+const GUARD: Script = preload("res://guard_ability.gd")
+const GUARD_LEVEL: int = 2
+
+@onready var abilities: AbilitySystemComponent = $AbilitySystemComponent
+
+var _guard: int
+
+
+func _ready() -> void:
+    _guard = abilities.give_ability(GUARD, GUARD_LEVEL)
+    if _guard == 0:
+        push_error("Could not grant the guard ability.")
+        set_process_unhandled_key_input(false)
+        return
+    print("Press G to guard. Press C while guarding to cancel.")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    var key: InputEventKey = event as InputEventKey
+    if key == null or not key.pressed or key.echo:
+        return
+    if key.keycode == KEY_G:
+        var status: Error = abilities.try_activate_ability(_guard)
+        if status != OK:
+            push_warning("Could not start the guard: " + error_string(status))
+    elif key.keycode == KEY_C and abilities.is_ability_active(_guard):
+        var status: Error = abilities.cancel_ability(_guard)
+        if status != OK:
+            push_error("Could not cancel the guard: " + error_string(status))
+```
+
+Run `GuardTraining` with **F6** and watch Godot's Output. Press G to see `Guard active at level 2.` and then `Guard ended.` about 1.5 seconds later. Press G again and press C before the timer to see `Guard canceled.` followed by `Guard ended (canceled).` The grant stays equipped after either outcome.
+
+| Script callback | When it runs |
+| --- | --- |
+| `on_can_activate(activation)` | Optional. Runs before the ability node enters the scene tree. Read the actor and component through `activation`, then return a Boolean immediately. |
+| `on_activated(activation)` | Required. Run the action and call `activation.end()` when it finishes. |
+| `on_canceled(activation)` | Optional. Runs when an active run is interrupted, before `on_ended()`. |
+| `on_ended(activation, canceled)` | Optional. Use it for cleanup on either outcome. The flag is false on normal completion and true for cancellation, revocation, or actor teardown. |
+
+The activation is already inactive in `on_canceled()` and `on_ended()`. Finish cleanup before returning from these callbacks. The activation handle exposes the actor, component, and grant level for that run. Keep long-lived actor state on the actor or component because the next run uses a new ability instance. To remove the grant from the component, call `clear_ability()` with its grant handle. [Activation context](/api/classes/GameplayAbilityActivation) · [End a run](/api/classes/GameplayAbilityActivation/methods/end) · [Remove a grant](/api/classes/AbilitySystemComponent/methods/clear_ability)
+
+## Build the guard in Crimson Visual Script
+
+Use the `GuardTraining` scene and controller script from the GDScript example. For the ability itself, open a separate scene with a `GameplayAbility` root and choose Attach Script. Set Language to Crimson Visual Script and Inherits to `GameplayAbility`. Save the script as `res://guard_ability.crimsonscript`. The component will create the ability instance from this script when the guard runs. [Attach a Crimson Visual Script](/visual-scripting/scripts-and-scenes)
+
+![Gameplay Abilities in the Crimson Visual Script node picker, with On Activated, On Canceled, On Ended, and Can Activate.](/images/gameplay-abilities/callback-picker.png)
+
+1. In the Event Graph, right-click and choose **Gameplay Abilities → On Activated**. Connect its execution output to Print with `Guard active.` as the message.
+2. Connect Print to Delay and set Seconds to `1.5`. Drag from the `activation` output on On Activated and add **End**. Connect Delay's Then output to End's execution input. The End call targets the activation from the event.
+3. Add **Gameplay Abilities → On Canceled** and connect it to Print with the message `Guard canceled.`.
+4. Add **Gameplay Abilities → On Ended**. Connect it to Branch and wire `canceled` to Condition. On True, print `Guard ended (canceled).`. On False, print `Guard ended.`. Save the script.
+5. In `guard_training.gd`, change the `GUARD` preload path to `res://guard_ability.crimsonscript`. Run `GuardTraining` with **F6**. Press G and wait to see `Guard active.` followed by `Guard ended.`. Press G and then C during the delay to see `Guard canceled.` followed by `Guard ended (canceled).`.
+
+You can add **Gameplay Abilities → Can Activate** to decide whether the guard may start. It opens a function with the typed `activation` input and an `Allowed` Boolean result that starts as true. Return the result synchronously. Keep timed work on the On Activated Event Graph path. [Delay node](/visual-scripting/nodes/flow/delay) · [Branch node](/visual-scripting/nodes/flow/branch) · [Function inputs and outputs](/visual-scripting/reference/callable-graphs#define-a-signature)
+
+## Set default tags on an ability
+
+Use Ability Defaults to give a saved ability script its own tag fields. Gameplay code can read these fields to classify the ability or implement its own required, blocked, owned, source, and target tag rules. Each grant captures the defaults when `give_ability()` runs. Restart the scene to grant the ability with later saved edits. [Grant an ability](/api/classes/AbilitySystemComponent/methods/give_ability) · [Read an ability's tag field](/api/classes/GameplayAbilityActivation/methods/get_default_tags)
+
+1. Save the ability as a standalone `.gd` or `.crimsonscript` file and let Godot scan it. Godot assigns the file a UID, the editor's persistent resource identifier.
+2. Select the script resource or its node and click **Ability Defaults** in the Inspector. With a Crimson Visual Script ability open, you can also click **Ability Defaults** in its graph toolbar.
+3. In the **Ability** section, open **Ability Tags**. The empty field says Choose Tags. In the picker, create `ability.guard.extended` with New Tag if needed, select it, then click **Apply Tags**. Click **Save** in Ability Defaults to persist the selection. Cancel discards the draft. [Set up gameplay tags](/gameplay-tags)
+
+![Ability Defaults showing the Ability, Activation, Other Abilities, Source, and Target sections.](/images/gameplay-abilities/ability-defaults.png)
+
+For the GDScript guard, add these constants to `guard_ability.gd` and replace its `on_activated()` with this excerpt. An exact `ability.guard.extended` tag doubles the guard's duration.
+
+```gdscript
+const EXTENDED_GUARD_TAG: StringName = &"ability.guard.extended"
+const EXTENDED_GUARD_MULTIPLIER: float = 2.0
+
+
+func on_activated(activation: GameplayAbilityActivation) -> void:
+    var level: int = activation.get_level()
+    var duration: float = SECONDS_PER_LEVEL * float(level)
+    var ability_tags: GameplayTagContainer = activation.get_default_tags(GameplayAbilityActivation.ABILITY_TAGS)
+    var extended_tag: GameplayTag = GameplayTag.find(EXTENDED_GUARD_TAG)
+    if ability_tags.has_exact(extended_tag):
+        duration *= EXTENDED_GUARD_MULTIPLIER
+    print("Guard active for %.1f seconds." % duration)
+    var timer: SceneTreeTimer = get_tree().create_timer(duration, false)
+    timer.timeout.connect(_finish_guard.bind(activation), CONNECT_ONE_SHOT)
+```
+
+Run `GuardTraining` to create a new grant and press G. Output shows `Guard active for 3.0 seconds.` and `Guard ended.` when it finishes. Stop the scene, remove the `ability.guard.extended` chip from Ability Tags, and save the defaults. Run the scene again and press G to see `Guard active for 1.5 seconds.` [Find a project tag](/api/classes/GameplayTag/methods/find) · [Check exact membership](/api/classes/GameplayTagContainer/methods/has_exact)
+
+For the Crimson Visual Script guard, add **Get Default Tags** from the On Activated event's `activation` pin. Set Field to Ability Tags. From the container result, add **Has Exact**. Click the Tag input on Has Exact and select `ability.guard.extended`. Connect execution from Print through Get Default Tags and Has Exact to Delay. Add a **Select** with Float literals `3.0` on True and `1.5` on False. Wire Has Exact's result to Condition and Select's result to Delay's Seconds input. Save the graph. Run `GuardTraining` again and compare the time from `Guard active.` to `Guard ended.` with the tag assigned and removed. [Select node](/visual-scripting/nodes/values/select) · [Wire native methods](/visual-scripting/reference/godot-calls#read-a-property-or-run-a-call)
+
+## Run abilities in a coordinated match
+
+Call `Game.bind_ability_system()` on each participant after mounting the actor's component in the game. The authority manages grants and starts, cancels, and clears their runs while the world is ready. A grant handle is local to the component that issued it. Bindings use the same ability authority rules with either attribute source. [Bind the ability system](/api/classes/Game/methods/bind_ability_system)
+
+Before play begins, register the same game command on participants with `requires_primary` enabled. A client can request the action with `await game.perform("guard", {})`. The handler runs on the authority. Use the verified `intent["character_id"]` to find the actor and its grant, then call `try_activate_ability()` on that component. Use a fresh actor component when starting a new match. [Register a command](/api/classes/Game/methods/register_command) · [Request an action](/api/classes/Game/methods/perform)

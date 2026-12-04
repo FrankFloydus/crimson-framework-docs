@@ -1,0 +1,159 @@
+---
+title: "Save and restore a checkpoint"
+description: "Save a safe room and its medkit count, then restore them from a checkpoint slot."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A checkpoint gives players a way to return to a saved world and continue with the progress they had there. In Crimson, a coordinated game saves the current world ID and the data the game registered for that session. It can mount the saved world and restore those records together. Use a campaign if you need that workflow. [Choose a game setup](/game-runtime#choose-how-worlds-progress)
+
+## Decide what belongs in the save
+
+| Part | In this example |
+| --- | --- |
+| World ID | `safe-room`, a stable name that identifies the scene even if its file moves. |
+| Store ID | `supplies`, the name of the state record that holds the medkit count. A store is a game-owned dictionary with a function that validates changes. |
+| Profile and slot | `campaign` and `safe-room`. The profile groups a player's saves. A slot can keep successive saved versions called generations. |
+
+The checkpoint stores persistent data such as counts, IDs, or plain records. A live node, a connection ID, or a camera belongs to a running session. To restore a character's state, save the values that let the game recreate it and apply those values when the saved world is ready.
+
+## Build the safe room and controls
+
+1. Create and save a `Node3D` scene for the safe room. An empty room works for this example because the separate menu displays the medkit count.
+2. In a new Main scene make a `Node` root with a `VBoxContainer` named `Menu`. Give Menu three buttons named `Save`, `Use`, and `Load`, and a label named `Status`. Set the button text to Save Checkpoint, Use Medkit, and Load Checkpoint.
+3. Attach the script below to the root. Assign the saved room to Safe Room Scene in the Inspector. The script takes the room's path from that asset so you can use your own folders and file names.
+
+Keep the menu outside the safe room so it stays available while the room reloads. [Game ownership](/game-runtime#what-boot-sets-up)
+
+## Save the room and its supplies
+
+Before starting the campaign, register `supplies` with [register_store()](/api/classes/TransactionCoordinator/methods/register_store). Use Medkit commits an update to that store. Save Checkpoint submits the current world and committed stores to a [SaveSlot](/api/classes/SaveSlot), and Load Checkpoint asks the slot to restore its latest usable generation. The two checkpoint buttons wait for the operation result before updating the status.
+
+```gdscript title="safe_room_checkpoint.gd" expandable
+extends Node
+
+const SAFE_ROOM_ID: StringName = &"safe-room"
+const PROFILE_ID: String = "campaign"
+const SLOT_ID: String = "safe-room"
+const SUPPLIES_STORE: String = "supplies"
+const MEDKITS: String = "medkits"
+const USE_MEDKIT: String = "use_medkit"
+const STARTING_MEDKITS: int = 1
+const MEDKIT_COST: int = 1
+
+@export var safe_room_scene: PackedScene
+
+@onready var _save_button: Button = $Menu/Save
+@onready var _use_button: Button = $Menu/Use
+@onready var _load_button: Button = $Menu/Load
+@onready var _status: Label = $Menu/Status
+
+var _stores: TransactionCoordinator
+var _checkpoint: SaveSlot
+
+
+func _ready() -> void:
+    _set_busy(true)
+    if safe_room_scene == null or safe_room_scene.resource_path.is_empty():
+        _status.text = "Assign a saved room scene in the Inspector."
+        return
+
+    var safe_room: WorldDefinition = WorldDefinition.at(
+        SAFE_ROOM_ID, safe_room_scene.resource_path
+    )
+    var game: Game = Game.campaign(safe_room).boot(self)
+    var booted: GameResult = game.boot_result()
+    if not booted.ok:
+        _status.text = booted.message
+        return
+
+    _stores = game.transactions()
+    var registered: Error = _stores.register_store(
+        SUPPLIES_STORE, {MEDKITS: STARTING_MEDKITS}, _prepare_supplies
+    )
+    if registered != OK:
+        _status.text = error_string(registered)
+        return
+
+    var started: GameResult = await game.play()
+    if not started.ok:
+        _status.text = started.message
+        return
+
+    _checkpoint = game.save_slot(PROFILE_ID, SLOT_ID)
+    _save_button.pressed.connect(_save_checkpoint)
+    _use_button.pressed.connect(_use_medkit)
+    _load_button.pressed.connect(_load_checkpoint)
+    _show_supplies("Safe room ready.")
+    _set_busy(false)
+
+
+func _save_checkpoint() -> void:
+    _set_busy(true)
+    var request: SaveRequest = _checkpoint.save().named("Safe room")
+    var saved: GameResult = await request.submit().wait_result()
+    _show_supplies("Checkpoint saved." if saved.ok else saved.message)
+    _set_busy(false)
+
+
+func _use_medkit() -> void:
+    var transaction: GameTransaction = _stores.begin()
+    var revision: int = _stores.get_store_revision(SUPPLIES_STORE)
+    var queued: Error = transaction.add_change(SUPPLIES_STORE, {USE_MEDKIT: true}, revision)
+    if queued != OK:
+        _show_supplies(error_string(queued))
+        return
+
+    var spent: Dictionary = _stores.commit(transaction)
+    _show_supplies("Used a medkit." if spent.ok else str(spent.get("message", "Use failed.")))
+
+
+func _load_checkpoint() -> void:
+    _set_busy(true)
+    var restored: GameResult = await _checkpoint.restore_latest().wait_result()
+    _show_supplies("Checkpoint loaded." if restored.ok else restored.message)
+    _set_busy(false)
+
+
+func _prepare_supplies(current: Dictionary, operations: Array, _context: Dictionary) -> Dictionary:
+    var saved_count: Variant = current.get(MEDKITS)
+    if saved_count is not int or saved_count < 0:
+        return {"ok": false, "message": "Invalid medkit count."}
+
+    var remaining: int = saved_count
+    for operation: Dictionary in operations:
+        if operation.get(USE_MEDKIT) != true or remaining < MEDKIT_COST:
+            return {"ok": false, "message": "No medkit available."}
+        remaining -= MEDKIT_COST
+
+    return {"ok": true, "state": {MEDKITS: remaining}}
+
+
+func _show_supplies(message: String) -> void:
+    var supplies: Dictionary = _stores.read_store(SUPPLIES_STORE)
+    _status.text = "%s  Medkits: %d" % [message, supplies[MEDKITS]]
+
+
+func _set_busy(busy: bool) -> void:
+    _save_button.disabled = busy
+    _use_button.disabled = busy
+    _load_button.disabled = busy
+```
+
+## Try the checkpoint
+
+| Do this | What you should see |
+| --- | --- |
+| Run Main. | Safe room ready, with one medkit. |
+| Click Save Checkpoint and wait for completion. | Checkpoint saved, with one medkit. |
+| Click Use Medkit. | Used a medkit, with zero medkits. |
+| Click Load Checkpoint. | Checkpoint loaded, with one medkit. |
+
+To confirm the save survived closing the game, stop and run Main again. Use the medkit first, then click Load Checkpoint without saving again. The count returns to one from the saved file. [Submit a save](/api/classes/SaveRequest/methods/submit) · [Restore the latest save](/api/classes/SaveSlot/methods/restore_latest)
+
+## Build a load menu or troubleshoot a save
+
+- List older generations with [history()](/api/classes/SaveSlot/methods/history). To load the exact row the player chose, pass its sequence and ID to [restore()](/api/classes/SaveSlot/methods/restore).
+- Keep world IDs and store IDs stable as your project changes. Register the same stores before restore and validate the saved records. Without an explicit restore validator, the coordinator calls the update function with an empty list of changes to check the saved state, as in this example. [Store registration](/api/classes/TransactionCoordinator/methods/register_store)
+- If a restore recovers a backup, Crimson reports it in Output. After verifying the recovered game, choose another slot if you want to preserve the recovered copy separately.
+- If a save reports `CommitUnknown`, inspect the exact attempt before submitting another one. Use its sequence and ID from the operation's stored result with the save coordinator's inspection request. [GameOperation result](/api/classes/GameOperation/properties/result) · [Inspect a generation](/api/classes/SaveCoordinator/methods/request_inspect_generation)

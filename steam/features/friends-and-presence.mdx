@@ -1,0 +1,68 @@
+---
+title: "Show friends and rich presence"
+description: "Open Steam profiles from a friend list, then show a localized game status."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A friend picker lets a player open a friend's Steam profile from your game. Rich Presence shares a short description of what the player is doing, such as waiting for a partner in the training room. Use the existing menu and Steam connection from [Connect to Steam](/steam/connect). Open a rendered build with the Overlay enabled for the profile test. [Valve's Overlay guide](https://partner.steamgames.com/doc/features/overlay) · [Valve's Rich Presence guide](https://partner.steamgames.com/doc/features/enhancedrichpresence)
+
+## 1. Pick a friend and open their profile
+
+Add an OptionButton named `Friends` and a Refresh Friends Button to `CanvasLayer/Menu`. Append this excerpt to `steam_room.gd`. Connect the button's `pressed` signal to `_refresh_friends` and the option picker’s `item_selected` signal to `_open_friend_profile`. Keep the underlying SteamID64 with each display entry because different accounts can share a display name. [SteamFriends.list()](/api/classes/SteamFriends/methods/list) · [SteamOverlay.open_profile()](/api/classes/SteamOverlay/methods/open_profile)
+
+```gdscript steam_room.gd
+@onready var _friend_options: OptionButton = $CanvasLayer/Menu/Friends
+var _friend_rows: Array[SteamFriend] = []
+
+
+func _refresh_friends() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    _friend_options.clear()
+    _friend_rows.clear()
+    var listed: SteamFriendsResult = _steam.friends().list()
+    if not listed.ok:
+        _status.text = listed.message
+        return
+    _friend_rows = listed.value
+    for friend: SteamFriend in _friend_rows:
+        var label: String = friend.display_name if not friend.display_name.is_empty() else friend.steam_id
+        _friend_options.add_item(label)
+    _friend_options.select(-1)
+    _status.text = "Choose a Steam friend." if not _friend_rows.is_empty() else "No Steam friends."
+
+
+func _open_friend_profile(friend_index: int) -> void:
+    if friend_index < 0 or friend_index >= _friend_rows.size():
+        return
+    var opened: Error = _steam.overlay().open_profile(_friend_rows[friend_index].steam_id)
+    _status.text = "Profile requested." if opened == OK else error_string(opened)
+```
+
+**Check.** Bring a test account with at least one Steam friend. Press Refresh Friends and choose a row. The friend's profile should appear in the Overlay. After closing it, you should be able to use the game menu again. The same Overlay service can open the store, a supported web page, a trade, or achievements. [SteamOverlay methods](/api/classes/SteamOverlay#methods) · [React to Overlay activation](/api/classes/SteamOverlay#activation_changed)
+
+## 2. Share the name of the current room
+
+Use [your own AppID](/steam/your-app) for this step. In Steamworks, publish a Rich Presence localization token named `#InPracticeRoom` with English text `Practicing in %room%`. Add Show Practice Status and Clear Practice Status buttons to the menu. Connect them to the handlers below. Steam substitutes `room` into the token and translates the surrounding phrase using the localization table. [SteamPresence.show()](/api/classes/SteamPresence/methods/show) · [Valve's localization setup](https://partner.steamgames.com/doc/features/enhancedrichpresence)
+
+```gdscript steam_room.gd
+const PRACTICE_PRESENCE: StringName = &"#InPracticeRoom"
+
+
+func _show_practice_status() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    var fields: Dictionary[String, String] = {"room": "Training Room"}
+    var requested: Error = _steam.presence().show(PRACTICE_PRESENCE, fields)
+    _status.text = "Practice status requested." if requested == OK else error_string(requested)
+
+
+func _clear_practice_status() -> void:
+    if _steam == null or not _steam.is_ready():
+        return
+    var cleared: Error = _steam.presence().clear()
+    _status.text = "Practice status cleared." if cleared == OK else error_string(cleared)
+```
+
+**Check.** Press Show Practice Status. From a second account that is friends with the first, look for `Practicing in Training Room` in the Steam friends UI. Clear it and check that the phrase disappears. Trigger these handlers from your real room enter and exit paths after the test. For one-click joining, a compatible live Game supplies the route. See the [joinable presence requirements](/api/classes/SteamPresence/methods/joinable) and [Steam launch command settings](https://partner.steamgames.com/doc/api/ISteamApps#GetLaunchCommandLine).

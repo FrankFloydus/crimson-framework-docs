@@ -1,0 +1,194 @@
+---
+title: Verify a Steam player on your backend
+description: "Verify the player’s Steam identity and license before opening a backend session."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Open a backend session only after Steam confirms who the player is and that their account owns your app. The game requests a Web API ticket and sends it to your backend. The backend verifies the ticket and license before attaching a Steam identity to the session.
+
+Keep the client from the [Steam room tutorial](/steam/connect). Use your game's existing HTTPS request handler to send the ticket and return the backend's decision.
+
+## Install the publisher addon
+
+Install the separate trusted publisher addon in a dedicated Godot project for your backend or operator tools. It provides classes such as `SteamPublisherHost` and can run in headless Godot without a signed-in Steam client. Install the standard addon in your game client. [Installation](/installation)
+
+## Resolve the publisher key on the backend
+
+Set [`publisher_key_ref`](/api/classes/SteamPublisherSettings/properties/publisher_key_ref) to the identifier your backend uses to look up the Steamworks key. Implement [`_resolve_secret()`](/api/classes/SteamPublisherHost/methods/_resolve_secret) to load that key from your backend's secret storage. The example below reads the process environment. Crimson resolves the secret per request and sends it to Valve in `X-WebAPI-Key` over verified TLS. Use a key with the Steamworks permissions required by your AppID and operations. Keep keys, encrypted ticket material, and ticket bytes out of client builds, logs, saves, and replays. [Valve publisher keys](https://partner.steamgames.com/doc/webapi_overview/auth)
+
+## Verify a player and their license
+
+Use your app's actual AppID and a test account licensed for that app. Both sides use the same audience, `game-profile` in this example. An audience identifies the service for which the client requests the ticket.
+
+### 1. Start the publisher
+
+In the backend project, attach this script to a persistent `Node`. Set `steam_app_id` to your app and supply `MY_GAME_STEAM_PUBLISHER_KEY` in the backend process environment. The script creates a [`SteamPublisherHost`](/api/classes/SteamPublisherHost) and calls [`SteamPublisher.boot(settings)`](/api/classes/SteamPublisher/methods/boot) once the host enters the tree.
+
+```gdscript
+extends Node
+
+class PublisherHost extends SteamPublisherHost:
+    const KEY_REFERENCE: StringName = &"MY_GAME_STEAM_PUBLISHER_KEY"
+
+    func _resolve_secret(reference: StringName) -> String:
+        if reference != KEY_REFERENCE:
+            return ""
+        return OS.get_environment(String(reference))
+
+const TICKET_AUDIENCE: String = "game-profile"
+
+@export var steam_app_id: int
+
+var _publisher: SteamPublisher
+
+
+func _ready() -> void:
+    if steam_app_id <= 0:
+        push_error("Assign your Steam AppID in the Inspector.")
+        return
+
+    var host: PublisherHost = PublisherHost.new()
+    add_child(host)
+
+    var settings: SteamPublisherSettings = SteamPublisherSettings.new()
+    settings.app_id = steam_app_id
+    settings.host = host
+    settings.publisher_key_ref = PublisherHost.KEY_REFERENCE
+
+    var started: SteamPublisherResult = SteamPublisher.boot(settings)
+    if not started.ok:
+        push_error("Steam publisher startup failed: %s" % started.message)
+        return
+
+    _publisher = started.value
+    print("Publisher ready for app ", steam_app_id)
+```
+
+**Check.** Run the backend scene and look for `Publisher ready for app` and your AppID. The first verification request exercises the key itself.
+
+### 2. Exchange a ticket for an identity
+
+Append this excerpt to `steam_room.gd`. Use the existing `_steam` attachment on your own AppID. In your sign-in flow, await `verify_with_backend(send_ticket)`. Supply your request function as `send_ticket`. It sends the bytes over HTTPS and returns whether the backend accepts the player.
+
+The script requests a [Web API ticket](/api/classes/SteamAuth/methods/web_ticket) for `game-profile`, checks [`ok`](/api/classes/SteamResult/properties/ok), sends the [ticket bytes](/api/classes/SteamWebTicket/methods/bytes), and [closes the ticket](/api/classes/SteamWebTicket/methods/close) when the exchange finishes.
+
+```gdscript
+const TICKET_AUDIENCE: String = "game-profile"
+
+func verify_with_backend(send_ticket: Callable) -> bool:
+    if _steam == null or not _steam.is_ready() or not send_ticket.is_valid():
+        return false
+
+    var auth: SteamAuth = _steam.auth()
+    if auth == null:
+        return false
+
+    var issued: SteamWebTicketResult = await auth.web_ticket(TICKET_AUDIENCE)
+    if not issued.ok or issued.value == null:
+        return false
+
+    var ticket: SteamWebTicket = issued.value
+    var payload: PackedByteArray = ticket.bytes()
+    if payload.is_empty():
+        ticket.close()
+        return false
+
+    var accepted: bool = await send_ticket.call(payload)
+    ticket.close()
+    return accepted
+```
+
+Append the next excerpt to the backend script. In the backend request handler, await `verify_player(ticket_bytes)` with the received bytes, and return whether you got an identity. Use the identity Steam verified to find the account in your backend. [Verify a Web API ticket](/api/classes/SteamPublisherAuth/methods/verify) · [SteamIdentity](/api/classes/SteamIdentity)
+
+```gdscript steam_backend.gd
+func verify_player(ticket_bytes: PackedByteArray) -> SteamIdentity:
+    if _publisher == null or ticket_bytes.is_empty():
+        return null
+    var verified: SteamIdentityResult = await _publisher.auth().verify(ticket_bytes, TICKET_AUDIENCE)
+    if not verified.ok:
+        return null
+    return verified.value
+```
+
+**Check.** Sign in and confirm your handler receives a verified identity. Temporarily change the client's audience and request a fresh ticket. The handler should reject it. Restore the original audience.
+
+### 3. Require a license before opening the session
+
+Replace the final line of `verify_player()` with the block below. Ticket verification identifies the player. The ownership query tells you whether the identified account has access to your AppID. A successful query can report that the account has no license. [Check ownership](/api/classes/SteamPublisherAuth/methods/owns_app)
+
+```gdscript steam_backend.gd
+    var identity: SteamIdentity = verified.value
+    var license: SteamAppOwnershipResult = await _publisher.auth().owns_app(identity, steam_app_id)
+    if not license.ok or not license.value.owns_app:
+        return null
+    return identity
+```
+
+**Check.** Open the backend session only if `verify_player()` returns an identity. The licensed test account should now open a session. If your publisher has access to a separate app for license testing, query that AppID with an account that lacks its license. Check that the ownership query succeeds with `owns_app` false.
+
+### 4. Verify an encrypted app ticket locally
+
+Use this alternative when your backend needs to verify the base game or DLC locally. Generate the app's SDK Auth key in Steamworks and install the encrypted-ticket library with the trusted addon. Return the raw app key from your host's `_resolve_encrypted_ticket_key()`. Before boot, assign `encrypted_ticket_key_ref` and `ownership_challenge_store` in the same settings. The store must match the app, request, and expected account, verify expiry, then mark the challenge used atomically. [Valve's encrypted app tickets](https://partner.steamgames.com/doc/features/auth) · [Resolve the key](/api/classes/SteamPublisherHost/methods/_resolve_encrypted_ticket_key) · [Consume a challenge](/api/classes/SteamOwnershipChallengeStore/methods/_consume)
+
+For example, if your backend uses environment variables for local testing, load the hex-encoded SDK Auth key from `MY_GAME_STEAM_TICKET_KEY`. Add this inside the existing `PublisherHost` class. Set `settings.encrypted_ticket_key_ref = PublisherHost.TICKET_KEY_REFERENCE` before the publisher boots. The publisher key from step 1 and the SDK Auth key are separate credentials.
+
+```gdscript steam_backend.gd
+    const TICKET_KEY_REFERENCE: StringName = &"MY_GAME_STEAM_TICKET_KEY"
+    const TICKET_KEY_HEX_LENGTH: int = 64
+
+    func _resolve_encrypted_ticket_key(reference: StringName) -> PackedByteArray:
+        if reference != TICKET_KEY_REFERENCE:
+            return PackedByteArray()
+        var key_hex: String = OS.get_environment(String(reference))
+        if key_hex.length() != TICKET_KEY_HEX_LENGTH or not key_hex.is_valid_hex_number():
+            return PackedByteArray()
+        return key_hex.hex_decode()
+```
+
+Have the backend generate and store a fresh, cryptographically random challenge for the request. Use this client excerpt to turn the challenge into an encrypted proof. Send the resulting bytes using your HTTPS request handler. Steam permits one pending encrypted-ticket request and applies its own rate limit. [Request an encrypted ticket](/api/classes/SteamAuth/methods/ownership_ticket)
+
+```gdscript steam_room.gd
+func make_ownership_proof(challenge: PackedByteArray) -> PackedByteArray:
+    var auth: SteamAuth = _steam.auth()
+    if auth == null:
+        return PackedByteArray()
+    var issued: SteamOwnershipTicketResult = await auth.ownership_ticket(challenge)
+    if not issued.ok:
+        push_warning(issued.message)
+        return PackedByteArray()
+    return issued.value.bytes()
+```
+
+Append this backend excerpt. Pass the challenge stored by the backend, and an empty array if you only want to check the base app. [Verify ownership locally](/api/classes/SteamPublisherAuth/methods/verify_ownership) · [SteamOwnership](/api/classes/SteamOwnership)
+
+```gdscript steam_backend.gd
+func check_owned_content(
+    ticket: PackedByteArray,
+    expected_challenge: PackedByteArray,
+    dlc_app_ids: PackedInt64Array
+) -> SteamOwnership:
+    var result: SteamOwnershipResult = _publisher.auth().verify_ownership(
+        ticket, expected_challenge, dlc_app_ids
+    )
+    if not result.ok or not result.value.app_owned:
+        return null
+    return result.value
+```
+
+**Check.** A fresh proof from the licensed account returns ownership. Reuse the same proof and check that the backend refuses it because its challenge has already been consumed. If you requested DLC checks, read the result with `owns_dlc(app_id)` for each requested DLC.
+
+## Process Steam Wallet orders
+
+Use the verified identity as the buyer. [Run a sandbox Wallet checkout](/steam/features/wallet)
+
+## Use other publisher services
+
+| Tutorial | What you will check |
+| --- | --- |
+| [Send a turn notification](/steam/features/notifications) | A Steam session shows whose turn it is and opens the correct match. |
+| [Grant a Steam item](/steam/features/publisher-inventory) | One backend award adds one token, including after retry. |
+| [Submit a server-verified score](/steam/features/publisher-leaderboards) | A completed training time appears on a trusted leaderboard. |
+| [Review and act on a Steam report](/steam/features/moderation) | A report can be reviewed and a denied sanction leaves access intact. |
+
+[Publisher API reference](/api/modules/steam-publisher)

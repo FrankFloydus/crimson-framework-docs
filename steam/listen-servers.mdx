@@ -1,0 +1,175 @@
+---
+title: Host and join a Steam lobby
+sidebarTitle: 3. Host and join a lobby
+description: "Add a training room, open a private lobby, and invite a second player from your existing Steam menu."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Keep `steam_room.tscn` and `steam_room.gd` from [Connect to Steam](/steam/connect). Add a training room to that menu. One player hosts the room and plays in it while the other joins. This is called a listen server.
+
+## Prepare the test scenes
+
+Create these two scenes in the same project. The room has a visible landmark, and the players spawn on either side of it.
+
+| Scene | What to create |
+| --- | --- |
+| `steam_level.tscn` | Use a `Node3D` root. Add a direct `Node3D` child named `SpawnPoints`, and add two `Marker3D` children under it at `(-2, 0, 0)` and `(2, 0, 0)`. Add a `MeshInstance3D` with a BoxMesh at `(0, 1, -5)` and a `DirectionalLight3D` to the root. |
+| `steam_player.tscn` | Use a `Node3D` root and add a `Camera3D` child at `(0, 1.6, 0)`. Keep its rotation at zero so it looks along negative Z. Crimson activates the local player's camera when the room mounts. |
+
+Run `steam_level.tscn` with F6 once. Check that the scene launches, then close it and return to `steam_room.tscn`. You will see the box from the player camera after hosting.
+
+## Host a private Steam game
+
+Add a Button named `Host` under `CanvasLayer/Menu`. Set its text to `Host` and turn on Disabled in the Inspector. The script will enable it after the game connects.
+
+Add these declarations to `steam_room.gd`. Assign both PackedScenes to Main in the Inspector and save `steam_room.tscn`.
+
+```gdscript steam_room.gd
+const TOTAL_SEATS: int = 2
+enum MenuState { OFFLINE, READY, BUSY, HOSTING, JOINED }
+
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+@onready var _host_button: Button = $CanvasLayer/Menu/Host
+
+var _game: Game
+var _state: MenuState = MenuState.OFFLINE
+```
+
+In `_ready()`, replace only `_steam = Steamworks.boot(self, settings)` with this block. The rest of the existing Steam connection check stays below it. Crimson now owns the Steam connection through `Game` and can use it to start lobbies.
+
+```gdscript steam_room.gd
+    if level_scene == null or player_scene == null:
+        _status.text = "Assign Level Scene and Player Scene."
+        return
+    _game = Game.configure(level_scene, player_scene).steam(settings, TOTAL_SEATS).boot(self)
+    var game_startup: GameResult = _game.boot_result()
+    if not game_startup.ok:
+        _status.text = game_startup.message
+        return
+    _steam = _game.steam()
+```
+
+At the end of `_ready()`, after `print(_status.text)`, add the following. This makes hosting available after local startup and the online check.
+
+```gdscript steam_room.gd
+    if not _steam.is_online():
+        return
+    _host_button.pressed.connect(_host)
+    _set_state(MenuState.READY)
+```
+
+Append these methods. `host()` opens a private lobby by default and prepares the world and player. `await` waits for the result while the menu stays responsive. The `BUSY` state disables the button while the attempt is in progress. [Configure Steam multiplayer](/api/classes/GameConfig/methods/steam) · [Host a game](/api/classes/Game/methods/host)
+
+```gdscript steam_room.gd
+func _host() -> void:
+    _set_state(MenuState.BUSY)
+    _status.text = "Opening a lobby…"
+    var result: GameResult = await _game.host()
+    _status.text = "Training room ready." if result.ok else result.message
+    _set_state(MenuState.HOSTING if result.ok else MenuState.READY)
+
+
+func _set_state(state: MenuState) -> void:
+    _state = state
+    _host_button.disabled = state != MenuState.READY
+```
+
+**Check.** Run `steam_room.tscn` with the [same local launch command](/steam/setup#launch-a-local-connection-check). Click Host. The status should change to `Training room ready.` and the box should appear from the host's camera. Close the game window before adding the next controls.
+
+## Invite and join
+
+### Send an invitation
+
+Add a Button named `Invite` under Menu. Set its text to `Invite` and turn on Disabled. Add this field beside `_host_button`.
+
+```gdscript steam_room.gd
+@onready var _invite_button: Button = $CanvasLayer/Menu/Invite
+```
+
+Add `_invite_button.pressed.connect(_invite)` to `_ready()`, immediately before `_set_state(MenuState.READY)`. Add `_invite_button.disabled = state != MenuState.HOSTING` at the end of `_set_state()`. Only a host with a ready lobby can send an invitation from this menu.
+
+```gdscript steam_room.gd
+func _invite() -> void:
+    var result: GameResult = _game.invite_friends()
+    _status.text = "Invite picker requested." if result.ok else result.message
+```
+
+**Check.** Relaunch, host, and click Invite. Steam's friend picker should open. `Invite picker requested.` means the call succeeded. Watching the picker open checks that the Overlay is working. If Steam is still initializing it, wait briefly and try again. [Open the invite picker](/api/classes/Game/methods/invite_friends) · [Overlay launch setup](/steam/setup#enable-the-overlay-for-a-development-launch)
+
+### Receive and accept it
+
+Add a Button named `Join` under Menu. Set its text to `Join invitation` and turn on Disabled. Add these fields with the other declarations.
+
+```gdscript steam_room.gd
+@onready var _join_button: Button = $CanvasLayer/Menu/Join
+var _offer: SteamInvite
+```
+
+Add these three lines to `_ready()`, after `_set_state(MenuState.READY)`. The signal catches new offers. Reading the pending offer also catches one Steam delivered before the menu connected the signal.
+
+```gdscript steam_room.gd
+    _join_button.pressed.connect(_join)
+    _game.invite_changed.connect(_show_invitation)
+    _show_invitation(_game.pending_invite())
+```
+
+Add `_join_button.disabled = state != MenuState.READY or _offer == null` at the end of `_set_state()`. Append these methods. Pass the invitation shown to the player so a replacement offer cannot silently send them to a different host. [Receive an invitation](/api/classes/Game#invite_changed) · [Accept the shown invitation](/api/classes/Game/methods/accept_invite)
+
+```gdscript steam_room.gd
+func _show_invitation(invitation: SteamInvite) -> void:
+    _offer = invitation
+    _join_button.text = "Join invitation"
+    if invitation != null and not invitation.from_steam_id.is_empty():
+        _join_button.text = "Join %s" % invitation.from_steam_id
+    _set_state(_state)
+
+
+func _join() -> void:
+    if _offer == null:
+        return
+    var confirmed: SteamInvite = _offer
+    _set_state(MenuState.BUSY)
+    _status.text = "Joining the lobby…"
+    var result: GameResult = await _game.accept_invite(confirmed)
+    _status.text = "Joined the training room." if result.ok else result.message
+    _set_state(MenuState.JOINED if result.ok else MenuState.READY)
+```
+
+**Check.** Set up a second Windows PC with the same project, Test Group, staged Godot copy, and AppID `480`. Sign into Steam with two different accounts that can invite one another. Launch both copies. Host on the first PC and choose the guest in the Steam friend picker. On the second PC, accept in Steam, return to the menu, and verify the Join button becomes enabled. Click it and look for `Joined the training room.` Both copies should show the same landmark from different spawn points. If no offer appears, check the AppID, Test Group, and whether the host is still in the lobby.
+
+## Leave and host again
+
+Add a Button named `Leave` under Menu. Set its text to `Leave` and turn on Disabled. Add `@onready var _leave_button: Button = $CanvasLayer/Menu/Leave` beside the other controls. Add `_leave_button.pressed.connect(_leave)` in `_ready()` before `_set_state(MenuState.READY)`, then add this line to `_set_state()`.
+
+```gdscript steam_room.gd
+    _leave_button.disabled = state != MenuState.HOSTING and state != MenuState.JOINED
+```
+
+Append the method below. `leave()` takes the player out of the world and returns them to the menu. When the host leaves, the listen server ends. [Leave a game](/api/classes/Game/methods/leave)
+
+```gdscript steam_room.gd
+func _leave() -> void:
+    var previous: MenuState = _state
+    _set_state(MenuState.BUSY)
+    var result: GameResult = await _game.leave()
+    _status.text = "Steam ready." if result.ok else result.message
+    _set_state(MenuState.READY if result.ok else previous)
+```
+
+**Check.** Repeat the join. Click Leave on the guest, then on the host. Each should see the 3D room disappear and the Host button become available again. Host once more to confirm this scene can start a fresh session.
+
+<Frame caption="The room menu under Spacewar, ready to host a new session.">
+  <img src="/images/steam/room-ready.png" alt="The training room menu shows Steam AppID 480 online, with Host active and Invite, Join invitation, and Leave disabled." />
+</Frame>
+
+### Find an open game
+
+Use the [public matchmaking lesson](/steam/features/public-matchmaking) to let players find an open match without an invitation.
+
+### Run a social lobby without a game
+
+Use the [social lobby lesson](/steam/features/social-lobby) to gather a group before anyone loads a world.
+
+[Previous · Connect to Steam](/steam/connect) · [Next · Unlock a Spacewar achievement](/steam/read-achievement)

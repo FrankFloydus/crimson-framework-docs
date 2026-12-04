@@ -1,0 +1,83 @@
+---
+title: "Debug a running graph"
+description: "Pause before a card runs, step through calls, and inspect the values reaching individual pins."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Pause a running graph to confirm which path reached an action, which scene instance ran it, and what values it received. Start the scene from the Godot editor so Crimson can show the paused graph.
+
+## Breakpoints
+
+Right-click an enabled execution card and choose Add Breakpoint, or select it and press F9. Run the scene and reproduce the event. When execution reaches the card, Crimson opens its graph and shows a Paused badge. The action has yet to run. For a data-only card, put the breakpoint on an action that reads its result and inspect Computed.
+
+| What you need to inspect | Where to pause |
+| --- | --- |
+| Arguments passed by the caller | The function call. |
+| A change to a variable | The setter. Read its input, step once, then inspect the variable. |
+| The path from a decision | The first action on the exit you want to observe. |
+
+## Control the next pause
+
+The graph toolbar shows debugger controls during play. Use the buttons or the following keys with the graph active while paused.
+
+| Control | Key | Where it pauses |
+| --- | --- | --- |
+| Continue | F5 | Runs until execution reaches another breakpoint or the game stops. |
+| Step Over | F10 | Runs the current card and pauses at the next card at the same level or in the caller. Use it to run a function or macro call as one step. |
+| Step In | F11 | Advances to the next card, entering the called function or macro when the current card starts one. |
+| Step Out | Shift+F11 | Finishes the current call and pauses at the caller's next card, if that path has another card. |
+
+If you need to stop inside a call, use Step In or add a breakpoint directly in the function or macro. A breakpoint inside a call can still stop execution when you use Step Over. The buttons become available when the running scene has supplied a paused graph frame. [Functions and macros](/visual-scripting/graph-language#package-behavior-for-reuse)
+
+## Trace an input through a function
+
+The figure shows a real pause inside `add_bonus`. Computed lists Amount as `42` and Result as `50`. The setter's incoming value is already `50`, while the local variable stays at `0` until the setter runs. The caller's Bonus watch shows Not evaluated. After Step Out, that watch can show the returned `50`.
+
+<Frame caption="Paused at Set running_total. The watch shows the incoming 50. The caller's Bonus remains unevaluated until the function returns.">
+  <img src="/images/visual-scripting/reference/paused-graph.png" alt="Real Godot graph paused inside add_bonus, with Set running_total selected and the input value 50 visible in the Debugger" />
+</Frame>
+
+If the return watch is wrong, observe the first place where it differs from the expected value. A wrong Amount points to the call input or its source. A correct sum with a wrong Bonus points to the local assignment or the wire into Return.
+
+## Read the paused state
+
+The debugger header identifies the card about to execute, the graph, and the scene instance. Check the instance when several scene nodes share one `.crimsonscript`. Drag the divider above Debugger to give it more height. Sections appear when data is available.
+
+| Section | What to look for |
+| --- | --- |
+| Watches | The pins you asked to keep visible while stepping. The card and pin names identify the source. |
+| Inputs | The values collected for the paused card, including a wire's source or the default set on the card. |
+| Computed | Results the graph evaluated while preparing the current step. |
+| Local Variables | Values for the current function or macro invocation. |
+| Instance Variables | Values belonging to the specific scene node running the script. |
+| Call Stack | The current graph invocation and its callers. Use it to see which path reached the pause. |
+
+Hover a captured value to see more detail. Object previews can include the scene path, and large values such as collections are summarized. Inspecting a pin reads the recorded snapshot without executing the graph again.
+
+Inputs can already contain the values that the paused action will read. For example, a Branch can show Condition as `false` before the action has routed execution. Computed can include producers visited to resolve those inputs. A data-only card elsewhere on the graph has no captured value until an action or producer needs it.
+
+### Keep a pin visible while stepping
+
+While paused, hover a pin for its recorded value. Right-click the pin and choose Watch Pin to keep it in Watches. Watch the value closest to the decision you are investigating. A Condition input tells you what reached Branch. A function call's output shows what came back to the caller. A pin inside the function shows its value when that invocation is on the call stack.
+
+Right-click a watched pin and choose Remove Watch, or use the remove button on its row. Removing a card or pin also removes its watch. Breakpoint markers and watch choices belong to the local editor project. [Verify a graph in an exported game](/visual-scripting/export)
+
+### Interpret a watch
+
+- Not evaluated means execution has yet to produce or read that pin's value in the active invocation. For example, watch a function result while paused before its call, then step over the call to produce it.
+- `null` is a captured value. It can be an unwired object input's default or the actual result sent through a wire.
+- Last value is a recorded value from an earlier step in an active invocation. A suspended caller can still show its last value while you step inside a function.
+- Outside this call stack means the graph invocation is outside the current pause. A watch inside a function can show this after you return to the caller.
+- Value not captured means the debugger's snapshot limits left that pin out. Narrow the investigation to the card that produces or consumes it and pause there.
+- Waiting for pause appears while the game runs or after it stops. Pin choices are remembered in the local editor project, and captured values are cleared after resume or stop.
+
+## Inspect a path that resumes later
+
+A breakpoint on Delay exposes Seconds before the timer starts. Step Over allows the game to run during the wait and pauses at the next execution card when the path resumes. Stopping the game cancels the pending path.
+
+For Await Signal, break on the wait to inspect its signal or target, then on the next action to check what arrived after the emitter fired. Make sure the emitter stays alive and has a way to emit after the wait starts. [Delay and Await Signal](/visual-scripting/godot-integration#pause-a-path-with-a-delay-or-signal)
+
+## Bypass a card temporarily
+
+For a card with a single execution input and output, right-click and choose Disable (Do Not Compile). A diagonal overlay marks the disabled card. When execution reaches it, Crimson continues to the next card. Consumers of its data outputs fall back to their own unwired defaults. Use Enable Compile to restore the card. This is a saved graph edit and also affects exports, so turn it back on before shipping if the action belongs in the game.

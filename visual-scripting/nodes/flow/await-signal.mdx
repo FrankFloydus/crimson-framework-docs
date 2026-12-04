@@ -1,0 +1,31 @@
+---
+title: "Await Signal"
+description: "Suspend a running path until the next emission of a Godot signal."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Await Signal when a path must wait for another object to finish. For a typed receiver, the picker offers an Await card named after the signal, such as Await Timeout.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/await-signal.png" alt="Generic Await Signal card with a Signal input and an Arguments output below the execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Starts waiting for the next emission. |
+| Signal | `Signal` input | Supplies the signal value on the generic Await Signal card. |
+| Target | Typed object input | Supplies the emitting object on a named Await card. |
+| Then | Execution output | Continues after the signal fires once. |
+| Arguments | `Array` output | On the generic card, supplies payload values in signal parameter order. |
+| *Signal parameters*, Sender | Typed data outputs | On the named card, supply the payload and its emitting object. |
+
+## Wait for a door’s motion timer
+
+From a one-shot Timer reference, add Start and Await Timeout so both cards target the same timer. Wire Start → Await Timeout → Print. The print runs once when `timeout` fires. Leave Start’s time argument at its default to use the timer’s Wait Time. [Godot Timer](https://docs.godotengine.org/en/4.7/classes/class_timer.html)
+
+## Know when the wait begins
+
+An emission that already happened is missed. An unavailable signal or emitter reports an error when the wait starts. If the emitter is a node leaving the tree, Crimson cancels the pending path. Use a top-level Event Graph path outside a loop and keep its owner active in the tree. [Delay](/visual-scripting/nodes/flow/delay) · [Bind a signal to start a fresh path](/visual-scripting/reference/godot-calls#bind-a-signal-to-the-right-instance)

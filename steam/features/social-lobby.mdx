@@ -1,0 +1,110 @@
+---
+title: "Make a social lobby"
+description: "Create a Steam meeting room that reports members and can exchange lobby chat."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A social lobby gives players somewhere to gather before they select a mission. It tracks Steam membership and small pieces of room information while the players are still in the menu. Use the same two copies of your Steam practice project as [Host and join on Steam](/steam/listen-servers). Leave any active practice match first. Steam allows one Crimson-managed lobby membership per account in this process. [SteamLobbies](/api/classes/SteamLobbies) · [Valve's lobby guide](https://partner.steamgames.com/doc/features/multiplayer/matchmaking)
+
+## 1. Open a room and show its members
+
+Add an Open Briefing button to the existing menu. Connect its `pressed` signal to `_open_briefing` after adding this excerpt to `steam_room.gd`. Choose a unique namespace for this test. The standalone Steam attachment shares the process connection and can own its own lobby. [Steamworks.boot()](/api/classes/Steamworks/methods/boot) · [SteamLobbyOptions](/api/classes/SteamLobbyOptions) · [SteamLobby.members_changed](/api/classes/SteamLobby#members_changed)
+
+```gdscript steam_room.gd
+const BRIEFING_NAMESPACE: StringName = &"replace-with-your-unique-briefing-group"
+const BRIEFING_SEATS: int = 2
+
+var _briefing_steam: Steamworks
+var _briefing: SteamLobby
+
+
+func _briefing_is_ready() -> bool:
+    if _briefing_steam == null:
+        _briefing_steam = Steamworks.boot(self, _settings())
+    if not _briefing_steam.is_ready():
+        _status.text = _briefing_steam.boot_result().message
+        return false
+    return true
+
+
+func _open_briefing() -> void:
+    if not _briefing_is_ready():
+        return
+    var options: SteamLobbyOptions = SteamLobbyOptions.configure()
+    options = options.in_namespace(BRIEFING_NAMESPACE).for_players(BRIEFING_SEATS)
+    options = options.with_visibility(SteamLobbyOptions.PUBLIC)
+    var opened: SteamLobbyResult = await _briefing_steam.lobbies().create(options).wait()
+    if not opened.ok:
+        _status.text = opened.message
+        return
+    _watch_briefing(opened.value)
+    var updated: Error = _briefing.edit().named("Night shift briefing").submit()
+    if updated != OK:
+        push_warning(error_string(updated))
+
+
+func _watch_briefing(briefing_lobby: SteamLobby) -> void:
+    _briefing = briefing_lobby
+    _briefing.members_changed.connect(_show_briefing_members)
+    _show_briefing_members(_briefing.members())
+
+
+func _show_briefing_members(people: Array[SteamLobbyMember]) -> void:
+    _status.text = "Briefing members: %d" % people.size()
+```
+
+**Check.** Press Open Briefing on the first PC and look for `Briefing members: 1`. Leave the app running at the menu.
+
+## 2. Join the briefing from another account
+
+Add a Find Briefing button and connect its `pressed` signal to the method below. Share the exact namespace with your tester. The guest searches for a social lobby in that group and reuses the same member display once it joins. [SteamLobbyQuery.social()](/api/classes/SteamLobbyQuery/methods/social) · [SteamLobbies.join()](/api/classes/SteamLobbies/methods/join)
+
+```gdscript steam_room.gd
+func _find_briefing() -> void:
+    if not _briefing_is_ready():
+        return
+    var search: SteamLobbyQuery = _briefing_steam.lobbies().query(BRIEFING_NAMESPACE).social()
+    var found: SteamListingsResult = await search.fetch()
+    if not found.ok or found.value.is_empty():
+        _status.text = "No briefing found." if found.ok else found.message
+        return
+    var joined: SteamLobbyResult = await _briefing_steam.lobbies().join(found.value[0]).wait()
+    if not joined.ok:
+        _status.text = joined.message
+        return
+    _watch_briefing(joined.value)
+```
+
+**Check.** Click Find Briefing on the second PC. Both copies see the count change to two and remain at the menu.
+
+## 3. Send a line of chat and leave
+
+Append the two button handlers below. Connect a Send Ready button to `_send_briefing_ready` and a Leave Briefing button to `_leave_briefing`. Add `_briefing.chat_received.connect(_show_briefing_chat)` at the end of `_watch_briefing()`. The send return value reports whether the request was queued. The signal carries the received line and its Steam member. [SteamLobby.send_chat()](/api/classes/SteamLobby/methods/send_chat) · [SteamLobby.chat_received](/api/classes/SteamLobby#chat_received) · [SteamLobby.leave()](/api/classes/SteamLobby/methods/leave)
+
+```gdscript steam_room.gd
+func _send_briefing_ready() -> void:
+    if _briefing == null:
+        return
+    var queued: Error = _briefing.send_chat("Ready for briefing.")
+    if queued != OK:
+        _status.text = error_string(queued)
+
+
+func _show_briefing_chat(sender: SteamLobbyMember, chat_text: String) -> void:
+    var sender_name: String = sender.display_name
+    if sender_name.is_empty():
+        sender_name = sender.steam_id
+    _status.text = "%s: %s" % [sender_name, chat_text]
+
+
+func _leave_briefing() -> void:
+    if _briefing == null:
+        return
+    var left: Error = _briefing.leave()
+    if left == OK:
+        _briefing = null
+    _status.text = "Left the briefing." if left == OK else error_string(left)
+```
+
+**Check.** Press Send Ready on the guest. Both copies should show the guest's name and `Ready for briefing.` Leave on the guest and check that the host's count returns to one. Add more room information with owner-set tags. Render player chat as plain text, and make changes to match state through the Game authority. [SteamLobbyEdit.tag()](/api/classes/SteamLobbyEdit/methods/tag) · [Set whether the room accepts joins](/api/classes/SteamLobby/methods/set_joinable)

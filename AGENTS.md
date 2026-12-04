@@ -1,37 +1,23 @@
-> **First-time setup**: Customize this file for your project. Prompt the user to customize this file for their project.
-> If you can run shell commands, run `mint instructions` before any Mintlify task. It prints current guidance for this CLI version. Check it before:
-> - building automations, CI, or scripts for these docs (Mintlify has built-in automations, Autopilot, and CI checks)
-> - changing who can read the docs, publishing, custom domains, or AI and agent features (MCP, llms.txt, skill.md, assistant)
->
-> If `mint` is not installed or says "Unknown command", run `npx mint@latest instructions`.
-> For broader Mintlify product knowledge, install the Mintlify skill: `npx skills add https://mintlify.com/docs`
+<!-- Copyright Francesco Di Blasi 2026 - All Rights Reserved -->
 
-# Documentation project instructions
+# Crimson Framework documentation
 
-## About this project
-
-- This is a documentation site built on [Mintlify](https://mintlify.com)
-- Pages are MDX files with YAML frontmatter
-- Configuration lives in `docs.json`
-- Use the Mintlify MCP server, `https://mcp.mintlify.com`, to edit content and settings via MCP
-- Use the Mintlify docs MCP server, `https://www.mintlify.com/docs/mcp`, to query information about using Mintlify via MCP
-
-## Terminology
-
-{/* Add product-specific terms and preferred usage */}
-{/* Example: Use "workspace" not "project", "member" not "user" */}
-
-## Style preferences
-
-{/* Add any project-specific style rules below */}
-
-- Use active voice and second person ("you")
-- Keep sentences concise — one idea per sentence
-- Use sentence case for headings
-- Bold for UI elements: Click **Settings**
-- Code formatting for file names, commands, paths, and code references
-
-## Content boundaries
-
-{/* Define what should and shouldn't be documented */}
-{/* Example: Don't document internal admin features */}
+- When working in the full workspace, also follow the documentation policy in [the workspace AGENTS.md](../AGENTS.md).
+- Edit this checkout as a standalone Git repository. Run Mintlify commands from the directory containing `docs.json`. Use `npx mint@latest instructions` and the relevant topic for current CLI guidance.
+- Start with the reader's goal. Explain what a feature does, why a game would use it, and when it is optional. Use plain language and define technical terms as needed. Keep the home page focused on what Crimson helps developers build.
+- Use Crimson Framework and Godot terms from the addon build documented in `README.md`. Put script identifiers and file paths in code spans. Use exact editor labels in regular text. Reserve bold for consequences or distinctions a reader needs to notice, and use headings and tables to organize routine labels. Use active voice and sentence case headings.
+- Use the implemented bindings, matching addon, and current demo to check example behavior. Document the authoring workflow the user chose for each feature. Write customer guides for the purchased addon and keep framework source, build, and repository download links out of public pages.
+- Keep **Docs** and **API Reference** as the two top-level tabs. Put articles and examples in **Docs** and the Godot class catalog in **API Reference**.
+- Link named Crimson APIs in guide prose to their owning class or member in **API Reference**. Provide a complete example for each workflow the guide covers.
+- When an example uses a script, make it copyable and state its dependencies and scene setup. Use explicit GDScript types, named constants for meaningful literal values, and top-level typed constants for preloaded scenes and assets.
+- Make each guide example runnable from the setup on its own page. List the scene, asset, and control requirements briefly. Use the reader's own scenes through Inspector assignments where that fits the workflow. When a script or launch command needs a fixed path, show how to create the file there. Label workflows that require the demo. Teach the steps in the order the reader uses them, explaining what each changes and what the reader should see. Use plain language and link to Godot's own docs for editor procedures.
+- Build tutorials around runnable checkpoints. Introduce one behavior at a time, explain why it is needed, and identify exactly where each code change goes. End each step with an action the reader can perform and a visible result to check before continuing. Put any optional complete source after the walkthrough or link to it from the reference.
+- Keep the solo and multiplayer quickstarts independent and small. Explain why solo boot can help a single-player game, what boot prepares, and what happens when the player starts the session. Give the reader a complete setup and a short way to check the result. Use screenshots of the running example or label illustrative views.
+- Order the Docs sidebar by framework domain. Introduce each domain's main concepts and classes, then lead into a small runnable example before advanced workflows.
+- In Visual Scripting, explain ownership, execution, and editor controls in the concept pages. Keep the project-building walkthrough in Tutorial. Give each illustrated node entry the actual editor card near the top, a pin table, and a focused wiring example where it clarifies the behavior.
+- Start Inventory with a working visible backpack and build toward drag and drop and other inventory workflows. Start **Steam Integration** with the module's purpose and a minimal connection check, then teach app services and multiplayer. Explain the difference between a Steam request being accepted and its effect being displayed or saved. Keep the Steam launch and AppID prerequisites with setup.
+- Organize the API Reference like Unity's Script Reference. Link from the module overview to its types and from each class to individual method and property pages. Include the signature, parameters, defaults, return value, and failure behavior where applicable. Use collapsible groups, clear breadcrumbs, and Mintlify's default current-page styling.
+- Give each reference example a concrete game or tool task. In one or two sentences, say when the code runs and what it does. Mention only prerequisites the script needs and link to the relevant Crimson guide for more context. Keep the script focused on the API it illustrates.
+- Use authored or shared examples. Avoid generating scripts from signatures or adding wrappers that only call the member. Mark excerpts as parts of the complete script.
+- Generate `api/classes/` and `api/modules/` using the command in `README.md`. Keep class and member descriptions in the framework class XML or, where that XML lacks prose, in `scripts/api-prose/`. Keep module descriptions in `scripts/api-module-prose.json`, shared examples in `scripts/api-workflow-examples/`, and individual examples in `scripts/api-member-examples.json`. Use the generator to check coverage and avoid hand edits to generated pages.
+- Validate the Mintlify build, internal links, anchors, and sidebar behavior. Check scripts against the matching addon, run representative examples, and report which flows still need live verification.

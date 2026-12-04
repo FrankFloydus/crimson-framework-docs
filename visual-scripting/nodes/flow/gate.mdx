@@ -1,0 +1,29 @@
+---
+title: "Gate"
+description: "Allow or block a path until another event changes the gate."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Gate to allow an event to run only while a control state is open.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/gate.png" alt="Gate card with In, Open, Close, Toggle, Start Closed, and one outgoing execution arrow" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Runs Then while the gate is open. A closed gate stops this path. |
+| Open | Execution input | Opens the gate for future arrivals. |
+| Close | Execution input | Closes the gate for future arrivals. |
+| Toggle | Execution input | Reverses the open or closed state. |
+| Start Closed | `bool` input | Defaults to true. Supplies the starting state before the card has an established state. |
+| Then | Execution output | Runs when In arrives at an open gate. |
+
+## Lock and unlock a console
+
+Connect the Use console button’s On Pressed to Gate → In and the lock button’s On Pressed to Gate → Toggle. With Start Closed checked, the first use is blocked. The first toggle allows later uses to reach Then. The next toggle blocks them again.
+
+Open, Close, and Toggle change state for this card on this script instance. They leave Then untouched. Use [Do N](/visual-scripting/nodes/flow/do-n) when you need a quota.

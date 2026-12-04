@@ -1,0 +1,59 @@
+---
+title: "Pin colors and shapes"
+description: "Identify execution, data types, enums, arrays, and dictionaries from their graph sockets."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Read the socket's shape first. An arrow carries execution, a circle carries a single value, and a grid or list mark carries a collection or enum. A connected arrow or circle fills in. Hover a socket or its label for the exact type, including the class of an object reference. Several types share a color.
+
+## Execution and single values
+
+The icon column shows sockets captured from Godot. Hex values identify the editor palette. Details such as the hollow center and hover highlight change with socket state.
+
+| Socket | Type | Palette | What it carries |
+| --- | --- | --- | --- |
+| <img src="/images/visual-scripting/nodes/pin-execution.png" alt="Pale arrow" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Execution | `#CCCED8` | A path to the next action. |
+| <img src="/images/visual-scripting/nodes/pin-bool.png" alt="Red circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `bool` | `#E0636B` | True or false. |
+| <img src="/images/visual-scripting/nodes/pin-int.png" alt="Teal circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `int` | `#69C9BF` | A whole number. |
+| <img src="/images/visual-scripting/nodes/pin-float.png" alt="Green circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `float` | `#9BCF6D` | A number that can have a fractional part. |
+| <img src="/images/visual-scripting/nodes/pin-string.png" alt="Pink circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `String` | `#D775B7` | Text. |
+| <img src="/images/visual-scripting/nodes/pin-name.png" alt="Purple circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `StringName` | `#B78DCF` | A name identifying a member, action, or other named value. |
+| <img src="/images/visual-scripting/nodes/pin-path.png" alt="Mauve circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `NodePath` | `#C99ACB` | A path to a scene node or property. |
+| <img src="/images/visual-scripting/nodes/pin-object.png" alt="Blue circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Object references | `#71A7E4` | A node, resource, or other object. The tooltip identifies the class, such as `Camera3D` or `PackedScene`. |
+| <img src="/images/visual-scripting/nodes/pin-vector.png" alt="Gold circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Vectors and bounds | `#E2BD62` | `Vector2`, `Vector3`, `Vector4`, their integer forms, `Rect2`, `Rect2i`, `Plane`, and `AABB`. |
+| <img src="/images/visual-scripting/nodes/pin-transform.png" alt="Copper circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Transforms and orientation | `#DE9764` | `Transform2D`, `Transform3D`, `Projection`, `Basis`, and `Quaternion`. |
+| <img src="/images/visual-scripting/nodes/pin-color.png" alt="Peach circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `Color` | `#ECC187` | Red, green, blue, and alpha channels. |
+| <img src="/images/visual-scripting/nodes/pin-rid.png" alt="Light blue circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `RID` | `#83B6CB` | A handle to a resource managed by a Godot server. |
+| <img src="/images/visual-scripting/nodes/pin-callable.png" alt="Lilac circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `Callable` | `#C498E2` | A callable method or function. |
+| <img src="/images/visual-scripting/nodes/pin-signal.png" alt="Rose circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `Signal` | `#E58C97` | A reference to a signal. |
+| <img src="/images/visual-scripting/nodes/pin-variant.png" alt="Gray circle" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `Variant` | `#A2A4AE` | A value whose type can vary. |
+
+## Enums and collections
+
+| Socket | Type | How to read it |
+| --- | --- | --- |
+| <img src="/images/visual-scripting/nodes/pin-enum.png" alt="Pink list of three rows" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Enum | A list mark in `#E497CE`. Hover to see the enum's name. |
+| <img src="/images/visual-scripting/nodes/pin-array.png" alt="Violet four-cell grid" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `Array` | A four-cell grid. The generic array color is `#9494ED`. |
+| <img src="/images/visual-scripting/nodes/pin-array-string.png" alt="Pink four-cell grid" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Array with a visible element color | The grid can take on the element color. Here Make Array has a `String` input, so its result icon is pink. |
+| <img src="/images/visual-scripting/nodes/pin-packed.png" alt="Violet four-cell grid" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Packed array | Packed types such as `PackedStringArray` use the collection grid and `#9494ED`. Hover to tell them apart. |
+| <img src="/images/visual-scripting/nodes/pin-dictionary.png" alt="Orange two-column mark" width="32" height="22" className="!m-0 !inline-block align-middle" /> | `Dictionary` | The smaller cells at left represent keys. The larger cells at right represent values. The generic dictionary color is `#ECA36E`. |
+| <img src="/images/visual-scripting/nodes/pin-dictionary-string-int.png" alt="Small pink key cells and larger teal value cells" width="32" height="22" className="!m-0 !inline-block align-middle" /> | Dictionary with visible key and value colors | The columns can use independent colors. Here Make Dictionary uses pink `String` keys and teal `int` values. |
+
+Collection marks also appear beside declarations and in the type controls. When the graph can infer a collection's types, its sockets use the element color or separate key and value colors along the connection path. Hover the socket to check the inferred type. [Collection declarations](/visual-scripting/declarations) · [Collection operations](/visual-scripting/reference/values-and-collections)
+
+<Frame caption="The two result sockets show a pink String array and a dictionary with pink String keys and teal int values.">
+  <img src="/images/visual-scripting/nodes/pin-collection-examples.png" alt="Complete Make Array and Make Dictionary cards showing collection shape and color." />
+</Frame>
+
+## Headers and wires
+
+| Header tint | Role | Example |
+| --- | --- | --- |
+| Wine | Start an execution path from an event. | [On Ready](/visual-scripting/nodes/graph/on-ready) |
+| Violet | Run a call or an action. | [Call a function](/visual-scripting/nodes/graph/call-function) |
+| Green | Read or compute a value. | [Get a Property](/visual-scripting/nodes/godot/get-property) |
+| Teal | Direct execution or indicate a control operation. | [Branch](/visual-scripting/nodes/flow/branch) |
+| Blue | Run a Custom Script body. | [Custom Script](/visual-scripting/nodes/graph/custom-script) |
+
+Variable nodes can use a type-colored accent. Use the pin tooltip to confirm the value accepted or produced by each socket. Use Neutral Wire Colors changes the data wires and keeps the socket colors. [Graph Tools](/visual-scripting/graph-tools)

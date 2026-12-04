@@ -1,0 +1,103 @@
+---
+title: "Use Steam's keyboard and device settings"
+description: "Read a hardware hint, edit a callsign with the Steam keyboard, and check the SteamVR dashboard."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Steam's device information to choose initial settings and to offer text entry on controller-driven systems. The player can keep their saved settings. The headset and keyboard functions are available according to the Steam client, platform, and launch. [Valve's Steam utilities](https://partner.steamgames.com/doc/api/ISteamUtils)
+
+Start with the room from [Connect with Spacewar](/steam/connect). Use the actual device to verify its hardware family. For the keyboard steps, launch a rendered game through Steam with its supported Overlay mode. Use Big Picture for the modal text-entry exercise.
+
+## 1. Read Steam's hardware and preset hints
+
+Add the following function to `steam_room.gd` and call it near the end of `_ready()` after Steam is ready. Keep these values as hints so the game can still choose a default when the Steam client has no suggestion. [SteamDevice.hardware()](/api/classes/SteamDevice/methods/hardware) · [SteamDevice.recommended_preset()](/api/classes/SteamDevice/methods/recommended_preset) · [SteamDevice.is_proton()](/api/classes/SteamDevice/methods/is_proton)
+
+```gdscript
+func _show_device_hint() -> void:
+    var device: SteamDevice = _steam.device()
+    if device == null or not device.is_available():
+        _status.text = "Steam device hints are unavailable."
+        return
+    if device.hardware() == SteamDevice.HARDWARE_STEAM_DECK:
+        _status.text = "Steam Deck detected."
+    else:
+        _status.text = "Steam reports hardware family %d." % device.hardware()
+    print("Steam preset hint: %d. Proton: %s" % [device.recommended_preset(), device.is_proton()])
+```
+
+Try it. Run it on a desktop, then compare with a Steam Deck running the same project if you have access to one. The status and Output show what Steam reported. Compare the numeric values with the [hardware and preset enums](/api/classes/SteamDevice#constants-and-enums).
+
+For a support screen that reports Steam's own interface language and whether the Overlay has initialized, add this function and call it after `_show_device_hint()`. Read `SteamUtils` again at the point you open an Overlay feature, since the Overlay can finish starting after the first frame. The Steam client's interface language can differ from the game's configured language. [SteamUtils.ui_language()](/api/classes/SteamUtils/methods/ui_language) · [SteamUtils.is_overlay_ready()](/api/classes/SteamUtils/methods/is_overlay_ready) · [SteamApps.current_language()](/api/classes/SteamApps/methods/current_language)
+
+```gdscript
+func _log_steam_client_details() -> void:
+    var utils: SteamUtils = _steam.utils()
+    if utils == null or not utils.is_available():
+        print("Steam client details unavailable.")
+        return
+    print("Steam UI language: %s. Overlay ready: %s" % [utils.ui_language(), utils.is_overlay_ready()])
+```
+
+## 2. Open the keyboard beside a callsign field
+
+Add a LineEdit named `Callsign` and a Button named `Keyboard` under `CanvasLayer/Menu`. Give the button the text “Open Steam keyboard.” Add the next excerpt and call `_set_up_callsign_keyboard()` near the end of `_ready()`. Steam needs the focused field to position its keyboard and send the key input to it. [SteamDevice.show_keyboard_for()](/api/classes/SteamDevice/methods/show_keyboard_for)
+
+```gdscript
+func _set_up_callsign_keyboard() -> void:
+    var keyboard: Button = $CanvasLayer/Menu/Keyboard
+    keyboard.pressed.connect(_open_callsign_keyboard)
+
+
+func _open_callsign_keyboard() -> void:
+    var field: LineEdit = $CanvasLayer/Menu/Callsign
+    field.grab_focus()
+    var device: SteamDevice = _steam.device()
+    if device == null:
+        _status.text = "Type directly in the callsign field."
+        return
+    var result: Error = device.show_keyboard_for(field)
+    _status.text = "Enter your callsign." if result == OK else "Type directly in the callsign field."
+```
+
+Try it. Press Open Steam keyboard. On a supported launch, type with Steam's keyboard and verify that the letters appear in the same LineEdit. Change focus to another control and observe the keyboard dismiss. With a physical keyboard, the focused field remains usable if the Steam request fails.
+
+## 3. Ask Steam for a submitted value
+
+Keep the same field. Add the function below and change the button connection in `_set_up_callsign_keyboard()` from `_open_callsign_keyboard` to `_edit_callsign_in_dialog`. The modal dialog handles its own text. Your script applies the value only after the player submits it. [SteamDevice.enter_text()](/api/classes/SteamDevice/methods/enter_text) · [SteamTextEntry](/api/classes/SteamTextEntry)
+
+```gdscript
+const CALLSIGN_LIMIT: int = 24
+
+
+func _edit_callsign_in_dialog() -> void:
+    var device: SteamDevice = _steam.device()
+    var field: LineEdit = $CanvasLayer/Menu/Callsign
+    if device == null:
+        field.grab_focus()
+        return
+    var result: SteamTextEntryResult = await device.enter_text("Callsign", field.text.left(CALLSIGN_LIMIT), CALLSIGN_LIMIT)
+    if not result.ok:
+        _status.text = result.message
+        return
+    if result.value.submitted:
+        field.text = result.value.text
+```
+
+Try it. Submit a new callsign in the Steam dialog and check that the field changed. Open the dialog again and cancel after editing. The submitted callsign should remain in the field.
+
+## Check the VR dashboard from a headset
+
+In a SteamVR test build, wire a menu button to the following excerpt. `is_running_in_vr()` checks Steam's VR mode. Use Godot's OpenXR setup to initialize the headset and track controls in your game. [SteamDevice.is_running_in_vr()](/api/classes/SteamDevice/methods/is_running_in_vr) · [SteamDevice.open_vr_dashboard()](/api/classes/SteamDevice/methods/open_vr_dashboard) · [Godot OpenXR setup](https://docs.godotengine.org/en/4.7/tutorials/xr/setting_up_xr.html)
+
+```gdscript
+func _open_steam_vr_menu() -> void:
+    var device: SteamDevice = _steam.device()
+    if device == null or not device.is_running_in_vr():
+        _status.text = "Steam is outside VR mode."
+        return
+    var result: Error = device.open_vr_dashboard()
+    _status.text = "SteamVR dashboard requested." if result == OK else error_string(result)
+```
+
+Try it. On desktop, check for the VR mode message. With SteamVR active, verify the dashboard appears in the headset. A successful request and the visible dashboard are two separate checks.

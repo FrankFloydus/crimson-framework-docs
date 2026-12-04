@@ -1,0 +1,78 @@
+---
+title: Steam feature tutorials
+sidebarTitle: Choose a feature
+description: "Add one Steam feature at a time to your connected Godot project."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Add a single feature to the game you built in the [Steam training room tutorial](/steam/overview#build-a-steam-training-room). Start each feature lesson from the checkpoint it links to. You can keep a separate copy of the room per feature. When you combine features in your game, put their setup calls in the same `_ready()` method and combine any `_process()` code into one method. Each lesson tells you which AppID and accounts you can use and what to check in Godot or Steam.
+
+## Progression and player data
+
+- [Track stats and achievement progress](/steam/features/stats). Read a game stat, report progress, and submit changes at the end of a match.
+- [Show and submit leaderboard scores](/steam/features/leaderboards). Display a board and check where a new score ranks.
+- [Sync a training profile](/steam/features/cloud). Save on one computer and load the same file on another.
+- [Publish and install a Workshop item](/steam/features/workshop). Browse community items, then test your own private upload.
+- [Show Steam-owned items](/steam/features/inventory). Read the item catalog and the player's account inventory.
+- [Read app information and install DLC](/steam/features/apps). Inspect the running app and distinguish ownership from installation.
+
+## Multiplayer and social
+
+- [Find a public game](/steam/features/public-matchmaking). Discover a lobby and wait for the join result.
+- [Make a social lobby](/steam/features/social-lobby). Gather players and share lobby data before loading a world.
+- [Show friends and rich presence](/steam/features/friends-and-presence). Display friends, publish a status, and open Steam's Overlay.
+- [Fill a seat with Steam Parties](/steam/features/parties). Advertise an open place in a party with a Steam beacon.
+- [Test push-to-talk](/steam/features/voice). Capture and decode microphone audio while the player holds a button.
+- [Inspect a Steam connection](/steam/features/steam-networking). Check relay readiness and inspect the route Steam chose.
+- [Open a Steam socket](/steam/features/sockets). Connect a pair of peers and exchange a packet.
+- [Send a scoped Steam message](/steam/features/messages). Exchange a small message on a separate channel.
+- [Run a dedicated Steam server](/steam/dedicated-servers). Keep the room online without a player hosting it.
+- [Verify an inventory item on a server](/steam/features/inventory-proof). Check a signed item selection for an authenticated player.
+
+## Controls, recording, and media
+
+- [Read a Steam Input action](/steam/features/input). Use a controller binding and display a Steam glyph.
+- [Use Steam's keyboard and device settings](/steam/features/device). Show text entry and detect the device or mode Steam reports.
+- [Invite a Remote Play Together guest](/steam/features/remote-play). Let a remote guest use the host's local co-op controls.
+- [Save a Steam screenshot](/steam/features/screenshots). Trigger a capture and verify it in Steam.
+- [Mark a Steam recording](/steam/features/timeline). Find a gameplay event when scrubbing a recording.
+- [Show an in-game web panel](/steam/features/web-surface). Load a page and display its Steam browser texture.
+- [Add Steam playback controls](/steam/features/music). Check the playback availability reported by the installed Steam client.
+- [Show Steam broadcast status](/steam/features/video). Report whether Steam sees a live broadcast.
+
+## Backend, commerce, and diagnostics
+
+- [Verify a player and their license](/steam/publisher). Exchange a client ticket for server-verified identity and app ownership.
+- [Process a Steam Wallet order](/steam/features/wallet). Follow a purchase from request through verified delivery.
+- [Send a game notification](/steam/features/notifications). Track when a turn belongs to another player.
+- [Manage account inventory on a backend](/steam/features/publisher-inventory). Check an account and grant a test item from trusted code.
+- [Manage leaderboard definitions](/steam/features/publisher-leaderboards). Work with your own app's leaderboard configuration.
+- [Review a cheat report](/steam/features/moderation). Route evidence and moderation decisions through your trusted backend.
+- [Read a web response](/steam/features/http). Send an HTTPS request and check the HTTP result.
+- [Capture Steam SDK diagnostics](/steam/features/diagnostics). Read Steam messages that can explain SDK failures.
+- [Test direct launch and Steam DRM](/steam/shipping#check-direct-launch). Test what happens when a player starts an installed executable directly.
+
+## Use the attachment you already have
+
+Examples that start at [Connect to Steam](/steam/connect) use `_steam`, the tutorial's `Steamworks` attachment, and `_status`, its menu label. Lessons built on [Host and join a lobby](/steam/listen-servers) also have `_game`. The room gets Steam from `game.steam()`. A solo game or tool can use `Steamworks.boot()` as in the connection lesson. Use these services on Godot's main thread. Check that an accessor returned a service before using it, and check a result's `ok` before reading its `value`. [Steamworks](/api/classes/Steamworks) · [SteamResult](/api/classes/SteamResult)
+
+If `runtime_lost` fires, wait until the signal handler returns before booting a new standalone attachment, then get fresh service references. Steam going offline can leave the local attachment available for cached reads. [Steamworks runtime loss](/api/classes/Steamworks#runtime_lost) · [Troubleshoot a Steam test](/steam/testing)
+
+## Common starting points
+
+### Open the Steam Overlay
+
+Follow the [friends and presence lesson](/steam/features/friends-and-presence) to open Steam UI from the game and handle the player returning to the menu.
+
+### Unlock an achievement
+
+Follow the [Spacewar unlock](/steam/read-achievement) to earn Winner and confirm it persists. Then [award an achievement you define](/steam/add-achievement).
+
+### Record progression
+
+Follow [Track stats and achievement progress](/steam/features/stats) to read Steam's cache, show a progress popup, and submit a batch.
+
+### Save a profile to Cloud
+
+Follow [Sync a training profile with Steam Cloud](/steam/features/cloud) to verify a full write and read between devices signed in to the same Steam account.

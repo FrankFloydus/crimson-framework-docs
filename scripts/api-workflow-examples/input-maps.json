@@ -1,0 +1,19 @@
+[
+  {
+    "title": "Enable a horn while the player drives",
+    "setup": "Create a scene with a Node root and a visible Label child named Status. Attach this script to the root and run the scene. Press E to enable the Vehicle map and H to see Honk! on the label. Press E again to disable the horn. The code creates both maps and their bindings.",
+    "code": "extends Node\n\nconst GAMEPLAY_MAP: StringName = &\"Gameplay\"\nconst VEHICLE_MAP: StringName = &\"Vehicle\"\nconst TOGGLE_VEHICLE: StringName = &\"toggle_vehicle\"\nconst HORN: StringName = &\"horn\"\nconst TOGGLE_SLOT: StringName = &\"toggle_vehicle/key\"\nconst HORN_SLOT: StringName = &\"horn/key\"\nconst STATUS_PATH: NodePath = ^\"Status\"\n\n@onready var _status: Label = get_node(STATUS_PATH) as Label\nvar _controls: Controls\n\n\nfunc _ready() -> void:\n    var button_action: InputAction = InputAction.create(InputAction.BUTTON)\n    var gameplay: InputActionMap = InputActionMap.create(GAMEPLAY_MAP)\n    gameplay.display_name = \"On Foot\"\n    var vehicle: InputActionMap = InputActionMap.create(VEHICLE_MAP)\n    vehicle.display_name = \"Vehicle\"\n\n    var enter_vehicle: InputActionMapping = gameplay.add_action(TOGGLE_VEHICLE, button_action)\n    enter_vehicle.add_binding(_key_binding(TOGGLE_SLOT, KEY_E))\n    var horn: InputActionMapping = vehicle.add_action(HORN, button_action)\n    horn.add_binding(_key_binding(HORN_SLOT, KEY_H))\n\n    var layout: InputLayout = InputLayout.create().with_map(gameplay).with_map(vehicle)\n    var layout_error: Error = layout.validate()\n    if layout_error != OK:\n        push_error(\"Invalid vehicle controls: %s\" % error_string(layout_error))\n        return\n\n    _controls = Controls.boot(self, layout)\n    if _controls == null or not _controls.is_ready():\n        push_error(\"Could not start vehicle controls.\")\n        return\n\n    var toggle_error: Error = _controls.on_press(TOGGLE_VEHICLE, _toggle_vehicle)\n    var horn_error: Error = _controls.on_press(HORN, _sound_horn)\n    if toggle_error != OK or horn_error != OK:\n        push_error(\"Could not register the vehicle input callbacks.\")\n        return\n\n    _status.text = \"On foot. Press E to drive.\"\n\n\nfunc _key_binding(slot_id: StringName, physical_key: Key) -> InputBinding:\n    var key_event: InputEventKey = InputEventKey.new()\n    key_event.physical_keycode = physical_key\n    var binding: InputBinding = InputBinding.new()\n    binding.id = slot_id\n    binding.event = key_event\n    return binding\n\n\nfunc _toggle_vehicle() -> void:\n    var driving: bool = not _controls.is_map_enabled(VEHICLE_MAP)\n    var result: Error = _controls.set_map_enabled(VEHICLE_MAP, driving)\n    if result != OK:\n        push_error(\"Could not switch vehicle controls: %s\" % error_string(result))\n        return\n\n    _status.text = \"Driving. Press H to honk.\" if driving else \"On foot. Press E to drive.\"\n\n\nfunc _sound_horn() -> void:\n    _status.text = \"Honk!\"\n",
+    "members": [
+      "InputAction.methods.create",
+      "InputActionMap.methods.create",
+      "InputActionMap.methods.add_action",
+      "InputActionMap.properties.display_name",
+      "InputActionMapping.methods.add_binding",
+      "InputBinding.properties.id",
+      "InputBinding.properties.event",
+      "InputLayout.methods.with_map",
+      "InputLayout.methods.validate",
+      "Controls.methods.set_map_enabled"
+    ]
+  }
+]

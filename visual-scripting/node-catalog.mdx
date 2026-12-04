@@ -1,0 +1,119 @@
+---
+title: "Node catalog"
+description: "Find illustrated node entries by name or by the job they do."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Choose what the graph needs to do. Illustrated entries show the card, its pin types and defaults, and where it fits in an execution path. Open the picker from the canvas to search by name or drag from a typed pin to find compatible operations. [Graph workspace](/visual-scripting/editor) · [Pin colors and shapes](/visual-scripting/pin-colors)
+
+## Lifecycle events
+
+| Node | Use |
+| --- | --- |
+| [On Enter Tree](/visual-scripting/nodes/graph/on-enter-tree) | React when the owner enters the active scene tree. |
+| [On Ready](/visual-scripting/nodes/graph/on-ready) | Initialize a node once its children are ready. |
+| [On Process](/visual-scripting/nodes/graph/on-process) | Update presentation or other per-frame behavior using elapsed time. |
+| [On Physics Process](/visual-scripting/nodes/graph/on-physics-process) | Apply motion or run simulation logic on physics ticks. |
+| [On Exit Tree](/visual-scripting/nodes/graph/on-exit-tree) | React as the owner leaves the scene tree. |
+
+## Input events and queries
+
+| Node | Use |
+| --- | --- |
+| [On Input](/visual-scripting/nodes/graph/on-input) | Receive an input event early in Godot's dispatch. |
+| [On Shortcut Input](/visual-scripting/nodes/graph/on-shortcut-input) | Receive a shortcut event that reached Godot's shortcut stage. |
+| [On Unhandled Key Input](/visual-scripting/nodes/graph/on-unhandled-key-input) | Receive a key event that earlier handlers left unhandled. |
+| [On Unhandled Input](/visual-scripting/nodes/graph/on-unhandled-input) | Let UI handle input before a gameplay path gets it. |
+| [Is Action Just Pressed](/visual-scripting/nodes/godot/is-action-just-pressed) | Read the start of a Godot Input Map action. |
+| [Input state queries](/visual-scripting/reference/resources-and-input#state-query-pins-and-defaults) | Read press, release, strength, axis, and vector values. |
+
+## Signals and waits
+
+| Node | Use |
+| --- | --- |
+| [Listen to a Signal](/visual-scripting/nodes/godot/listen-signal) | Start a path when a Godot object emits a signal. |
+| [Custom Event and Emit](/visual-scripting/nodes/graph/custom-event) | Send typed values to an Event Graph entry. |
+| [Delay](/visual-scripting/nodes/flow/delay) | Resume after a duration. |
+| [Await Signal](/visual-scripting/nodes/flow/await-signal) | Resume on the next signal emission. |
+
+## Decisions and loops
+
+| Node | Use |
+| --- | --- |
+| [Branch](/visual-scripting/nodes/flow/branch) | Follow one Boolean exit. |
+| [Select](/visual-scripting/nodes/values/select) | Choose one of two data values. |
+| [Switch](/visual-scripting/nodes/flow/switch) | Match a value against cases. |
+| [Switch on Enum](/visual-scripting/nodes/flow/switch-on-enum) | Route by a named enum member. |
+| [Sequence](/visual-scripting/nodes/flow/sequence) | Run paths in order. |
+| [For](/visual-scripting/nodes/flow/for) | Repeat over an integer range. |
+| [For Each](/visual-scripting/nodes/flow/for-each) | Visit the entries of a collection. |
+| [While](/visual-scripting/nodes/flow/while) | Repeat while a condition is true. |
+| [Break and Continue](/visual-scripting/nodes/flow/break-and-continue) | Leave the loop or advance to its next iteration. |
+| [Do Once](/visual-scripting/nodes/flow/do-once) | Run one time until reset. |
+| [Do N](/visual-scripting/nodes/flow/do-n) | Allow a fixed number of activations. |
+| [Flip Flop](/visual-scripting/nodes/flow/flip-flop) | Alternate between two exits. |
+| [Gate](/visual-scripting/nodes/flow/gate) | Pass execution while open. |
+
+## Scene nodes and objects
+
+| Node | Use |
+| --- | --- |
+| [Self](/visual-scripting/nodes/godot/self) | Access the owner of the running script. |
+| [Scene reference](/visual-scripting/nodes/godot/scene-reference) | Access a typed scene node by its path. |
+| [Create Node](/visual-scripting/nodes/godot/create-node) | Construct a node from a Godot class. |
+| [Create from Script](/visual-scripting/nodes/godot/create-from-script) | Construct an instance of a saved script. |
+| [Instantiate](/visual-scripting/nodes/godot/instantiate) | Create a new scene instance from a `PackedScene`. |
+| [Add Child](/visual-scripting/nodes/godot/add-child) | Parent a constructed node. |
+| [Cast](/visual-scripting/nodes/godot/cast) | Check an object type before using it. |
+| [Singleton and Autoload](/visual-scripting/nodes/godot/singleton) | Access an engine or project service. |
+
+[Create and parent scene objects](/visual-scripting/reference/scene-nodes)
+
+## Resources
+
+| Node | Use |
+| --- | --- |
+| [Preload Resource](/visual-scripting/nodes/godot/preload-resource) | Prepare a fixed asset with the graph. |
+| [Load Resource](/visual-scripting/nodes/godot/load-resource) | Read an asset path at runtime. |
+| [Get Resource Path](/visual-scripting/reference/resources-and-input#choose-when-to-look-up-an-asset) | Read the path of a saved resource. |
+
+## Godot calls and properties
+
+| Node | Use |
+| --- | --- |
+| [Call a Method](/visual-scripting/nodes/godot/call-method) | Call a method exposed by Godot or a script. |
+| [Get a Property](/visual-scripting/nodes/godot/get-property) | Read an object's property. |
+| [Set a Property](/visual-scripting/nodes/godot/set-property) | Change an object's property. |
+
+[Discover Godot and project members](/visual-scripting/reference/godot-calls)
+
+## Values and collections
+
+| Node | Use |
+| --- | --- |
+| [Make Vector2](/visual-scripting/nodes/values/make-vector2) | Assemble a value from its coordinates. |
+| [Break Vector2](/visual-scripting/nodes/values/break-vector2) | Read the coordinates of a value. |
+| [Make Array](/visual-scripting/nodes/values/make-array) | Build an array from input items. |
+| [Get Array Item](/visual-scripting/nodes/values/get-array-item) | Read an item by zero-based index. |
+| [Set Array Item](/visual-scripting/nodes/values/set-array-item) | Replace a value at an index. |
+| [Append Array Item](/visual-scripting/nodes/values/append-array-item) | Add a value at the end. |
+| [Remove Array Item](/visual-scripting/nodes/values/remove-array-item) | Remove a value at an index. |
+| [Make Dictionary](/visual-scripting/nodes/values/make-dictionary) | Build a dictionary from key and value pairs. |
+| [Get Dictionary Value](/visual-scripting/nodes/values/get-dictionary-value) | Read a value by key. |
+| [Set Dictionary Value](/visual-scripting/nodes/values/set-dictionary-value) | Insert or replace a pair. |
+| [Erase Dictionary Key](/visual-scripting/nodes/values/erase-dictionary-key) | Remove a pair. |
+
+[Literals, constants, operators, conversions, and collections](/visual-scripting/reference/values-and-collections)
+
+## Calls and diagnostics
+
+| Node | Use |
+| --- | --- |
+| [Get and Set Variable](/visual-scripting/nodes/graph/variable) | Read a value or update it during execution. |
+| [Call a function](/visual-scripting/nodes/graph/call-function) | Pass arguments and read returned values. |
+| [Call a macro](/visual-scripting/nodes/graph/call-macro) | Reuse named execution routes. |
+| [Custom Script](/visual-scripting/nodes/graph/custom-script) | Run a GDScript body with typed inputs and outputs. |
+| [Print](/visual-scripting/nodes/godot/print) | Write a string to Godot's Output. |
+
+[Functions, macros, and events](/visual-scripting/reference/callable-graphs) · [Debug a graph](/visual-scripting/debugging)

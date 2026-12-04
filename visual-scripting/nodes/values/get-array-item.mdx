@@ -1,0 +1,33 @@
+---
+title: "Get Array Item"
+description: "Read an array position and check whether the position exists."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Get Array Item to read one position in an ordered list, such as the current item in a loadout. Find it under Collections → Arrays.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/get-array-item.png" alt="Get Array Item node with Array and Index inputs and Value and Found outputs" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| Array | Input · `Array` | Collection to read. Defaults to `[]`. |
+| Index | Input · `int` | Zero-based position. Defaults to `0`. |
+| Value | Output · `Variant` | Element at that position, or `null` when it cannot be found. |
+| Found | Output · `bool` | True if the position exists, even if its stored value is `null`. |
+
+## Read the first loadout item
+
+1. Use [Make Array](/visual-scripting/nodes/values/make-array) with one String literal `Flare` and connect it to Array.
+2. Run Branch from On Ready and feed Found into Condition.
+3. On True, connect Debug → Print and wire Value to Message. On False, use another Print card with `Slot is empty`.
+
+When Index is `0`, the output prints `Flare`. Change it to `1` to see `Slot is empty`.
+
+## Handle an unavailable position
+
+An empty array, a negative index, or an index equal to or greater than the array length returns Found `false`. Use Found as the presence check whenever the index varies at runtime. For a value that may legitimately contain `null`, check that separately before using it.

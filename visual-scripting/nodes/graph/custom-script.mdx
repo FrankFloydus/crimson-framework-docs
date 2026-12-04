@@ -1,0 +1,31 @@
+---
+title: "Custom Script"
+description: "Run a GDScript body with typed inputs and outputs."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Custom Script for a small GDScript operation that belongs inside the graph's execution path.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/custom-script.png" alt="Custom Script card and its visible pins in the Crimson editor" />
+</Frame>
+
+## Pins
+
+| Pin | Direction | Meaning |
+| --- | --- | --- |
+| Unlabeled left arrow | Execution in | Runs the code once for this activation. |
+| Declared inputs | Data in | Values accessible by their input names in the body. |
+| Declared outputs | Data out | Values assigned to the output names by the body. |
+| Unlabeled right arrow | Execution out | Continues after successful execution. |
+
+## Wiring
+
+The illustrated card takes an `int` input named `amount` and outputs an `int` named `remaining`. Its body is:
+
+```gdscript
+remaining = maxi(amount, 0)
+```
+
+When amount is `-2`, the next card can read `0` from remaining. Edit Code → Apply commits the body before autosave. [Pin declarations, defaults, and diagnostics](/visual-scripting/custom-script)

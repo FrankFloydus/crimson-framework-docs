@@ -1,0 +1,49 @@
+---
+title: "Value and collection rules"
+sidebarTitle: "Value and collection rules"
+description: "Shared rules for literals, operators, Godot values, and graph collections."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A value card supplies data when a connected action reads it. A collection edit runs as an action and publishes the outcome for its continuation.
+
+## Literals and operators
+
+The Constants group offers `bool`, `int`, `float`, `String`, `Vector2`, and `Vector3`. A literal's Result supplies its configured Value. A Godot global constant, such as `KEY_ESCAPE`, exposes a fixed value.
+
+| Operator family | Inputs | Result |
+| --- | --- | --- |
+| Add, Subtract, Multiply, Divide, Modulo | A, B | Value computed using the pin types. Integer division truncates toward zero. |
+| Negate | A | Negated value. |
+| Equal, Not Equal, Less, Less Equal, Greater, Greater Equal | A, B | A Boolean comparison. |
+| And, Or, Not | Boolean A, with B for binary operators | A Boolean result. |
+
+Arithmetic templates start with `float` pins, except Modulo, which starts with `int`. A compatible typed connection can specialize an operator. Invalid operands can stop the consuming path. And and Or read both inputs.
+
+## Choose a value with Select
+
+[Select](/visual-scripting/nodes/values/select) evaluates its inputs and forwards the selected value. Use [Branch](/visual-scripting/nodes/flow/branch) to guard work that should only happen on one path.
+
+## Make and Break a Godot value
+
+[Make Vector2](/visual-scripting/nodes/values/make-vector2) shows the constructor form. [Break Vector2](/visual-scripting/nodes/values/break-vector2) shows the field-reader form.
+
+| Godot value type | Components |
+| --- | --- |
+| `Vector2`, `Vector2i` | X, Y |
+| `Vector3`, `Vector3i` | X, Y, Z |
+| `Vector4`, `Vector4i`, `Quaternion` | X, Y, Z, W |
+| `Rect2`, `Rect2i`, `AABB` | Position, Size. Break also gives End. |
+| `Plane` | Normal, D. Break also gives X, Y, Z. |
+| `Color` | R, G, B, A |
+| `Basis` | X, Y, Z, each a `Vector3` |
+| `Projection` | X, Y, Z, W, each a `Vector4` |
+| `Transform2D` | X, Y, Origin, each a `Vector2` |
+| `Transform3D` | Basis, Origin |
+
+## Look up a value safely
+
+[Get Array Item](/visual-scripting/nodes/values/get-array-item) and [Get Dictionary Value](/visual-scripting/nodes/values/get-dictionary-value) expose Found alongside Value. A present entry can contain `null` where its type allows it. Found distinguishes that case from a missing entry.
+
+On edit nodes, Succeeded tells you if an edit was applied. A successful result is a shallow copy. A failed result is the original collection. Wire the successful result into a setter if the updated collection should persist. [All collection nodes](/visual-scripting/node-catalog#values-and-collections)

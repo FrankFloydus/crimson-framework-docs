@@ -1,0 +1,37 @@
+---
+title: "Get Dictionary Value"
+description: "Find a value by key and distinguish a missing entry from a stored null value."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Get Dictionary Value when a known key identifies the entry you need. Find it under Collections → Dictionaries.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/get-dictionary-value.png" alt="Get Dictionary Value node with Dictionary and Key inputs and Value and Found outputs" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| Dictionary | Input · `Dictionary` | Table to search. Defaults to an empty dictionary. |
+| Key | Input · `Variant` | Identifier to find. Defaults to `null`. |
+| Value | Output · `Variant` | Stored value for the key, or `null` when the lookup misses. |
+| Found | Output · `bool` | True if the dictionary contains an accepted key, even if that entry stores `null`. |
+
+## Look up a pilot's callsign
+
+1. Feed a dictionary containing the String pair `pilot` and `Falcon` into Dictionary. Supply `pilot` on Key. The example uses a variable. [Make Dictionary](/visual-scripting/nodes/values/make-dictionary) can supply the same pair.
+2. Run Branch from On Ready and feed Found into Condition.
+3. On True, connect Debug → Print and wire Value to Message. On False, print `Unknown pilot`.
+
+The output prints `Falcon`. Supply a separate literal `dispatcher` to Key to see `Unknown pilot`.
+
+<Frame caption="Found chooses the execution path. The True path reads the lookup's Value, and the False path prints a fallback message.">
+  <img src="/images/visual-scripting/reference/dictionary-lookup.png" alt="A dictionary and pilot key feed the lookup, with Found controlling a Branch and Value feeding only the True-side Print" />
+</Frame>
+
+## Handle a missing or invalid key
+
+An absent key, an unsupported key, or a key that fails the dictionary's declared type test produces Found `false`. Wire Found into [Branch](/visual-scripting/nodes/flow/branch) before consuming Value when a lookup can fail. A stored `null` value can still need its own check.

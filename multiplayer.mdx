@@ -1,0 +1,28 @@
+---
+title: "Choose a multiplayer setup"
+sidebarTitle: "Multiplayer models"
+description: "Decide who runs the server, when players enter the world, and how they connect."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Start with the experience you want when a second player joins. A fixed-world session loads a shared level as part of starting or joining. A coordinated session admits connections into a lobby, then lets the game decide when and where to start. Both models have one authority, the process that decides the game state.
+
+## Pick a session model
+
+| Player experience | Setup | Follow this guide |
+| --- | --- | --- |
+| A friend joins straight into a level the host is playing. | Fixed-world LAN with a listen host. The host runs the authority and occupies a player seat. | [Start a LAN game](/multiplayer-quickstart) |
+| Players wait in a lobby first, then start or change levels together. | Coordinated LAN. The authority binds connections to game-owned player IDs before starting. | [Start and travel from a LAN lobby](/coordinated-lan) |
+| Players join a world run by a separate process. | Fixed-world LAN with a dedicated server. All seats are available to remote players. | [Run a dedicated LAN server](/dedicated-lan) |
+| Friends join through a Steam invitation or listing. | A Steam listen or dedicated setup with a Steam AppID. | [Steam integration](/steam/overview) |
+
+## Plan your first connection
+
+1. Run two copies of the same project on one machine. Use the loopback address `127.0.0.1` and the same UDP port in both copies. This lets you check the game code before testing across devices.
+2. On a LAN, bind the host to its reachable network interface and tell guests to join the host's LAN address. Allow inbound UDP on the chosen port where your OS firewall requires it.
+3. For fixed-world sessions, set capacity to the total number of players and provide at least that many spawn markers. For coordinated sessions, distinguish a temporary transport peer ID from the durable player ID your game assigns after it verifies who owns the connection. [Configure LAN capacity](/api/classes/GameConfig/methods/lan) · [Bind a player](/api/classes/Game/methods/bind_player)
+
+## Add gameplay and test the connection
+
+Once players can enter, add the behavior your game needs. The fixed-world mover can synchronize walking and jumping. Coordinated games can expose game-owned state through the match runtime. Use connection diagnostics to see the health of a running session before adding transport conditions such as delay. [Synchronize player movement](/networked-movement) · [Match runtime](/api/modules/match-runtime) · [Read network diagnostics](/network-diagnostics)

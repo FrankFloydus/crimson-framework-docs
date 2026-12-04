@@ -1,0 +1,163 @@
+---
+title: "Give a player movement and look controls"
+sidebarTitle: "Set up a player controller"
+description: "Build a small test room, boot an FPS controller, and tune how the body moves and turns."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Give an upright 3D character walking, jumping, and camera look. The body and collision shape belong to your scene. [MoverComponent](/api/classes/MoverComponent) stores how the body moves. [ControlsComponent](/api/classes/ControlsComponent) connects local actions to steering and look. You can keep an existing character controller and use [Controls](/api/classes/Controls) for input alone.
+
+| Part | Where you set it up |
+| --- | --- |
+| Movement and collision | Your `CharacterBody3D` and `CollisionShape3D`, and the Mover component's Inspector. |
+| Which inputs mean move, jump, and look | An Input Layout on the Controls component. |
+| Which actor receives local input | Your script boots the component on the actor once the view is ready. |
+
+## Walk around a test room
+
+Use a Godot 4.7 project with [Crimson installed](/installation). Create a 3D scene named `TestRoom` using the tree below. Crimson finds both components by type. The script looks for the camera by name.
+
+```text
+TestRoom              Node3D
+├── Floor              StaticBody3D
+│   ├── Collision      CollisionShape3D
+│   └── Mesh           MeshInstance3D
+└── Player             CharacterBody3D
+    ├── Collision      CollisionShape3D
+    ├── Camera3D        Camera3D
+    ├── Mover           MoverComponent
+    └── Controls        ControlsComponent
+```
+
+1. Give Floor a BoxShape3D and a BoxMesh, both sized `(20, 1, 20)`. Set the Floor node's Position Y to `-0.5` so its top is at Y = 0. Add two visible landmarks in front of the player, such as box meshes at `(-2, 1, -5)` and `(3, 1, -7)`. Add a DirectionalLight3D so you can see the room and landmarks.
+2. Give Player a CapsuleShape3D of radius `0.35` and height `1.8`. Set its Collision child to Y = `0.9` so the body origin is at the feet. Set Player's starting Y to `0.1`. Put Camera3D at `(0, 1.6, 0)` and enable Current. With its rotation at zero it looks along negative Z.
+3. In Mover → Controller, leave Controller Style at FPS / Shoulder Aim and Forward Direction at View Heading. In Controls → Input Layout, create a new InputLayout. Expand Maps, add an element, and assign `res://addons/crimson-framework/input/fps.tres`. This starter map is included in the addon.
+4. Leave the Controls → Player Setup action assignments at their defaults. Turn on Capture Pointer on Boot. Attach the following script to Player.
+
+The room is a standalone scene. `boot(camera)` starts local input and look for the mounted body. The returned player handle provides startup errors and access to the exact controls used by this actor. [Find a Controls component](/api/classes/ControlsComponent/methods/for_body) · [Boot a local controller](/api/classes/ControlsComponent/methods/boot)
+
+```gdscript player.gd
+extends CharacterBody3D
+
+const CAMERA_PATH: NodePath = ^"Camera3D"
+
+
+func _ready() -> void:
+    var setup: ControlsComponent = ControlsComponent.for_body(self)
+    var view: Camera3D = get_node_or_null(CAMERA_PATH) as Camera3D
+    if setup == null or view == null:
+        push_error("Add one direct ControlsComponent and a child named Camera3D.")
+        return
+
+    var player: PlayerControl = setup.boot(view)
+    if player == null:
+        push_error("Could not attach the local player controller.")
+        return
+    if not player.is_ready():
+        push_error(player.get_message())
+```
+
+Run the room with F6 and focus the game. Press W to move toward the landmarks. Look to one side and press W again to follow the new heading. Press Space while standing on the floor to jump. The starter map also provides left-stick movement and right-stick look. [Author or customize the starter map](/input-maps)
+
+<Frame caption="The test room through the player's camera. The two landmarks make changes in position and heading easy to see.">
+  <img src="/images/player-movement/test-room.png" alt="First-person view of a floor with a teal box to the left and an orange box to the right." />
+</Frame>
+
+### Check a room that does not respond
+
+| What you see | What to check |
+| --- | --- |
+| Your scene runs but shows no room | Enable Current on Camera3D. Check the camera's position, that the meshes are in front of it, and that your scene has a light. |
+| The player falls through the floor | Give both the player and the static floor their collision shapes. A visible mesh does not provide collision. |
+| The controller reports a missing action | Ensure Input Layout has the FPS map in Maps. For a custom map, pick a Vector2 Move Action and compatible look actions under Player Setup. Use None for a look method you handle elsewhere. |
+| The mouse does not rotate the view | Focus the game window and enable Capture Pointer on Boot. Restart the scene after changing it. |
+
+## Choose how the body turns
+
+Set Mover → Controller → [Controller Style](/api/classes/MoverComponent/properties/controller_style). To see changes in body facing, add a player mesh and move the camera behind the player or attach it to a view pivot with a clear shot of the character. Boot with that camera or pivot as the view.
+
+| Style | What the player sees |
+| --- | --- |
+| FPS / Shoulder Aim | With View Heading, the body follows the camera's horizontal aim. A strafes left. |
+| Free-Orbit Third Person | The body keeps its facing while the camera turns at rest. Holding A moves left relative to the view while the body turns into the movement. |
+| Forward-Only Third Person | Holding A turns the body toward the view's left and lets it move along its own forward axis as it lines up. The character does not strafe. |
+| Lock-On | With a target, the body faces it while A and D circle it. Look remains independent. With no target, movement follows the view. |
+
+### Face a practice target
+
+Use an upright player with a capsule, one MoverComponent, one ControlsComponent, and a current Camera3D named `Camera3D`. Choose Lock-On on the Mover and assign an Input Layout with the FPS starter map to Controls. Show the character's mesh from behind the player. Place a visible `Node3D` target a few metres in front and to one side. Assign it to Practice Target on the following script, which replaces the basic player script.
+
+Press L to face the target and hold A or D to move around it. Press L again to release the target. [Lock on to a node](/api/classes/PlayerControl/methods/lock_on) · [Clear the target](/api/classes/PlayerControl/methods/clear_lock_on)
+
+```gdscript lock_on_player.gd
+extends CharacterBody3D
+
+const CAMERA_PATH: NodePath = ^"Camera3D"
+const LOCK_KEY: Key = KEY_L
+
+## Visible target used for this practice room.
+@export var practice_target: Node3D
+
+var _player: PlayerControl
+var _target_locked: bool = false
+
+
+func _ready() -> void:
+    var setup: ControlsComponent = ControlsComponent.for_body(self)
+    var view: Camera3D = get_node_or_null(CAMERA_PATH) as Camera3D
+    if setup == null or view == null or practice_target == null:
+        push_error("Assign Practice Target and add local Controls and Camera3D.")
+        return
+
+    _player = setup.boot(view)
+    if _player == null:
+        push_error("Could not attach the local player controller.")
+        return
+    if not _player.is_ready():
+        push_error(_player.get_message())
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    var key: InputEventKey = event as InputEventKey
+    if key == null or not key.pressed or key.echo or key.keycode != LOCK_KEY:
+        return
+    if _player == null or not _player.is_ready():
+        return
+
+    if _target_locked:
+        _player.clear_lock_on()
+        _target_locked = false
+        return
+
+    var result: Error = _player.lock_on(practice_target)
+    if result != OK:
+        push_warning("Could not face the practice target: %s" % error_string(result))
+        return
+
+    _target_locked = true
+```
+
+The controller falls back to view-facing movement if the target leaves the scene. Your game owns target choice and combat rules.
+
+## Tune movement in the Inspector
+
+Select Mover in the player scene. Run the same walk and jump after changing one value so you can compare the result.
+
+| Group | Setting | Effect |
+| --- | --- | --- |
+| Controller | [Forward Direction](/api/classes/MoverComponent/properties/forward_direction) | FPS / Shoulder Aim can use the view heading, character heading, or world negative Z. Character Heading uses the spawn heading in a Crimson Game session. |
+| Ground Movement | [Move Speed](/api/classes/MoverComponent/properties/move_speed) | Target speed at full movement input. |
+| Ground Movement | [Acceleration](/api/classes/MoverComponent/properties/acceleration) | How quickly the body speeds up on the ground. |
+| Ground Movement | [Deceleration](/api/classes/MoverComponent/properties/deceleration) and [Ground Friction](/api/classes/MoverComponent/properties/ground_friction) | How quickly it brakes after release and changes direction. |
+| Ground Movement | [Gravity Scale](/api/classes/MoverComponent/properties/gravity_scale) | How strongly gravity pulls the body down. |
+| Air Movement | [Air Control](/api/classes/MoverComponent/properties/air_control) | How much the body can change its horizontal velocity in the air. |
+| Jumping | [Jump Speed](/api/classes/MoverComponent/properties/jump_speed) | Takeoff speed in metres per second. Set it to `0` to disable jumping. |
+
+To compare Air Control, take a running jump and hold A in the air. At `0` the body preserves its horizontal momentum. At `1` it can steer before landing. A higher Jump Speed raises the start of the jump's upward motion.
+
+## Use the same player in a Game session
+
+Choose [`player_controls()`](/api/classes/GameConfig/methods/player_controls) during Game setup so the session reads movement tuning from the player scene. Boot the Controls component once the local actor and its view are ready. Keep this call on the owning player's local actor. The session simulates movement on the authority and distributes the results to clients. [Networked player movement](/networked-movement)
+
+To share bindings with your UI, obtain [`player.controls()`](/api/classes/PlayerControl/methods/controls) from the handle returned by boot. For a player who can respawn, boot a [Controls](/api/classes/Controls) scope on a persistent local owner with the same layout and pass that handle to [`setup.boot(view, controls)`](/api/classes/ControlsComponent/methods/boot) each time a body is mounted. For AI and other actors steered by code, use [Mover directly](/scripted-movement).

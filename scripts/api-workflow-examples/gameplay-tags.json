@@ -1,0 +1,12 @@
+[
+  {
+    "title": "Block a dash while a character is stunned",
+    "setup": "Attach this script to a Button. In the Inspector, set Selected Tag to `state.control` and add `state.control.stun` to Owned Tags. Press the button to see Dash blocked. Remove the stun chip and run again to see Dash available. [Set up gameplay tags](/gameplay-tags)",
+    "members": [
+      "GameplayTagContainer.methods.has",
+      "GameplayTag.methods.is_valid"
+    ],
+    "primary": "GameplayTagContainer.methods.has",
+    "code": "extends Button\n\n## Any state in this tag's branch blocks the dash.\n@export var selected_tag: GameplayTag\n## Tags currently applied to the character.\n@export var owned_tags: GameplayTagContainer\n\n\nfunc _ready() -> void:\n    pressed.connect(_check_dash)\n\n\nfunc _check_dash() -> void:\n    if selected_tag == null or not selected_tag.is_valid():\n        text = \"Choose a dash-blocking tag\"\n        return\n\n    var blocked: bool = owned_tags != null and owned_tags.has(selected_tag)\n    text = \"Dash blocked\" if blocked else \"Dash available\"\n"
+  }
+]

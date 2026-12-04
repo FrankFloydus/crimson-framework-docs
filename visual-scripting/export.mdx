@@ -1,0 +1,43 @@
+---
+title: "Verify a graph in an exported game"
+sidebarTitle: "Export and verify"
+description: "Check that an exported build includes the addon, the graph's scene, and any assets it needs at runtime."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+An exported graph should respond to the same event and produce the same game result as it does in the editor. Run the trigger in both builds to check that the scene, script, and any assets made it into the export.
+
+## Run the same graph in both builds
+
+Use your game's startup or another action with a result you can see. For an asset-free check, use [the first graph](/visual-scripting/first-graph). Its scene runs On Ready and prints `Graph ready from a wire` once.
+
+1. Save the graph and the scene. Close and reopen the scene, then run it with F6 to confirm the expected result from disk. If your graph relies on Inspector overrides, check the intended scene instance.
+2. Install the matching Godot export templates and open Project → Export. Use a Windows Desktop `x86_64` preset with the addon package described in [Installation](/installation#export-for-windows). Keep Export all resources for the initial check, or [select the resources explicitly](#include-the-addon-and-graph-assets). For the first-graph check, set `first_graph.tscn` as the test project's main scene so it runs on launch.
+3. For a check based on Print, set Debug → Export Console Wrapper to Debug and Release in the preset. Choose Export Project and write the build into an empty folder outside the project. Run the `.console.exe` wrapper from that folder in a terminal. It shows the same message you saw in Godot's Output.
+4. Keep the executable and the other exported files together, including the Crimson DLL. Test the action in a debug export and in the release export you intend to distribute. Verify it from the exported directory so the test cannot pick up project files that were left out of the build.
+
+Use the same check after updating Crimson or Godot. The editor [graph debugger](/visual-scripting/debugging) can inspect a running editor session. A release build runs without pausing at graph breakpoints, so verify it through game behavior or diagnostic output. [Godot export guide](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html)
+
+## Include the addon and graph assets
+
+For a selective export, use Export selected resources (and dependencies) in the Resources tab. Select the scenes the player can reach and `addons/crimson-framework/crimson-framework.gdextension`. Selecting a scene alone includes its attached `.crimsonscript` but can leave out the extension that reads it. Godot follows saved references from the selected resources. A runtime path can point to an asset that would otherwise be left out.
+
+| How the graph gets the asset | What to check in the preset |
+| --- | --- |
+| A resource field, Preload Resource, or a saved Inspector assignment | Include the scene or graph that stores the reference. Keep the referenced asset out of any exclusion filter. |
+| Load Resource with a `res://` path or a UID | Select the target asset explicitly when no saved reference includes it. |
+| Project Autoload or Input Map action | Verify the project's Autoload or Input Map entry. Check loose asset paths used by an autoload under the same rules as other runtime loads. |
+
+For example, a Preload Resource card pointing at `beacon.tscn` gives the exporter a saved reference. If a graph instead builds `res://beacons/beacon.tscn` at runtime and passes it to Load Resource, test the Success path in the exported game. Connect Failure to a visible fallback or diagnostic when the asset may be missing on a player's machine. [Graph resource loading](/visual-scripting/reference/resources-and-input) · [Godot resource export modes](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html#resource-options)
+
+## When it only fails after export
+
+| Symptom | Where to check first |
+| --- | --- |
+| The exported game reports No loader found for a `.crimsonscript` | Check that the preset includes `crimson-framework.gdextension`. Check the preset architecture and the matching Crimson DLL in the exported folder. Read the first extension loading error in the console. |
+| The game opens but the expected action never happens | Verify the main scene and any dynamically selected scene, then check the owner and entry event in the editor. Save any changed scene override before re-exporting. |
+| Load Resource follows Failure | Verify the file is included and the supplied path matches its name and case. Confirm that the asset loads as the type expected by the next card. |
+| The debug export works but the release export is silent | Run with the console wrapper enabled for Release if the check relies on Print. If the game still differs, capture the first error and repeat the same trigger in a debug export. |
+
+[Troubleshoot a visual script](/visual-scripting/troubleshooting)

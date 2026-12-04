@@ -1,0 +1,27 @@
+---
+title: "Set a property"
+description: "Write a new value to a Godot property and continue the current execution path."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a Set property card to change an object's state. To add Set Visible, drag from the object you want to change and choose the property result under CanvasItem.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/set-property.png" alt="Set Visible property card with Target and Boolean Value inputs between its execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Left arrow | Execution input | Applies the property change when this path reaches the card. |
+| Target | Object that owns the property | The object to change. For Set Visible, the target is a `CanvasItem`. Target (Self) uses a compatible script owner when unwired. |
+| Value | Declared property type | The new value. Set Visible accepts a `bool`. The field starts unchecked. |
+| Right arrow | Execution output | Continues after the write. Add a getter if the next action needs the property's current value. |
+
+## Hide a hint at startup
+
+Add Set Visible from a visible label reference. Clear Value and wire On Ready into the setter. The label starts hidden in play. Check Value to make the same path show it instead.
+
+For a property on another object, check that Target is wired to that object. A missing, freed, or incompatible receiver stops the current path and reports the node in Output. To toggle visibility, wire [Get Visible](/visual-scripting/nodes/godot/get-property) through Not to the setter's Value.

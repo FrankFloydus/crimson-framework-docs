@@ -1,0 +1,31 @@
+---
+title: "Execution rules"
+sidebarTitle: "Execution rules"
+description: "Shared rules for decisions, loops, stateful cards, and asynchronous waits."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Execution arrows decide the path. Data pins supply the condition, bounds, or values when the current action needs them. Standard incoming and outgoing execution arrows are unlabeled on graph cards. Some entries refer to those pins as In and Then.
+
+## Branch
+
+[Branch](/visual-scripting/nodes/flow/branch) follows exactly one Boolean exit. [Switch](/visual-scripting/nodes/flow/switch) compares one input against its cases. [Switch on Enum](/visual-scripting/nodes/flow/switch-on-enum) uses named values. [Sequence](/visual-scripting/nodes/flow/sequence) runs the connected exits in order.
+
+## Iteration
+
+| Node | What it repeats |
+| --- | --- |
+| [For](/visual-scripting/nodes/flow/for) | An inclusive integer range, advancing by the configured step. |
+| [For Each](/visual-scripting/nodes/flow/for-each) | Entries in an array or dictionary snapshot. |
+| [While](/visual-scripting/nodes/flow/while) | The body while its condition keeps returning true. |
+
+[Break and Continue](/visual-scripting/nodes/flow/break-and-continue) act on the innermost loop. Iteration outputs belong to the current body path. To retain one across loop completion, assign it to a variable inside the body. Loops share Crimson's execution step limit with other actions and data evaluations.
+
+## Card state
+
+[Gate](/visual-scripting/nodes/flow/gate), [Do Once](/visual-scripting/nodes/flow/do-once), [Do N](/visual-scripting/nodes/flow/do-n), and [Flip Flop](/visual-scripting/nodes/flow/flip-flop) hold independent state per placed card and attached script instance. Their state-control inputs update that state without running the normal continuation.
+
+## Pause one path and resume it later
+
+[Delay](/visual-scripting/nodes/flow/delay) and [Await Signal](/visual-scripting/nodes/flow/await-signal) can wait on an eligible Event Graph path. They cannot suspend a function, a macro, a loop body, or a nested call started by a graph Emit. A wait resumes its own path. Other activations remain independent. A suspended Sequence resumes its current branch before moving to the next.

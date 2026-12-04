@@ -1,0 +1,36 @@
+---
+title: "Set Dictionary Value"
+description: "Insert a new key or replace its stored value in an edited dictionary copy."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Set Dictionary Value to record a value under a stable identifier. Find it under Collections → Dictionaries.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/set-dictionary-value.png" alt="Set Dictionary Value node with Dictionary, Key, and Value inputs, Result and Succeeded outputs, and two execution arrows" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| In | Execution input | Runs the edit once when execution reaches the card. |
+| Dictionary | Input · `Dictionary` | Source table. Defaults to an empty dictionary. |
+| Key | Input · `Variant` | Identifier to insert or update. Defaults to `null`, which is invalid for the edit. |
+| Value | Input · `Variant` | Payload to store. Defaults to `null`. |
+| Then | Execution output | Continues on both success and failure. |
+| Result | Output · `Dictionary` | Shallow copy with the updated entry, or the input dictionary if the edit fails. |
+| Succeeded | Output · `bool` | True when the key is supported and the arguments fit any declared dictionary types. |
+
+## Update a checkpoint's status
+
+1. Feed [Make Dictionary](/visual-scripting/nodes/values/make-dictionary) with the String pair `west_gate` and `Locked` into Dictionary. Wire `west_gate` to Key and `Open` to Value.
+2. Connect On Ready → Set Dictionary Value → Debug → Print.
+3. Feed Result into [Get Dictionary Value](/visual-scripting/nodes/values/get-dictionary-value). Supply `west_gate` for its Key and wire its Value to Print → Message.
+
+The output prints `Open`. Disconnect the edit card's Dictionary input to insert the same pair into the empty default.
+
+## Save the changed table
+
+Wire Result to a variable setter after Then to retain the update. A `null` key, an unsupported key such as an object, or an input that fails a declared dictionary type sets Succeeded to `false`. A `null` value is stored when the dictionary's value type accepts it. To delete the key instead, use [Erase Dictionary Key](/visual-scripting/nodes/values/erase-dictionary-key).

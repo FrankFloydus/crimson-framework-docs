@@ -1,0 +1,26 @@
+---
+title: "On Exit Tree"
+description: "Run cleanup as the graph owner leaves the active scene tree."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Exit Tree to finish cleanup that belongs to the current time in the scene, such as clearing this node's entry in a shared registry.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-exit-tree.png" alt="On Exit Tree card with one outgoing execution arrow" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the connected path when Godot calls the owner's `_exit_tree()` callback. |
+
+## Timing
+
+The owner's children leave the tree first. Keep cleanup synchronous and use references that are still available, such as an Autoload that outlives the scene. A wait tied to the departing owner is canceled when the owner leaves.
+
+Wire the arrow to Print with the message `Resupply point left the tree`. Switching to a different scene, or calling Remove Child on this node's parent with the node as its argument, prints the message. Freeing a node that already left the tree does not print it again.
+
+[On Enter Tree](/visual-scripting/nodes/graph/on-enter-tree) · [Godot Node._exit_tree](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-exit-tree)

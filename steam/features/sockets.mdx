@@ -1,0 +1,109 @@
+---
+title: "Open a standalone Steam socket"
+description: "Accept one known Steam account and exchange a ping and reply on an authenticated socket."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use a standalone Steam socket when a separate tool needs its own connection and packet protocol. This exercise sends a fixed ping between two testers, such as a companion tool checking whether a practice station is reachable. Start with two signed-in PCs on the same AppID and the menu from [Connect to Steam](/steam/connect). Leave the training room idle. Use your regular Game session for replicated gameplay. [SteamSockets](/api/classes/SteamSockets) · [Valve's Networking Sockets API](https://partner.steamgames.com/doc/api/ISteamNetworkingSockets)
+
+## 1. Listen for one known account
+
+Add a Listen for Tool button to the menu and connect its `pressed` signal to `_listen_for_tool`. Append the code below to `steam_room.gd`. On each PC put the other test account's decimal SteamID64 in Utility Peer Steam Id. A virtual port distinguishes this tool from other Steam P2P listeners on the same account. [SteamSocketEndpoint.p2p()](/api/classes/SteamSocketEndpoint/methods/p2p) · [SteamSockets.listen()](/api/classes/SteamSockets/methods/listen)
+
+```gdscript steam_room.gd
+const TOOL_PORT: int = 17
+const TOOL_SEATS: int = 1
+
+@export var utility_peer_steam_id: String
+
+var _tool_listener: SteamSocketListener
+var _tool_connection: SteamSocketConnection
+
+
+func _listen_for_tool() -> void:
+    if _steam == null or not _steam.is_ready() or _tool_listener != null:
+        return
+    var route: SteamSocketEndpoint = SteamSocketEndpoint.p2p(_steam.get_local_steam_id(), TOOL_PORT)
+    if route == null or SteamSocketEndpoint.p2p(utility_peer_steam_id, TOOL_PORT) == null:
+        _status.text = "Enter the other tester's SteamID64."
+        return
+    var opened: SteamSocketListenerResult = _steam.sockets().listen(route, TOOL_SEATS)
+    if not opened.ok:
+        _status.text = opened.message
+        return
+    _tool_listener = opened.value
+    _status.text = "Listening as %s" % _steam.get_local_steam_id()
+```
+
+**Check.** Click Listen for Tool on one PC. Its status shows the listener's SteamID64.
+
+## 2. Connect to the listener
+
+Add `_tool_listener.connection_requested.connect(_accept_tool)` immediately after `_tool_listener = opened.value` in `_listen_for_tool()`. Each incoming offer expires quickly. The handler below checks the account immediately and accepts only the configured peer. Append both methods. [SteamSocketListener.connection_requested](/api/classes/SteamSocketListener#connection_requested)
+
+```gdscript steam_room.gd
+func _accept_tool(offer: SteamSocketOffer) -> void:
+    if offer.steam_id != utility_peer_steam_id:
+        _tool_listener.reject(offer)
+        return
+    var accepted: SteamSocketConnectionResult = _tool_listener.accept(offer)
+    if not accepted.ok:
+        _status.text = accepted.message
+        return
+    _tool_connection = accepted.value
+    _tool_connection.connected.connect(_show_tool_connected)
+
+
+func _show_tool_connected() -> void:
+    _status.text = "Tool connected: %s" % _tool_connection.steam_id
+```
+
+Add a Connect Tool button and connect its `pressed` signal to the function below. The same virtual port and the host's SteamID64 identify the endpoint. The result returns after a successful authenticated handshake, or with an error if Steam cannot complete it. [SteamSockets.connect_to()](/api/classes/SteamSockets/methods/connect_to) · [SteamSocketConnection.connected](/api/classes/SteamSocketConnection#connected)
+
+```gdscript steam_room.gd
+func _connect_tool() -> void:
+    if _steam == null or not _steam.is_ready() or _tool_connection != null:
+        return
+    var route: SteamSocketEndpoint = SteamSocketEndpoint.p2p(utility_peer_steam_id, TOOL_PORT)
+    if route == null:
+        _status.text = "Enter the listener's SteamID64."
+        return
+    _status.text = "Connecting the tool…"
+    var opened: SteamSocketConnectionResult = await _steam.sockets().connect_to(route).wait()
+    if not opened.ok:
+        _status.text = opened.message
+        return
+    _tool_connection = opened.value
+    _show_tool_connected()
+```
+
+**Check.** Relaunch and start the listener again. Click Connect Tool on the other PC. Both copies should report the other account. For the rejection check, restart the listener with a different allowlisted SteamID64. The real guest's offer will be rejected.
+
+## 3. Exchange a ping and a reply
+
+Add a Send Tool Ping button wired to `_send_tool_ping`. Add `_tool_connection.received.connect(_receive_tool_packet)` at the start of `_show_tool_connected()`. The callback recognizes two fixed UTF-8 messages and replies once to each ping. Reliable delivery fits this short interaction, where both requests and replies matter. Replaceable telemetry can use `SteamDelivery.UNRELIABLE` instead. [SteamSocketConnection.send()](/api/classes/SteamSocketConnection/methods/send) · [SteamDelivery](/api/classes/SteamDelivery)
+
+```gdscript steam_room.gd
+const TOOL_PING: String = "practice-ping"
+const TOOL_REPLY: String = "practice-ready"
+
+
+func _send_tool_ping() -> void:
+    if _tool_connection == null or not _tool_connection.is_connected():
+        _status.text = "Connect the tool first."
+        return
+    var queued: Error = _tool_connection.send(TOOL_PING.to_utf8_buffer())
+    _status.text = "Tool ping queued." if queued == OK else error_string(queued)
+
+
+func _receive_tool_packet(packet: PackedByteArray, _mode: SteamDelivery.Mode) -> void:
+    match packet.get_string_from_utf8():
+        TOOL_PING:
+            var replied: Error = _tool_connection.send(TOOL_REPLY.to_utf8_buffer())
+            _status.text = "Tool ping received." if replied == OK else error_string(replied)
+        TOOL_REPLY:
+            _status.text = "Tool replied."
+```
+
+**Check.** Reconnect with the correct allowlist and click Send Tool Ping on the guest. The status changes from queued to `Tool replied.` when the reply crosses the socket. Close both windows to end the test. A long-lived tool should close the connection or listener when the player leaves its screen and clear its reference on `closed`. [Close a connection](/api/classes/SteamSocketConnection/methods/close) · [Close a listener](/api/classes/SteamSocketListener/methods/close)

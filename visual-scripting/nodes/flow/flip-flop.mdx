@@ -1,0 +1,25 @@
+---
+title: "Flip Flop"
+description: "Alternate between two exits and expose which exit ran."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Flip Flop to alternate between two paths each time the same event reaches the card.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/flip-flop.png" alt="Flip Flop card with a Reset input, A and B execution exits, and the Is A Boolean output" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Chooses the current exit and advances the next choice. |
+| Reset | Execution input | Makes the next arrival choose A without running either exit. |
+| A, B | Execution outputs | Alternate on consecutive arrivals. A new card starts at A. |
+| Is A | `bool` output | Supplies true on A and false on B. |
+
+## Alternate a dispenser’s bay
+
+Connect a dispenser button’s On Pressed to Flip Flop → In and wire A and B to the respective bay actions. Four presses activate A, B, A, B. An unwired exit still advances the choice. Wire a round-start event to Reset to start each round at A.

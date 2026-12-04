@@ -1,0 +1,31 @@
+---
+title: "On Process"
+description: "Update a graph each process frame using the time since the previous frame."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Process for a continuous visual update, such as turning a beacon toward the next part of its sweep. Godot calls it once per process frame while the owner's frame processing is active.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-process.png" alt="On Process card with an execution arrow and a float Delta pin" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the connected path on Godot's `_process()` callback. |
+| Delta | `float` output | Godot's elapsed game time for this process frame, in seconds. It can vary as the frame rate changes. |
+
+## Rotate a visual beacon
+
+In a graph attached to a `Node3D` with a visible, non-symmetrical mesh, set Multiply to use floats and give B a value of `1.5` radians per second. Feed Delta into A and Result into Rotate Y → Angle. Connect the event's execution arrow to Rotate Y. The beacon turns by the angle for each frame, so more frequent frames produce smaller steps.
+
+<Frame caption="The white wire starts Rotate Y on each process frame. The colored wires carry Delta through Multiply to Angle.">
+  <img src="/images/visual-scripting/nodes/on-process-beacon.png" alt="On Process execution connects to Rotate Y. Delta times 1.5 supplies the Angle." />
+</Frame>
+
+Use On Physics Process when the operation needs the physics tick, such as checking collisions while moving a physics body. For either callback, the owner's Process → Mode determines how it responds to scene pause.
+
+[On Physics Process](/visual-scripting/nodes/graph/on-physics-process) · [Godot Node._process](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-process)

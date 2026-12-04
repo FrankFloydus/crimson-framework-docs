@@ -1,0 +1,235 @@
+---
+title: "Run a Steam dedicated server"
+description: "Start a playerless training room, connect a guest, and publish the server in Steam's browser."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Run a dedicated server when your game needs to stay up after every player leaves. A headless Godot process runs the world without a local player or window. The guest uses a signed-in Steam client. The server can sign in anonymously. First connect to an unlisted Spacewar server. Once direct admission works, test discovery and server-owned features under your own AppID. [Steam launch setup](/steam/setup#launch-with-an-appid) · [Valve's Game Servers guide](https://partner.steamgames.com/doc/features/multiplayer/game_servers)
+
+## Prepare the test scenes
+
+Reuse the room and player scenes you made in [Host and join on Steam](/steam/listen-servers#prepare-the-test-scenes). This test allows two remote players. The server uses both existing spawn markers for guests. Create two more scenes in the project root, each with a Node named `Main`. Save them as `steam_server.tscn` and `steam_guest.tscn`. The root name keeps the network scene paths consistent between the two processes.
+
+## Start a playerless authority
+
+Attach `steam_server.gd` to the server scene. In this example, keep hold of the `GameRuntime` returned by the definition. You will use it for the dedicated-only status and progression services in later checkpoints. The server profile opens two distinct UDP ports. The first is for gameplay and the second is for Steam's server queries. The default advertisement mode leaves the server unlisted. [SteamServer.configure()](/api/classes/SteamServer/methods/configure) · [GameRuntime.start_dedicated_online()](/api/classes/GameRuntime/methods/start_dedicated_online)
+
+```gdscript steam_server.gd
+extends Node
+
+const APP_ID: int = 480
+const SERVER_GROUP: String = "replace-with-your-unique-server-group"
+const WORLD_ID: StringName = &"training_room"
+const REMOTE_SEATS: int = 2
+
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+@export var public_ipv4: String
+
+var _server_game: GameRuntime
+
+
+func _ready() -> void:
+    var settings: SteamServer = _server_settings()
+    var provider: SteamProvider = SteamProvider.configure().for_app(APP_ID)
+    provider = provider.with_lobby_namespace(SERVER_GROUP).dedicated(settings)
+    var definition: GameDefinition = GameRuntime.configure()
+    definition = definition.with_starting_world(WORLD_ID, level_scene).with_player(player_scene)
+    definition = definition.with_multiplayer(MultiplayerRules.listen_coop().with_max_players(REMOTE_SEATS))
+    _server_game = definition.with_provider(provider).boot(self)
+    if _server_game == null:
+        push_error("Could not attach the server. Check the scene assignments.")
+        return
+    var started: Dictionary = await _server_game.start_dedicated_online(public_ipv4).wait()
+    if not started.ok:
+        push_error(started.message)
+        return
+    print("Steam dedicated world ready. Locator: %s" % _server_game.get_online_listing())
+
+
+func _server_settings() -> SteamServer:
+    return SteamServer.configure("Training Room Dedicated")
+```
+
+Assign Level Scene and Player Scene in the Inspector. Choose a unique `SERVER_GROUP` and use that exact group in the guest script. For a first test on one PC, set Public Ipv4 to `127.0.0.1`. From another machine, use an IPv4 address the guest can reach and allow the gameplay UDP port through the server's firewall. You can choose another pair of unused ports in `SteamServer.configure()`.
+
+Use the staged PowerShell launch from the tutorial, replacing the executable line inside the `try` block with the line below. This runs the server with the same Steam launch AppID and without a game window. [Staged PowerShell setup](/steam/setup#launch-a-local-connection-check)
+
+```powershell
+& .\Godot_v4.7-stable_win64_console.exe --headless --path $steamTestProject res://steam_server.tscn
+```
+
+**Check.** The server terminal prints `Steam dedicated world ready. Locator:` followed by an opaque locator. Keep this process running and copy the locator. It identifies the exact server the guest will authenticate. If startup fails, use the error message to correct the AppID, port, or runtime setup. [Common Steam failures](/steam/testing#diagnose-common-failures)
+
+## Join an exact server
+
+Attach `steam_guest.gd` to the guest scene. Put the same AppID, group, and world ID in the constants and assign the same two scenes. Paste the locator into Server Locator. The dedicated locator carries the identity and route Crimson must verify during admission. [GameRuntime.join_online()](/api/classes/GameRuntime/methods/join_online) · [Valve's Steam authentication guide](https://partner.steamgames.com/doc/features/auth)
+
+```gdscript steam_guest.gd
+extends Node
+
+const APP_ID: int = 480
+const SERVER_GROUP: String = "replace-with-your-unique-server-group"
+const WORLD_ID: StringName = &"training_room"
+const REMOTE_SEATS: int = 2
+
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+@export var server_locator: String
+
+var _guest_game: GameRuntime
+
+
+func _ready() -> void:
+    var provider: SteamProvider = SteamProvider.configure().for_app(APP_ID)
+    provider = provider.with_lobby_namespace(SERVER_GROUP)
+    var definition: GameDefinition = GameRuntime.configure()
+    definition = definition.with_starting_world(WORLD_ID, level_scene).with_player(player_scene)
+    definition = definition.with_multiplayer(MultiplayerRules.listen_coop().with_max_players(REMOTE_SEATS))
+    _guest_game = definition.with_provider(provider).boot(self)
+    if _guest_game == null:
+        push_error("Could not attach the guest. Check the scene assignments.")
+        return
+    await _join_exact_server()
+
+
+func _join_exact_server() -> void:
+    if server_locator.strip_edges().is_empty():
+        push_error("Paste the locator printed by the dedicated server.")
+        return
+    var joined: Dictionary = await _guest_game.join_online(server_locator.strip_edges()).wait()
+    if not joined.ok:
+        push_error(joined.message)
+        return
+    print("Joined the dedicated training room.")
+```
+
+In a second PowerShell terminal, use the staged launch again and replace its executable line with this one. The guest needs Steam running in the same Windows user session.
+
+```powershell
+& .\Godot_v4.7-stable_win64_console.exe --path $steamTestProject res://steam_guest.tscn
+```
+
+**Check.** The guest terminal reports `Joined the dedicated training room.` The guest camera shows the box. Close and relaunch the guest while leaving the server terminal open. You should be able to join the same running world again.
+
+## List the server in Steam
+
+Switch both processes to [your own AppID](/steam/your-app). Update their two `APP_ID` constants and the `steam_appid.txt` used by the staged executables. Give the server a reachable IPv4 address and allow both the gameplay and query UDP ports. Replace `_server_settings()` with the code below and use your app's real metadata. [SteamServer.with_product_metadata()](/api/classes/SteamServer/methods/with_product_metadata) · [SteamServer.advertise_on()](/api/classes/SteamServer/methods/advertise_on)
+
+```gdscript steam_server.gd
+func _server_settings() -> SteamServer:
+    var settings: SteamServer = SteamServer.configure("Training Room Dedicated")
+    settings = settings.with_product_metadata("1.0.0.0", "Your game name", "Your install directory")
+    return settings.advertise_on(SteamServer.INTERNET)
+```
+
+In the guest's `_ready()`, change the final call from `await _join_exact_server()` to `await _find_advertised_server()`. Add the function below. It searches the Game's AppID and namespace for the room, refreshes the selected server on its query port, then submits the refreshed listing to the same admission process that handled the direct join. A game can display all returned rows for a player to select. Here, the test looks for one known server name. [SteamServerBrowser.query()](/api/classes/SteamServerBrowser/methods/query) · [SteamServerBrowser.inspect()](/api/classes/SteamServerBrowser/methods/inspect)
+
+```gdscript steam_guest.gd
+const EXPECTED_SERVER_NAME: String = "Training Room Dedicated"
+
+
+func _find_advertised_server() -> void:
+    var scope: SteamScope = SteamServices.for_game(_guest_game)
+    if scope == null or not scope.is_ready():
+        push_error("The guest has no ready Steam connection.")
+        return
+    var browser: SteamServerBrowser = scope.server_browser()
+    var query: SteamServerQuery = browser.query().on_map(WORLD_ID)
+    var found: SteamListingsResult = await query.fetch()
+    if not found.ok:
+        push_error(found.message)
+        return
+    for row: SteamListing in found.value:
+        if row.name != EXPECTED_SERVER_NAME:
+            continue
+        print("Found advertised server: ", row.name)
+        var checked: SteamServerDetailsResult = await browser.inspect(row).wait()
+        if not checked.ok:
+            push_error(checked.message)
+            return
+        print("Server query ping: %d ms" % checked.value.ping_ms)
+        var joined: Dictionary = await _guest_game.join_listing(checked.value.listing).wait()
+        if not joined.ok:
+            push_error(joined.message)
+            return
+        print("Joined the advertised training room.")
+        return
+    print("No advertised training room found.")
+```
+
+**Check.** Relaunch the server and query it from a separate machine. Look for `Found advertised server`, a query ping, and `Joined the advertised training room.` If the locator works but discovery fails, confirm Steam can reach the query port and the product metadata is correct. `advertisement_requested` records the server's local request. Discovery from a separate guest confirms the listing is visible. [SteamServerStatus.advertisement_requested](/api/classes/SteamServerStatus/properties/advertisement_requested)
+
+## Record server-owned progression
+
+A server-owned stat records results verified by the authority. In Steamworks under your AppID, publish an integer stat with API name `TrainingClears` and allow Game Server writes. Add the following two methods to the server script. At the end of successful startup in `_ready()`, connect `_server_game.peer_joined.connect(_show_training_clears)`. Join as your test player. The read gives you a checkpoint before any progression change. [SteamServices.server_for()](/api/classes/SteamServices/methods/server_for) · [SteamDedicatedServer.stats()](/api/classes/SteamDedicatedServer/methods/stats) · [Valve's GameServer stats](https://partner.steamgames.com/doc/api/ISteamGameServerStats)
+
+```gdscript steam_server.gd
+const TRAINING_CLEARS: StringName = &"TrainingClears"
+
+
+func _load_training_stats(peer_id: int) -> SteamServerPlayerStats:
+    var server: SteamDedicatedServer = SteamServices.server_for(_server_game)
+    if server == null:
+        push_error("Steam dedicated progression is unavailable.")
+        return null
+    var stats: SteamServerPlayerStats = server.stats(peer_id)
+    if stats == null:
+        push_error("The player has no active Steam admission.")
+        return null
+    var loaded: SteamServerStatsResult = await stats.load().wait()
+    if not loaded.ok:
+        push_error(loaded.message)
+        return null
+    return stats
+
+
+func _show_training_clears(peer_id: int) -> void:
+    var stats: SteamServerPlayerStats = await _load_training_stats(peer_id)
+    if stats == null:
+        return
+    var stored: SteamIntResult = stats.stat_int(TRAINING_CLEARS)
+    if not stored.ok:
+        push_error(stored.message)
+        return
+    print("Training clears in Steam: ", stored.value)
+```
+
+**Check.** Start the server and join once. Its terminal should print the current Steam total for that admitted player.
+
+Add this last function. Call it from your server's match completion logic, passing the admitted player's peer ID and the absolute total already recorded by the game after a successful clear. For a manual private test of an unused stat, call it once after the read with the known total of one. Remove that test call before wiring a real objective. Steam confirms the store asynchronously. Crimson reports cached setters and store submission if the outcome needs investigation. [SteamServerStatsEdit.submit()](/api/classes/SteamServerStatsEdit/methods/submit) · [SteamServerStatsResult](/api/classes/SteamServerStatsResult)
+
+```gdscript steam_server.gd
+func _record_training_clear(peer_id: int, game_verified_total: int) -> void:
+    var stats: SteamServerPlayerStats = await _load_training_stats(peer_id)
+    if stats == null:
+        return
+    var changes: SteamServerStatsEdit = stats.edit().set_int(TRAINING_CLEARS, game_verified_total)
+    var stored: SteamServerStatsResult = await changes.submit().wait()
+    if not stored.ok:
+        push_error("Steam accepted %d setters. Store submitted: %s. %s" % [
+            stored.applied, str(stored.store_submitted), stored.message
+        ])
+        return
+    print("Steam stored the training clear.")
+```
+
+**Check.** Observe the confirmation and reconnect. The read should show the new total. When Steam accepted setters but persistence failed, inspect the result before retrying `store()`. Replaying the match event is a separate decision in the authority. [Retry accepted cache changes](/api/classes/SteamServerPlayerStats/methods/store)
+
+## Use hosted Steam Datagram Relay
+
+Hosted dedicated relay requires a Crimson build with hosted relay support, a Valve-provisioned endpoint, and a trusted Game Coordinator. Under the provisioned AppID, apply the hosted profile through `SteamServer.via_sdr()`. Supply the coordinator to the provider on the server and client. The coordinator registers the route and issues a signed relay ticket to an authorized client. Crimson verifies the player's separate Steam authentication ticket before world admission. [SteamServer.via_sdr()](/api/classes/SteamServer/methods/via_sdr) · [SteamRelayCoordinator](/api/classes/SteamRelayCoordinator) · [Valve's hosted relay guide](https://partner.steamgames.com/doc/features/multiplayer/steamdatagramrelay)
+
+**Check.** In the provisioned test environment, verify that an authorized tester can join the printed hosted locator. Query that guest's route after admission. The reported route should be Relay once Steam classifies it. An unprovisioned server cannot complete this checkpoint. [Inspect a Steam connection](/steam/features/steam-networking)
+
+## Deployment settings
+
+| Goal | Where to configure it |
+| --- | --- |
+| Bind a specific local IPv4 interface | Pass the address as the second argument to [start_dedicated_online()](/api/classes/GameRuntime/methods/start_dedicated_online). |
+| Use a Steam server login token | Pass the name of its environment variable to [SteamServer.with_login()](/api/classes/SteamServer/methods/with_login). |
+| Watch guest admissions and secure status | Subscribe to [SteamDedicatedServer.status_changed](/api/classes/SteamDedicatedServer#status_changed). |
+| Validate a loadout backed by Steam inventory | Follow [Verify a Steam inventory selection](/steam/features/inventory-proof) to check the proof against the current admitted account. |
+
+For a fixed-world LAN server, follow the [LAN server guide](/dedicated-lan).

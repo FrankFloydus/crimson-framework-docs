@@ -1,0 +1,61 @@
+---
+title: Grant a Steam item from your backend
+description: Read a verified player's Steam items, grant a published item once, and check the item instance.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Award a Steam-owned training token when your server records a completed challenge. Use your own AppID with Steam Inventory enabled, a published item definition for the token, and the [publisher backend](/steam/publisher) with a test player verified by that same scope. Steam owns the item ledger. Your game decides who may receive or consume a token. [Valve Steam Inventory](https://partner.steamgames.com/doc/features/inventory) · [Publisher inventory service](/api/classes/SteamPublisherInventory)
+
+## 1. Inspect the starting inventory
+
+Append this backend excerpt to `steam_backend.gd` and call it from your test operator view with the verified player. A definition describes a type of item. An instance identifies an actual item or stack belonging to a player. Preserve instance IDs as strings. [Read items](/api/classes/SteamPublisherInventory/methods/items) · [SteamItemInstance](/api/classes/SteamItemInstance)
+
+```gdscript steam_backend.gd
+func show_owned_tokens(player: SteamIdentity, token_definition: int) -> void:
+    var result: SteamInventorySnapshotResult = await _publisher.inventory().items(player)
+    if not result.ok:
+        print(result.message)
+        return
+    var total: int = 0
+    for item: SteamItemInstance in result.value.items:
+        if item.definition_id == token_definition:
+            total += item.quantity
+    print("Owned training tokens: ", total)
+```
+
+**Check.** Use your published token definition ID and note the initial count. The publisher response is a detached snapshot, so refresh it after a change.
+
+## 2. Award the token once
+
+When the backend records training completion, persist a nonzero unsigned decimal Steam request ID with that award. The same record supplies the same ID and item definitions every time it retries. Add this function and call it only after your game authorizes the award. The returned rows describe what Steam actually granted. [Grant a definition](/api/classes/SteamPublisherInventory/methods/grant)
+
+```gdscript steam_backend.gd
+func award_training_token(player: SteamIdentity, definition_id: int, award_id: String) -> void:
+    var definitions: PackedInt32Array = PackedInt32Array([definition_id])
+    var result: SteamInventoryChangeResult = await _publisher.inventory().grant(player, definitions, award_id)
+    if not result.ok:
+        print(result.message)
+        return
+    for item: SteamItemInstance in result.value.granted:
+        print("Confirmed token stack ", item.instance_id, " · quantity ", item.quantity)
+```
+
+**Check.** Complete training and refresh the inventory. The count should increase by one. Retry the award with the same request ID and refresh again. Confirm the count does not increase twice.
+
+## 3. Redeem one unit
+
+Add this excerpt for a test redemption. Pass the verified player and the instance ID from their inventory snapshot. Use a separate persisted ID for the redemption. Confirm the decrement before marking the token spent in your game's fulfillment records. [Consume an item](/api/classes/SteamPublisherInventory/methods/consume)
+
+```gdscript steam_backend.gd
+func redeem_training_token(player: SteamIdentity, instance_id: String, redemption_id: String) -> void:
+    const TOKEN_QUANTITY: int = 1
+    var result: SteamInventoryChangeResult = await _publisher.inventory().consume(
+        player, instance_id, TOKEN_QUANTITY, redemption_id
+    )
+    print("Token redemption confirmed." if result.ok else result.message)
+```
+
+**Check.** Redeem one unit. Read the items again and check that the stack shrank or disappeared. A failed request leaves the redemption unfulfilled in your game.
+
+For a trade in an eligible Economy app, confirm consent from both verified players before calling [start_trade()](/api/classes/SteamPublisherInventory/methods/start_trade). The returned acknowledgment identifies a trade request. Both players confirm any actual transfer through Steam.

@@ -1,0 +1,86 @@
+---
+title: "Set up gameplay tags"
+sidebarTitle: "Gameplay Tags"
+description: "Choose gameplay tags in the Inspector and use them to check conditions such as whether a character can dash."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use gameplay tags when several parts of a game need to recognize the same state, capability, or event. A character can hold `state.control.stun`, and a dash can check `state.control` to cover the whole control-impairment branch. A flag used by a single script can stay a local property.
+
+| Type | Use it for |
+| --- | --- |
+| [GameplayTag](/api/classes/GameplayTag) | One path such as `state.control.stun`. |
+| [GameplayTagContainer](/api/classes/GameplayTagContainer) | The explicit tags a character holds or an action requires. |
+| [GameplayTagCatalog](/api/classes/GameplayTagCatalog) | The declared paths the project can select and look up. Declaring a child makes its parents available. |
+| [GameplayTagQuery](/api/classes/GameplayTagQuery) | Conditions that combine several tag or query checks. |
+
+## Block a dash while a character is stunned
+
+Use a Godot 4.7 project with [Crimson installed](/installation). Create a scene with a `Button` root, set its Text to Try Dash, and attach this script. The button reports the rule's result without needing a character or movement controller.
+
+```gdscript dash_check.gd
+extends Button
+
+## Any state in this tag's branch blocks the dash.
+@export var selected_tag: GameplayTag
+## Tags currently applied to the character.
+@export var owned_tags: GameplayTagContainer
+
+
+func _ready() -> void:
+    pressed.connect(_check_dash)
+
+
+func _check_dash() -> void:
+    if selected_tag == null or not selected_tag.is_valid():
+        text = "Choose a dash-blocking tag"
+        return
+
+    var blocked: bool = owned_tags != null and owned_tags.has(selected_tag)
+    text = "Dash blocked" if blocked else "Dash available"
+```
+
+1. Select the button in the Scene dock. Click Choose Tag beside Selected Tag to open the picker.
+2. Click New Tag, enter `state.control.stun`, and click Add Tag. The picker makes `state` and `state.control` available above the new tag.
+3. Check `state.control` in the tree, then click Apply Tag. Selected Tag now shows the path as a chip.
+4. Click the Owned Tags field. Check `state.control.stun`. Its ancestors `state.control` and `state` also show checkmarks. Click Apply Tags. The container shows one chip for `state.control.stun`.
+5. Save the scene, run it with **F6**, and click Try Dash. The button reads Dash blocked. Stop the scene, click **×** on the stun chip, save, and run it again. The button now reads Dash available when clicked.
+
+[Check a tag's validity](/api/classes/GameplayTag/methods/is_valid) · [Check hierarchical membership](/api/classes/GameplayTagContainer/methods/has)
+
+## Choose exact or hierarchical membership
+
+Hierarchical matching checks the tag itself and its dot-separated ancestors. A container with `state.control.stun` satisfies `state.control`. A requirement for `state.control.stun` needs that path or one of its descendants. To check whether an exact path was directly assigned, use [`has_exact()`](/api/classes/GameplayTagContainer/methods/has_exact).
+
+Use [`has_any()`](/api/classes/GameplayTagContainer/methods/has_any) when one requirement is enough and [`has_all()`](/api/classes/GameplayTagContainer/methods/has_all) when every requirement must pass. Their exact variants check only explicit entries. Use [`get_tags()`](/api/classes/GameplayTagContainer/methods/get_tags) to enumerate the tags shown in the Inspector, and [`copy()`](/api/classes/GameplayTagContainer/methods/copy) before mutating a shared Resource independently for each character.
+
+When an action needs a reusable condition, build one with [`any_tags()`](/api/classes/GameplayTagQuery/methods/any_tags), [`all_tags()`](/api/classes/GameplayTagQuery/methods/all_tags), or [`no_tags()`](/api/classes/GameplayTagQuery/methods/no_tags). These factories capture the requirement container when called. Combine multiple conditions using [`all_queries()`](/api/classes/GameplayTagQuery/methods/all_queries), then evaluate them with [`matches_query()`](/api/classes/GameplayTagContainer/methods/matches_query).
+
+## Use the same rule in Visual Script
+
+Create a second scene with a `Node` root and attach a Crimson Visual Script. Add two instance variables named `selected_tag` and `owned_tags` with types `GameplayTag` and `GameplayTagContainer`. Enable Show in Inspector on both. Select the scene node and assign the two values used in the dash example. [Expose an Inspector setting](/visual-scripting/declarations#expose-an-inspector-setting)
+
+1. Drag both variables into the Event Graph as getters. From the Owned Tags output, add the container's Has method, and connect Selected Tag to its Tag input.
+2. Add On Ready, Branch, and two Print nodes. Connect the white execution wires from On Ready to Has, then from Has to Branch. Connect the Has result to the branch condition. Set the true path to print `Dash blocked` and the false path to print `Dash available`.
+3. Save and run the scene with **F6**. With `state.control.stun` assigned, Output shows `Dash blocked`. Remove the stun chip, save, and run again to see `Dash available`.
+
+Open the node picker and choose Gameplay Tags to browse tag, container, catalog, and query nodes. To choose a fixed path on the graph, add Find Tag, click its unwired name input, and select a tag. You can also click an unwired typed tag, container, or tag array input to choose its default in the same picker. Wire an input when another node supplies the value during play.
+
+The [Get Tags method](/api/classes/GameplayTagContainer/methods/get_tags) returns an `Array[GameplayTag]`. Connect it to For Each to use tag methods on each Item output. [Wire native methods](/visual-scripting/reference/godot-calls#read-a-property-or-run-a-call)
+
+## Manage the catalog
+
+Click the container field to open the picker. The field shows Add Tags when empty, and chips wrap inside it as you add paths. Clicking a chip opens the picker at that path. Its **×** removes that chip.
+
+Search by typing part of the full path. The picker keeps the hierarchy so you can see where a result belongs. Use Options to expand or collapse branches, copy the selected path, clear the selection, or add a child tag. Apply Tag and Apply Tags assign the selection to the property. Cancel discards selection changes.
+
+Checking a child replaces any explicit selections above it. Unchecking a row removes the selected tags in its branch. The direct parent becomes an explicit selection if no direct sibling is selected explicitly. For example, unchecking `state.control.stun` with no sibling selected promotes `state.control`. Use Clear Selection in Options to empty the whole selection.
+
+<Frame caption="Two selected tags also check their ancestors in the tree. Apply Tags assigns the two explicit paths.">
+  <img src="/images/gameplay-tags/picker.png" alt="Gameplay Tags picker with movement.sprint and state.control.stun selected and their ancestor boxes checked." />
+</Frame>
+
+Catalog edits made through New Tag, Add Child Tag, Rename Tag, or Delete Tag save to the project configuration when confirmed. Paths use letters, digits, and underscores in nonempty segments separated by dots. The catalog stores them in lowercase.
+
+Use Rename Tag to move a path. Enable Rename descendants for a branch. Existing saved fields resolve the new names when loaded. A deleted tag can remain in fields that already held it. Remove or replace those chips before relying on catalog lookup for the path. [Find a project tag](/api/classes/GameplayTag/methods/find) · [Rename a tag](/api/classes/GameplayTagCatalog/methods/rename_project_tag) · [Delete a tag](/api/classes/GameplayTagCatalog/methods/remove_project_tag)

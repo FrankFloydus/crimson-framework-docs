@@ -1,0 +1,40 @@
+---
+title: "Manage items, stacks, and sorting"
+description: "Choose how to place items, move them between grids, combine counts, and sort a backpack."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use the item ID to act on a particular object or stack. Keep its definition, display data, and count with your game's item records. The grid records placement geometry for each ID. [Inventory model](/inventory#what-makes-up-a-backpack)
+
+## Place an item at an exact cell
+
+| Action | Check or preview | Commit |
+| --- | --- | --- |
+| Add a new item wherever it fits | [find_first_fit()](/api/classes/SpatialInventory/methods/find_first_fit) searches the chosen orientation. | [add()](/api/classes/SpatialInventory/methods/add) uses the first fit in the original orientation. |
+| Position a new item | [check_placement()](/api/classes/SpatialInventory/methods/check_placement) checks the proposed rectangle. | [try_place()](/api/classes/SpatialInventory/methods/try_place) checks the ID as well, then places the item. |
+| Move or rotate an item in one grid | [check_move()](/api/classes/SpatialInventory/methods/check_move) accounts for the item's current cells. | [try_move()](/api/classes/SpatialInventory/methods/try_move) rechecks before moving the item. |
+| Send an item to another grid | [check_transfer()](/api/classes/SpatialInventory/methods/check_transfer) checks the destination. | [try_transfer()](/api/classes/SpatialInventory/methods/try_transfer) updates both grids before change signals run. |
+
+The origin is always the top-left cell. For a two-by-one medkit, pass the original footprint `Vector2i(2, 1)` even when `rotated` is `true`. With an origin of `(3, 1)`, the rotated medkit covers `(3, 1)` and `(3, 2)` in a four-by-three grid. [Rotation](/api/classes/InventoryItemView/properties/rotated) · [Drag and drop](/inventory/drag-and-drop)
+
+### Exchange items between two grids
+
+Use [SpatialInventoryActions.move_item()](/api/classes/SpatialInventoryActions/methods/move_item) when a drop may swap with a particular occupant. Capture the involved placements with [get_placement()](/api/classes/SpatialInventory/methods/get_placement) before previewing. Pass the occupant's ID plus `expected_source` and `expected_swap` when committing so a change made since the preview can reject the drop. Read the returned `error` and `reason`, then redraw the live placement after a failure.
+
+## Split ammunition for a teammate
+
+A stack occupies one footprint and has one item ID. Quantity lives in your game's records. For an ammunition split, ask Crimson to place the new stack in the teammate's grid and update both counts together through the game's [SpatialInventoryStackAdapter](/api/classes/SpatialInventoryStackAdapter).
+
+| Adapter responsibility | Required behavior |
+| --- | --- |
+| [describe_stack](/api/classes/SpatialInventoryStackAdapter/properties/describe_stack) | Return the current `key`, `quantity`, and `max_quantity`. Use the same key for compatible stacks. |
+| [apply_changes](/api/classes/SpatialInventoryStackAdapter/properties/apply_changes) | Compare the expected `before` values to the live records. Stage the `after` values, call the placement commit synchronously, and restore the old records if it fails. An empty record represents an absent stack. |
+
+A split needs a fresh item ID, a quantity smaller than the source stack, and a destination that fits. For example, splitting four rounds from a box of twelve leaves eight in the original box and four under the new stack ID. A merge can be partial when the destination has a limit. Inspect `moved`, `remaining`, and `completed` before updating the counts shown in the UI. If counts change outside the adapter, invalidate its cached records. [Split](/api/classes/SpatialInventoryActions/methods/split_stack) · [Merge](/api/classes/SpatialInventoryActions/methods/merge_stacks) · [Invalidate cached records](/api/classes/SpatialInventoryStackAdapter/methods/invalidate_stack_records)
+
+## Preview and undo a sort
+
+Use one [SpatialInventorySorter](/api/classes/SpatialInventorySorter) for each bag with its own sort history. Pass the radio's ID in `pinned_ids` to keep it in the player's usual corner while the rest of the backpack is planned again. Read `placements` to draw the proposed arrangement and `changed_count` for a summary.
+
+Apply the plan if the player accepts. Applying checks whether the grid still matches the preview and whether placement rules still allow it. If they decline, cancel the preview. If they want to undo a committed sort, undo can restore the previous layout while the affected placements still match the sort's result. [Preview](/api/classes/SpatialInventorySorter/methods/preview) · [Apply](/api/classes/SpatialInventorySorter/methods/apply_preview) · [Cancel](/api/classes/SpatialInventorySorter/methods/cancel_preview) · [Undo](/api/classes/SpatialInventorySorter/methods/undo)

@@ -1,0 +1,19 @@
+; Copyright Francesco Di Blasi 2026 - All Rights Reserved
+
+{
+"base": &"Node",
+"graph": {
+    "version": 1,
+    "nodes": [
+        {"id": 1, "kind": &"ready", "position": Vector2(132, 104)},
+        {"id": 2, "kind": &"print", "message": "Graph ready", "position": Vector2(530, 104)},
+        {"id": 3, "kind": &"literal", "position": Vector2(132, 244),
+         "pin": {"id": &"value", "title": "Value", "type": 4},
+         "values": {&"value": "Graph ready from a wire"}}
+    ],
+    "connections": [
+        {"from": 1, "from_pin": &"then", "to": 2, "to_pin": &"in"},
+        {"from": 3, "from_pin": &"result", "to": 2, "to_pin": &"message"}
+    ]
+}
+}

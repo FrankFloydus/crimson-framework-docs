@@ -1,0 +1,34 @@
+---
+title: "Containers, staging, and equipment"
+description: "Move items into nested storage, set them aside temporarily, or equip them in named slots."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Choose where the item should go. A toolbox owns a storage grid. A workbench tray tracks items that may return to their source. Equipment slots record which items an actor can use. Use the corresponding model so Crimson can check the whole change before committing it.
+
+## Put supplies in a toolbox
+
+Register the backpack, then register the toolbox's grid with the toolbox item's instance ID. This records the ownership relationship between the item and its contents. Set the move action's drop policy to the registry's placement policy. You can move a repair kit into the toolbox. The policy rejects a request to move the toolbox into its own contents or into a container nested inside it. It also rejects duplicate item IDs across the registered grids. [Register a grid](/api/classes/SpatialInventoryContainers/methods/register_inventory) · [Placement policy](/api/classes/SpatialInventoryContainers/methods/placement_policy) · [Move actions](/api/classes/SpatialInventoryActions)
+
+For a multi-item move, give the registry the complete placement batch to validate before you apply it. That check sees the final ownership tree, including any containers that move in the same operation. A custom host policy can enforce game rules such as keeping quest items out of shared chests. [Validate a batch](/api/classes/SpatialInventoryContainers/methods/validate_changes) · [Commit a batch](/api/classes/SpatialInventory/methods/apply_placement_changes) · [Host policy](/api/classes/SpatialInventoryContainers/properties/host_placement_policy)
+
+## Set items aside at a workbench
+
+[SpatialInventoryStaging](/api/classes/SpatialInventoryStaging) holds temporary placements and remembers where each item came from.
+
+| Workbench action | What the tray does |
+| --- | --- |
+| Put a fuel canister on the tray | [stage_from()](/api/classes/SpatialInventoryStaging/methods/stage_from) moves it out of the bag and records its original placement. |
+| Keep a repair tool in the cabinet | [place_item()](/api/classes/SpatialInventoryStaging/methods/place_item) transfers it to the chosen grid and clears its return record. |
+| Close and return the remaining items | [try_close(true)](/api/classes/SpatialInventoryStaging/methods/try_close) checks all returns together. If a spare part occupies the fuel's old cell, the tray stays open and the fuel remains on it. |
+
+Move through the tray's methods so it can track returns. When a tray works with nested containers, connect the registry's single-placement and batch checks to the tray's drop and batch policies. [Drop policy](/api/classes/SpatialInventoryStaging/properties/drop_policy) · [Batch policy](/api/classes/SpatialInventoryStaging/properties/batch_policy) · [Read a rejection](/api/classes/SpatialInventoryStaging/properties/last_reason)
+
+## Equip a two-handed tool
+
+Configure [SpatialInventoryEquipment](/api/classes/SpatialInventoryEquipment) with the player's backpack and the available slots. To equip a cutter in both hands, have the slot requirements return both hand slot IDs. The two slots refer to the same item. If the new tool displaces equipped gear, Crimson checks whether all displaced items fit back in the backpack before it changes either inventory. [Configure equipment](/api/classes/SpatialInventoryEquipment/methods/configure) · [Slot requirements](/api/classes/SpatialInventoryEquipment/properties/slot_requirements)
+
+1. Preview the equip or unequip so the player can see where each affected item would go. [Preview equip](/api/classes/SpatialInventoryEquipment/methods/preview_equip) · [Preview unequip](/api/classes/SpatialInventoryEquipment/methods/preview_unequip)
+2. Pass that preview when confirming. If something moved since the player saw it, offer a fresh preview. [Equip](/api/classes/SpatialInventoryEquipment/methods/equip) · [Unequip](/api/classes/SpatialInventoryEquipment/methods/unequip)
+3. Save equipment assignments alongside the backpack layout and game-owned item records. [Export equipment](/api/classes/SpatialInventoryEquipment/methods/export_snapshot) · [Import equipment](/api/classes/SpatialInventoryEquipment/methods/import_snapshot)

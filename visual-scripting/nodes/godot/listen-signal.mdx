@@ -1,0 +1,34 @@
+---
+title: "Listen to a signal"
+description: "Start an Event Graph path when a Godot object emits a signal."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Drag from the emitting object's typed pin and search for the signal as an On card. A button's `pressed` signal appears as On Pressed.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/listen-signal.png" alt="On Pressed signal entry with Target, Sender, and a right execution arrow" />
+</Frame>
+
+## Pins on a wired signal entry
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Target | Emitter object | The object to subscribe to. Use a button reference for On Pressed. |
+| Right arrow | Execution output | Starts the path on each emission. The entry has no execution input. |
+| Signal arguments | Declared signal parameter types | Data from this emission. On Pressed has no arguments. The On Value Changed entry for a `Range` also exposes a `float` Value. |
+| Sender | Emitter object | The object that emitted this signal. |
+
+## Print when a button is pressed
+
+Drag from a button reference and add On Pressed. The picker wires the button to Target. Connect the event's execution arrow to Debug → Print with the message `Scanner activated`. Each press prints one line. [Print](/visual-scripting/nodes/godot/print)
+
+## Choose how to bind the emitter
+
+| Authoring action | How the entry finds the emitter |
+| --- | --- |
+| Drag from a typed pin | The card uses its Target input and exposes Sender. |
+| Select a scene reference and use Details → Signals → + | The card stores the selected scene path and has no Target input. |
+
+Crimson binds scene emitters when the owner enters the tree and retries on ready. If the target is a constructor result, create that object before the first emission you need. To resume an already-running path on one emission, use Await Signal. [Signal binding and receiver lifetime](/visual-scripting/reference/godot-calls#bind-a-signal-to-the-right-instance)

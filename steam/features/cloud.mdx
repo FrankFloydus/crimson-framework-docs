@@ -1,0 +1,80 @@
+---
+title: "Sync a training profile with Steam Cloud"
+description: "Save a small profile on one device, read it separately, and verify that Steam copied it."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Cloud carries a player's files across devices. Here you'll explicitly save a small training profile through Crimson. This suits games that choose when to sync individual files. Valve also supports Steam Auto-Cloud for configured file paths. [Valve's Cloud guide](https://partner.steamgames.com/doc/features/cloud)
+
+Start from the connected [Steam tutorial](/steam/connect) and [your own AppID](/steam/your-app). In the app's Steam Cloud settings, assign quotas for bytes per user and number of files per user. Publish the settings. Enable Steam Cloud in the Steam client and for this game. Use the same Steam account and AppID on both test devices.
+
+## 1. Check that the game can write profiles
+
+In `steam_room.gd`, call `_check_cloud()` at the end of your successful `_ready()` path and append this function. The interface, account preference, and allocated quota each tell you something different. [Read Cloud preferences](/api/classes/SteamCloud/methods/is_enabled_for_account) · [Read Cloud quota](/api/classes/SteamCloud/methods/quota)
+
+```gdscript steam_room.gd
+func _check_cloud() -> void:
+    var cloud: SteamCloud = _steam.cloud()
+    if cloud == null or not cloud.is_available():
+        push_warning("Steam Cloud is unavailable.")
+        return
+    if not cloud.is_enabled_for_app() or not cloud.is_enabled_for_account():
+        push_warning("Enable Steam Cloud for this app and account.")
+        return
+    var quota: SteamCloudQuotaResult = cloud.quota()
+    if quota.ok:
+        print("Cloud bytes available: ", quota.value.available_bytes)
+    else:
+        push_warning(quota.message)
+```
+
+Launch the game. The Output should show enough free bytes for a short piece of text. If the warning says Cloud is disabled, confirm the setting on the game properties and the account in the Steam client.
+
+## 2. Save a profile when the player requests it
+
+Add a Button named `SaveCloudProfile` to `CanvasLayer/Menu` with the label Save cloud profile. Connect it it inside `_ready()` with `$CanvasLayer/Menu/SaveCloudProfile.pressed.connect(_save_training_cloud)`. Append the code below. A dedicated test filename keeps this checkpoint independent of your real saves. The example uses short UTF-8 text so both devices can check the exact value. [Write Cloud bytes](/api/classes/SteamCloud/methods/write) · [Read file metadata](/api/classes/SteamCloud/methods/file_info)
+
+```gdscript steam_room.gd
+const CLOUD_PROFILE: String = "crimson-training-profile-v1.txt"
+const TRAINING_CHECKPOINT: String = "Hangar checkpoint"
+
+
+func _save_training_cloud() -> void:
+    var cloud: SteamCloud = _steam.cloud()
+    if cloud == null or not cloud.is_enabled_for_app() or not cloud.is_enabled_for_account():
+        push_warning("Cloud saves are disabled.")
+        return
+    var written: SteamResult = await cloud.write(CLOUD_PROFILE, TRAINING_CHECKPOINT.to_utf8_buffer())
+    if not written.ok:
+        push_warning(written.message)
+        return
+    var metadata: SteamCloudFileResult = cloud.file_info(CLOUD_PROFILE)
+    if metadata.ok:
+        print("Cloud file size: ", metadata.value.size_bytes)
+    else:
+        push_warning(metadata.message)
+```
+
+Press the button once on device A. The file size should be 17 bytes. Close the game and wait for Steam to finish synchronizing before launching device B. The byte count confirms the local Steam view. Reading on device B is the sync check.
+
+## 3. Read the same file on the other device
+
+Add a Button named `LoadCloudProfile` to the same menu with the label Load cloud profile and connect it using `$CanvasLayer/Menu/LoadCloudProfile.pressed.connect(_read_training_cloud)`. Add the function below, then copy the project or its build to device B. [Read Cloud bytes](/api/classes/SteamCloud/methods/read)
+
+```gdscript steam_room.gd
+func _read_training_cloud() -> void:
+    var cloud: SteamCloud = _steam.cloud()
+    if cloud == null:
+        push_warning("Steam Cloud is unavailable.")
+        return
+    var profile: SteamBytesResult = await cloud.read(CLOUD_PROFILE)
+    if profile.ok:
+        print("Cloud profile: ", profile.value.get_string_from_utf8())
+    else:
+        push_warning(profile.message)
+```
+
+On device B, press Load before pressing Save. Output should say `Cloud profile: Hangar checkpoint`. Change the payload on device A to a different checkpoint and repeat if the same filename has been used before. Allow Steam to finish syncing after each exit.
+
+Use [write batches](/api/classes/SteamCloud/methods/begin_write_batch) for files belonging to one save. Steam treats the batch as a grouping hint and each write has its own result. To make a replay available as a leaderboard attachment, write a separate replay file and [share it](/api/classes/SteamCloud/methods/share) to obtain a handle. Keep private profile data out of shared files.

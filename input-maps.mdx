@@ -1,0 +1,184 @@
+---
+title: "Author actions and input maps"
+description: "Create a local action, bind a physical control, and read it from gameplay."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Crimson input maps to share authored keyboard, mouse, and controller defaults across local players, or to turn controls on and off as a player changes context. Each player gets a [Controls](/api/classes/Controls) handle with its own action state and binding overrides. Godot's Project Settings → Input Map and `Input` singleton provide global actions. Choose the global map for a simple project-wide action, or use a local Controls scope when the input belongs to a particular player.
+
+## Know where each setting lives
+
+| Asset or object | Owns | Example |
+| --- | --- | --- |
+| [InputAction](/api/classes/InputAction) | What kind of value an action returns. | Interact is a Button. |
+| [InputActionMap](/api/classes/InputActionMap) | Script-facing action IDs, bindings, and modifiers. | The Gameplay map binds the `interact` action to E. |
+| [InputLayout](/api/classes/InputLayout) | Which maps a player can use and their pointer policy. | A layout includes Gameplay and a separate Vehicle map. |
+| [Controls](/api/classes/Controls) | That player's live input and overrides. | The first player uses E and the second player uses a controller button. |
+
+In Godot, open Project → Tools → Input Maps. You can also select a saved map or a Controls component and click Edit Input Map in the Inspector. The window edits one map. The Actions pane lists its actions and physical bindings. Select a binding row to see its control and ordered Modifiers in the right pane.
+
+<Frame caption="The FPS starter map with W selected. Swap Axis moves the key's input to Y, then Invert Y makes it negative for forward movement.">
+  <img src="/images/player-movement/input-map.png" alt="Input Map editor with bindings on the left, the selected W key's Swap Axis and Invert modifiers on the right, and Map and Save in the footer." />
+</Frame>
+
+## Create a button action and use it
+
+Use a Godot 4.7 project with [Crimson installed](/installation). This example starts with an empty map and opens a test door when you press its assigned key. The door is represented by a status label so no level or model is needed.
+
+### Author the map
+
+1. Open Input Maps, then choose Map → New Map in the footer. Keep the map ID `Gameplay`. That ID makes the map active when local Controls boot.
+2. Choose Add Action → New Action Asset. Enter Interact as the action name, choose Button as the type, and save the action resource in your project.
+3. Click + beside Interact to add a binding. Open its control picker and choose E from Keyboard. Check the action row's menu → Edit Action ID and confirm the ID is `interact`. This is the name the script reads.
+4. Click Save in the footer and save the map as an InputActionMap resource. In the FileSystem dock, create an InputLayout resource. Expand Maps, add an element, and assign the saved map to it.
+
+When you need the same action definition in another map, use Add Action → Choose Action Asset. The reusable definition provides the type. The mapping that uses it provides the ID and physical bindings. Each layout requires unique map IDs, unique action IDs, and unique binding slot IDs. [Action mapping fields](/api/classes/InputActionMapping) · [Validate a layout](/api/classes/InputLayout/methods/validate)
+
+### Read the action
+
+Create a scene with a `Node` root and one `Label` child named `Status`. Attach this script to the root and assign the saved layout to Input Layout in its Inspector.
+
+```gdscript interact.gd
+extends Node
+
+const INTERACT: StringName = &"interact"
+const STATUS_PATH: NodePath = ^"Status"
+
+## Layout containing the Gameplay map with an Interact button.
+@export var input_layout: InputLayout
+
+@onready var _status: Label = get_node(STATUS_PATH) as Label
+
+
+func _ready() -> void:
+    if input_layout == null:
+        push_error("Assign the layout containing the Interact action.")
+        return
+
+    var controls: Controls = Controls.boot(self, input_layout)
+    if controls == null:
+        push_error("Could not attach local controls.")
+        return
+    if not controls.is_ready():
+        push_error("Could not start controls: %s" % error_string(controls.get_error()))
+        return
+
+    var result: Error = controls.on_press(INTERACT, _interact)
+    if result != OK:
+        push_error("Could not listen for Interact: %s" % error_string(result))
+        return
+
+    _status.text = "Press E to open the door."
+
+
+func _interact() -> void:
+    _status.text = "Door opened."
+```
+
+Run the scene and press E. Status displays `Door opened.` once the press reaches gameplay. [Boot local controls](/api/classes/Controls/methods/boot) · [Handle a button press](/api/classes/Controls/methods/on_press)
+
+| What you want to read | Use |
+| --- | --- |
+| A button transition or its held state | [`on_press()`](/api/classes/Controls/methods/on_press), [`pressed()`](/api/classes/Controls/methods/pressed), [`released()`](/api/classes/Controls/methods/released), or [`held()`](/api/classes/Controls/methods/held). |
+| One analog axis | [`axis()`](/api/classes/Controls/methods/axis), a number from `-1.0` to `1.0`. |
+| A stick or composed two-dimensional direction | [`vector()`](/api/classes/Controls/methods/vector), limited to length `1.0`. |
+| Relative mouse movement | [`motion()`](/api/classes/Controls/methods/motion), in screen pixels for the current physics tick. |
+
+Local action levels update for the physics tick. Gameplay presses are admitted after Godot's UI can handle them. If this scene always shows the prompt, confirm that the ID is `interact`, the map ID is exactly `Gameplay`, and the game window has focus. Keep a Controls handle on your local player owner when more than one scene or UI needs it.
+
+### Enable another context
+
+Maps with IDs other than `Gameplay` start disabled. For inputs that should apply only while driving, add a map with ID `Vehicle` to the layout. Use [`set_map_enabled()`](/api/classes/Controls/methods/set_map_enabled) to enable Vehicle on entry and disable it on exit. Disable Gameplay during driving if the same key should act only on the vehicle. When two maps are enabled, both can respond to the same input. Changing a map's enabled state clears its input state and queued edges. Held controls must return to neutral before contributing again.
+
+## Change a default binding
+
+To customize the FPS defaults in your own project, choose Map → Open FPS Starter, then Map → Save a Copy. Add your copy to your Input Layout's Maps in place of the preset. Both resources initially share the same IDs, so use one of them per layout.
+
+Expand Jump, click the keyboard icon beside Space Bar, and press J. The binding row now shows J. Escape cancels listening. For manual selection, open the row's control picker and browse Keyboard, Mouse, or Gamepad. Click Save and start a new player session. Press J on the floor to jump. [Set up the walking test room](/player-controls#walk-around-a-test-room)
+
+Picking a different control in the same row keeps the [binding slot ID](/api/classes/InputBinding/properties/id), so a saved player override still targets that slot. Use Map → Undo or Map → Redo for draft edits. Removing an action, binding, or modifier asks for confirmation. Removing a mapping leaves its action asset in the project. Click Save to write the changes.
+
+## Shape the value of a binding
+
+A modifier acts on one binding before the action combines it with its other bindings. Select a row, choose Add modifier, and edit the stack in the right pane. Modifiers run from top to bottom. Drag a modifier or use its movement buttons to change the order.
+
+### Tune a stick binding
+
+In your copy of the FPS map, select Move → Left Stick. The starter has a Dead Zone modifier. Raise Lower Threshold to ignore more drift around the centre. Lower Upper Threshold if the physical stick cannot reach the expected maximum. Choose Radial to measure overall stick length or Axial to measure X and Y separately. Save, restart the player, and compare a slight nudge with full deflection. [Dead Zone](/api/classes/InputDeadZone)
+
+| Other modifier | Use it when |
+| --- | --- |
+| [Swap Axis](/api/classes/InputSwapAxis) | You need to exchange X and Y. |
+| [Invert](/api/classes/InputInvert) | An axis moves in the opposite direction to the one you want. |
+| [Scale](/api/classes/InputScale) | You want to multiply one or both components. |
+| [Response Curve](/api/classes/InputResponseCurve) | You want finer response near the centre. An exponent above `1` reduces small inputs. |
+| [Normalize](/api/classes/InputNormalize) | You want every nonzero vector to have full length. Leave it off for gradual analog movement. |
+
+### Route keys into a movement vector
+
+A fresh key, button, or signed stick direction supplies its strength on +X. For a 2D Vector Move action, the FPS map uses negative Y for forward.
+
+| Physical key | Direction | Ordered modifiers |
+| --- | --- | --- |
+| W | Forward, negative Y | Swap Axis, then Invert Y only. |
+| A | Left, negative X | Invert X only. |
+| S | Backward, positive Y | Swap Axis. |
+| D | Right, positive X | No modifiers. |
+
+Save and start a new session, then press each key by itself. If an older map shows Legacy contribution, Convert to modifiers preserves its existing direction and strength when they can be represented by the current modifiers. [Binding modifiers](/api/classes/InputBinding/properties/modifiers)
+
+### Choose the mouse axes for look
+
+On a Mouse Motion action, the picker offers Mouse X (Horizontal), Mouse Y (Vertical), or Mouse XY (Both). X increases to the right and Y increases downward. A single-axis selection returns the other component as zero.
+
+To invert vertical look, choose Mouse XY (Both) and add Invert with only Y enabled. Save and start a player session with the pointer captured. Move the mouse up and down to verify that vertical look reverses and horizontal look still follows the mouse. [Mouse axes](/api/classes/InputBinding/properties/mouse_axes) · [Read relative motion](/api/classes/Controls/methods/motion)
+
+## Let the player rebind a key
+
+The editor changes defaults for every future player. A rebinding screen works with a particular player's live Controls handle. Call [`Rebinding.open()`](/api/classes/Rebinding/methods/open) with that handle and a settings node from the same viewport. List the editable slots, capture one replacement, and update the control's label from the result. The authored map stays available as the default.
+
+To add a one-row settings control to the Interact scene, give its root a `Button` child named `BindKey` at a different vertical position from Status. Attach this script to the button. Leave `interact.gd` on its parent so the button can find the same Controls scope.
+
+```gdscript bind_key.gd
+extends Button
+
+const INTERACT: StringName = &"interact"
+const CHANGE_KEY: String = "Change Interact key"
+
+
+func _ready() -> void:
+    text = CHANGE_KEY
+    pressed.connect(_change_interact_key)
+
+
+func _change_interact_key() -> void:
+    var controls: Controls = Controls.for_node(self)
+    if controls == null:
+        text = "Controls unavailable"
+        return
+    var bindings: Rebinding = Rebinding.open(controls, self)
+    var slot: BindingSlot = bindings.slot(INTERACT, Rebinding.KEYBOARD_MOUSE)
+    if slot == null:
+        text = "No editable Interact binding"
+        return
+
+    disabled = true
+    text = "Press a new key"
+    var result: RebindResult = await bindings.rebind(slot)
+    disabled = false
+    release_focus()
+    if result.ok:
+        text = "Interact: %s" % result.slot.label
+    else:
+        text = CHANGE_KEY
+        tooltip_text = result.message
+```
+
+Start the scene again, click the button before opening the door, and press J. The button updates to Interact: J. Press J again and Status shows Door opened. Escape cancels the capture. Rebinding accepts a control compatible with the slot's device family. Save or load a profile separately when the binding should survive a game restart. [Rebind a slot](/api/classes/Rebinding/methods/rebind) · [Save overrides](/api/classes/Rebinding/methods/save) · [Load overrides](/api/classes/Rebinding/methods/load)
+
+For an in-game settings panel, use the player's existing Controls handle. Keep its owner alive while the player respawns. Call `controls.suspend_while_visible(settings_panel)` when opening a same-viewport panel that should pause gameplay input. This frees the pointer while the panel is visible and can restore capture when the panel closes. [Suspend gameplay input from a menu](/api/classes/Controls/methods/suspend_while_visible) · [Share the player's Controls](/player-controls#use-the-same-player-in-a-game-session)
+
+### Try player rebinding in the demo
+
+If you already have the Crimson demo, its Controls screen provides a finished example. Start a solo session, open Controls, and change Move Forward. Resume and press the replacement key. Gameplay reads the same live Controls scope as the settings UI.

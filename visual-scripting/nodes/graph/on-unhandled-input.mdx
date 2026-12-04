@@ -1,0 +1,27 @@
+---
+title: "On Unhandled Input"
+description: "Run gameplay actions for input events that reach the end of Godot's input dispatch."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use On Unhandled Input for discrete gameplay actions that give the GUI priority, such as interacting with an object after any open menu has had a chance to handle the event.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/on-unhandled-input.png" alt="On Unhandled Input card with an execution arrow and a typed Input Event pin" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Behavior |
+| --- | --- | --- |
+| Unlabeled arrow | Execution output | Starts the path on Godot's `_unhandled_input()` callback, after earlier input, GUI, shortcut, and unhandled key stages. |
+| Input Event | `InputEvent` output | Carries the individual event that remains unhandled. |
+
+## React to an interact action
+
+Bind E to `interact` in the Godot Input Map. From Input Event choose Is Action Pressed. Set Action to `interact` and leave Allow Echo off. Wire execution through the call into Branch and wire Result into Condition. Connect True to Print with `Interacted`. Pressing E in gameplay prints one line. If a text field handles E, this path does not run.
+
+Use an Input Map poll for continuous state, such as reading a held movement direction each physics tick. A poll reads the global state even when a GUI control consumed the event.
+
+[Input queries and events](/visual-scripting/reference/resources-and-input#choose-an-input-entry-or-a-state-query) · [Godot Node._unhandled_input](https://docs.godotengine.org/en/4.7/classes/class_node.html#class-node-private-method-unhandled-input)

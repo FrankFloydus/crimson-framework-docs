@@ -1,0 +1,66 @@
+---
+title: Send a turn notification
+description: Ask for Steam notification consent, open an asynchronous match session, and hand the turn to another player.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Let Steam tell players when their turn is ready, even after they close the game. A Steam notification session carries a title, player states, and a context ID pointing to the match in your game. Use your own AppID, the [publisher backend](/steam/publisher), and two verified test players. [Valve Game Notifications](https://partner.steamgames.com/doc/features/game_notifications)
+
+## 1. Request consent once per launch
+
+Before starting the publisher, assign `settings.notification_store` to your [SteamNotificationStore](/api/classes/SteamNotificationStore) implementation. Use durable storage to claim notification operations by ID and track sessions owned by your game. In [_claim_launch_opt_in()](/api/classes/SteamNotificationStore/methods/_claim_launch_opt_in), claim the combination of app, verified account, and backend-assigned launch ID once. Keep that ID across authentication refreshes within one launch.
+
+In `steam_backend.gd`, add this function. Call it with the verified identity and the backend's launch ID when the player enables turn reminders.
+
+```gdscript steam_backend.gd
+func request_turn_notifications(player: SteamIdentity, launch_id: String) -> void:
+    var request: SteamNotificationBoolOperation = _publisher.game_notifications().request_opt_in(
+        player, launch_id
+    )
+    var receipt: SteamBoolResult = await request.wait()
+    if receipt.ok:
+        print("Registration accepted: ", receipt.value)
+    else:
+        print(receipt.message)
+```
+
+**Check.** Look for an accepted request in the backend. Steam owns the opt-in interface and the player's decision. Repeat with the same launch ID and confirm the second request reports `ERR_ALREADY_IN_USE`. [request_opt_in()](/api/classes/SteamGameNotifications/methods/request_opt_in)
+
+## 2. Create a session for the first turn
+
+Upload the English localization tokens `TrainingMatch` and `TrainingTurn` in Async Localization under your app's Community settings. At runtime the names carry a leading `#`. In your backend, give the match an unsigned decimal ID and keep it as a string. Append the function below. Call it with the first player, the waiting player, and a stable operation key saved with match creation.
+
+```gdscript steam_backend.gd
+func turn_spec(match_id: String, active: SteamIdentity, waiting: SteamIdentity) -> SteamNotificationSessionSpec:
+    var tokens: Dictionary[StringName, String] = {}
+    var title: SteamLocalizedText = SteamLocalizedText.create(&"#TrainingMatch", tokens)
+    var message: SteamLocalizedText = SteamLocalizedText.create(&"#TrainingTurn", tokens)
+    var states: Array[SteamNotificationUserState] = [
+        SteamNotificationUserState.create(active, SteamNotificationUserState.READY, message),
+        SteamNotificationUserState.create(waiting, SteamNotificationUserState.WAITING, message),
+    ]
+    return SteamNotificationSessionSpec.create(match_id, title, states)
+
+func create_turn_session(spec: SteamNotificationSessionSpec, operation_key: String) -> String:
+    var request: SteamNotificationSessionOperation = _publisher.game_notifications().create(
+        spec, operation_key
+    )
+    var result: SteamNotificationSessionResult = await request.wait()
+    if not result.ok:
+        print(result.message)
+        return ""
+    return result.value.session_id
+```
+
+Keep the returned Steam session ID alongside your match ID. Your store must reserve the operation and record the resulting session in the appropriate transaction. Replay the same key and payload to retry the same creation after a lost reply. [Create a session](/api/classes/SteamGameNotifications/methods/create) · [Store claims](/api/classes/SteamNotificationStore/methods/_claim) · [Commit the result](/api/classes/SteamNotificationStore/methods/_commit)
+
+**Check.** Retrieve the session with [details()](/api/classes/SteamGameNotifications/methods/details) and read its title, context, and states. With notifications enabled on Steam, check that the first player receives the turn prompt. The waiting player has no action yet.
+
+## 3. Hand off the turn and restore a session
+
+When the backend accepts a move, build a new specification with the two players exchanged. Use the saved session ID and a new operation key for this move in [update()](/api/classes/SteamGameNotifications/methods/update). For the next move, persist another key. Use [sessions_for()](/api/classes/SteamGameNotifications/methods/sessions_for) to list a verified player's sessions.
+
+On launch, read [notification_session_id()](/api/classes/SteamApps/methods/notification_session_id) from `_steam.apps()`. Connect [notification_session_requested](/api/classes/SteamApps#notification_session_requested) for requests that arrive while the game is open. Treat the ID as a lookup request. Check the signed-in player's membership in your backend before returning the match to resume.
+
+**Check.** Submit the first move and verify the saved session now shows the second player as ready. Open that notification under the second Steam account and check that only a verified member can resume the correct match. Finish by setting both players to `DONE` or use [remove()](/api/classes/SteamGameNotifications/methods/remove) when the session should disappear.

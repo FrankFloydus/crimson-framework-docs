@@ -1,0 +1,50 @@
+---
+title: "Godot integration"
+description: "Understand how graph scripts reference Godot objects, receive signals, and use project resources."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A visual script runs on a Godot node. A *receiver* is the object on which a graph reads a property or calls a method. The receiver's type determines the members available in the picker.
+
+## Choose a receiver
+
+| Reference | Resolves to |
+| --- | --- |
+| [Self](/visual-scripting/nodes/godot/self) | The node running the script. Its type comes from the script's base class. |
+| [Scene reference](/visual-scripting/nodes/godot/scene-reference) | The node at a path relative to the script's owner. |
+| Typed variable | The object stored in the variable. An exported variable can be assigned in Godot's Inspector. |
+| Constructor output | The newly created object after the constructor runs. |
+| [Singleton](/visual-scripting/nodes/godot/singleton) | The registered engine singleton or project Autoload. The graph uses its existing instance. |
+
+Dragging from an object's pin offers members declared on its type, then inherited members. Getters supply data. Setters and action calls run on execution paths. The picker also groups Godot's global functions, native static methods, and constants. [Godot call and signal reference](/visual-scripting/reference/godot-calls) · [Scene nodes and object lifetime](/visual-scripting/reference/scene-nodes)
+
+## React to scene lifecycle and input
+
+| Entry or query | How it runs |
+| --- | --- |
+| [On Ready](/visual-scripting/nodes/graph/on-ready) | Godot calls the event when the script's owner is ready. |
+| On Process, On Physics Process | Godot calls the event each frame or physics tick and supplies Delta. |
+| On Input, On Unhandled Input | Godot calls the event during input propagation and supplies Input Event. |
+| [Listen to a Signal](/visual-scripting/nodes/godot/listen-signal) | An emission from the connected object starts the event path. |
+| [Is Action Just Pressed](/visual-scripting/nodes/godot/is-action-just-pressed) | Reads Godot's Input Map from an existing path. |
+
+Crimson's Input Maps editor defines layouts for a player's Controls scope. Read that scope through the Controls API when behavior depends on the player's bindings or enabled maps. [Choose between Godot Input Map and Crimson Controls](/visual-scripting/reference/resources-and-input#choose-the-input-source)
+
+### Pause a path with a delay or signal
+
+[Delay](/visual-scripting/nodes/flow/delay) resumes after elapsed time. [Await Signal](/visual-scripting/nodes/flow/await-signal) resumes after the next emission. A signal event starts a new path. A wait resumes a path already in progress.
+
+## Load and instantiate project assets
+
+[Preload Resource](/visual-scripting/nodes/godot/preload-resource) references a saved asset before a graph runs. [Load Resource](/visual-scripting/nodes/godot/load-resource) resolves a path when its execution arrow fires. A `PackedScene` holds a scene asset. [Instantiate](/visual-scripting/nodes/godot/instantiate) creates the node tree, and [Add Child](/visual-scripting/nodes/godot/add-child) puts that tree under a parent in the running scene. Use [Create Node](/visual-scripting/nodes/godot/create-node) for a single engine class such as Timer. [Asset loading and input reference](/visual-scripting/reference/resources-and-input)
+
+## Connect to code outside the graph
+
+### Read a singleton or create a script instance
+
+An Autoload exposes one existing project-wide object by its registered name. [Create from Script](/visual-scripting/nodes/godot/create-from-script) creates a separate object with its own state from a saved GDScript. Project `class_name` types also appear under Script References on variable and signature type pickers. [Godot calls, types, and services](/visual-scripting/reference/godot-calls#use-project-code-and-services)
+
+### Call a graph from another script
+
+The attached node exposes named graph functions and custom events through Godot's object API. Pass arguments in declaration order. A native C++ method is visible to a graph when registered and bound to Godot. [Functions, macros, and events](/visual-scripting/reference/callable-graphs) · [Godot Object.call](https://docs.godotengine.org/en/4.7/classes/class_object.html#class-object-method-call)

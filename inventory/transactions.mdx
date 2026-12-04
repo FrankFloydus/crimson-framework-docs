@@ -1,0 +1,43 @@
+---
+title: "Wallets, shops, and trades"
+description: "Commit a purchase or trade so balances and item placements agree."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A purchase changes space in the backpack and money in the wallet. A trade can change both participants' bags and balances. Use one checked operation so a player keeps their credits if the item cannot be delivered.
+
+## Keep track of credits
+
+A [SpatialInventoryWallet](/api/classes/SpatialInventoryWallet) stores one balance per actor ID and currency. Give each actor a positive integer ID and each currency a nonempty `StringName`. Amounts are nonnegative integers. For a currency priced in fractions of a unit, store the smallest unit the game uses. You decide how actor IDs identify participants and when balances are saved. [Set a balance](/api/classes/SpatialInventoryWallet/methods/set_balance) · [Read a balance](/api/classes/SpatialInventoryWallet/methods/get_balance)
+
+## Buy a medkit without losing credits when the bag is full
+
+Build the purchase from the wallet's [apply_balance_changes()](/api/classes/SpatialInventoryWallet/methods/apply_balance_changes) operation.
+
+| Input | Example for a six-credit medkit |
+| --- | --- |
+| Expected balance | Set the change row's `before` to the current 20 credits. A stale balance rejects the purchase. |
+| New balance | Set `after` to 14. Validate that the player can afford the purchase before submitting it. |
+| Commit callback | Place the medkit using a fresh item ID. Return the placement error if it cannot fit. For several items, use a single placement batch. |
+
+The wallet checks the balance and stages the debit before running the callback. The callback runs synchronously. If it returns an error, the wallet restores the balance. Only report the purchase after the operation succeeds. [Atomic placement batch](/api/classes/SpatialInventory/methods/apply_placement_changes)
+
+## Trade a toolkit for credits
+
+Use [SpatialInventoryTrade](/api/classes/SpatialInventoryTrade) to connect two actors' backpacks, record their offers, and settle the exchange. Attach a wallet when the actors can offer currency.
+
+1. Register the participants and their backpacks. One player requests the trade and the other accepts. [Register a participant](/api/classes/SpatialInventoryTrade/methods/register_participant) · [Request](/api/classes/SpatialInventoryTrade/methods/request) · [Accept](/api/classes/SpatialInventoryTrade/methods/accept)
+2. Put the toolkit in the seller's offer and seven credits in the buyer's offer. [Offer item](/api/classes/SpatialInventoryTrade/methods/offer_item) · [Offer currency](/api/classes/SpatialInventoryTrade/methods/set_currency_offer)
+3. Each player locks their offer. The second confirmation checks delivery and balances. If the buyer's bag is full, leave the trade open so the buyer can make room. [Lock an offer](/api/classes/SpatialInventoryTrade/methods/set_lock)
+
+## Handle a trade that stays open
+
+| Result | What the UI should do |
+| --- | --- |
+| `completed` is true | Refresh both backpacks and balances from their committed state. |
+| An offer changes or settlement fails | Ask both players to confirm the new offer state. |
+| An item is reserved | Check the reservation when deciding whether to allow a move outside the trade. [Check item reservations](/api/classes/SpatialInventoryTrade/methods/is_reserved) |
+| A player cancels | Return offers. If a backpack has no room for a return, check the recovery grid for the held items. [Cancel](/api/classes/SpatialInventoryTrade/methods/cancel) · [Recovery grid](/api/classes/SpatialInventoryTrade/methods/get_recovery) |
+
+For a partial stack offer, give the trade callbacks to read stack records, allocate a new ID, and update counts with the placement commit. Save the trade snapshot alongside backpacks, item records, and wallet balances if the game lets players resume an open trade. [Offer quantity](/api/classes/SpatialInventoryTrade/methods/offer_quantity) · [Stack records](/inventory/items#split-ammunition-for-a-teammate) · [Export trade state](/api/classes/SpatialInventoryTrade/methods/export_snapshot)

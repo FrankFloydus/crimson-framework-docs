@@ -1,0 +1,62 @@
+---
+title: "Read a graph"
+description: "Understand execution and data wires, typed values, variable scope, and reusable graphs."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+The Event Graph contains the script's entry points. An entry can receive a Godot callback, handle a signal, or react to a custom event. It starts a path on the node that owns the script.
+
+## Follow an execution path
+
+| Connection | What it controls |
+| --- | --- |
+| White arrow to white arrow | The next action to run. A path ends when its active exit has no wire. |
+| Colored pin to colored pin | The value passed to an input. A wire supplies the value in place of the input's inline default. |
+
+<Frame caption="The arrow wire starts Print. The colored wire supplies its Message.">
+  <img src="/images/visual-scripting/nodes/first-graph-value.png" alt="An On Ready arrow enters Print while a String literal feeds its Message pin." />
+</Frame>
+
+A data-only card, such as a variable getter or arithmetic operator, provides its result when an action reads it. An action with execution arrows must run before downstream cards can read its result. For example, [Load Resource](/visual-scripting/nodes/godot/load-resource) runs first, and its Success path can then use the loaded object.
+
+### Decisions and repetition
+
+[Branch](/visual-scripting/nodes/flow/branch) picks an execution exit from a Boolean. [Select](/visual-scripting/nodes/values/select) supplies one of two data values. [Sequence](/visual-scripting/nodes/flow/sequence) runs ordered paths. Loops expose a Body path and a Completed path. Values such as a loop's Index or Item belong to the relevant iteration. [Flow control reference](/visual-scripting/reference/flow-control)
+
+[Delay](/visual-scripting/nodes/flow/delay) and [Await Signal](/visual-scripting/nodes/flow/await-signal) suspend supported Event Graph paths. Functions, macros, and loop bodies run synchronously.
+
+## Read and connect typed values
+
+A pin's type describes the values that can cross its wire. Its color and shape give a visual clue. Hover the socket or label for the exact type. Compatible object pins follow Godot inheritance. A `Camera3D` can supply a `Node3D` pin. An `int` can supply a `float` pin, and `String` and `StringName` can convert between each other. Use an explicit conversion when narrowing a value. [Pin colors and shapes](/visual-scripting/pin-colors)
+
+Variant can carry values of different types. A specific object or value type gives the picker a narrower set of methods and properties. [Value and collection reference](/visual-scripting/reference/values-and-collections)
+
+## Variables and state
+
+| Scope | Lifetime |
+| --- | --- |
+| Instance | Each attached node starts from the script default or its Inspector override. Changes are visible to other paths in the same instance. |
+| Local | Each function call starts from its local defaults. Local variables belong to that call and are independent in nested invocations. |
+
+### Store values and expose scene settings
+
+An instance variable with Show in Inspector enabled becomes an editable property on each node using the script. The scene can store a different value on an individual node. The revert control restores the shared default. Exported numbers can expose units, a range, or a slider. Exported node and resource references use Godot's compatible assignment controls. [Get and Set Variable](/visual-scripting/nodes/graph/variable)
+
+[Create and export variables](/visual-scripting/declarations)
+
+### Edit arrays, dictionaries, and enums
+
+Array variables have an optional element type. Dictionary variables can declare key and value types. Array positions are zero-based. Dictionary values are read by key. Graph collection edit nodes return a result, which can be stored back through a setter. [Array and dictionary nodes](/visual-scripting/reference/values-and-collections)
+
+An enum gives names to integer values. A variable or signature pin can use a graph enum as its type. Switch on Enum turns its named values into execution exits and keeps a Default exit for an unrecognized value. [Create and use an enum](/visual-scripting/enums)
+
+## Package behavior for reuse
+
+| Definition | How it is used |
+| --- | --- |
+| [Function](/visual-scripting/nodes/graph/call-function) | Call a named operation with parameters and returned values. |
+| [Macro](/visual-scripting/nodes/graph/call-macro) | Reuse a graph fragment whose callers may choose named execution routes. |
+| [Custom event](/visual-scripting/nodes/graph/custom-event) | Start a named path in the Event Graph with a typed payload. |
+
+Calls share the declaration's signature. Changing a pin's label keeps its identity and existing wires. Incompatible type changes can require disconnecting the affected wires first. [Signatures and graph extraction](/visual-scripting/reference/callable-graphs)

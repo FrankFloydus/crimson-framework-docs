@@ -1,0 +1,31 @@
+---
+title: "Switch"
+description: "Match a value to a list of cases or use the Default exit."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Switch when a value such as a zone number chooses which action runs.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/switch.png" alt="Switch card with a Value input and execution exits labeled 10, 20, and Default" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Reads Value and checks the authored cases. |
+| Value | Data input | Supplies the value to compare. Use a value of the same type as the cases. |
+| *Each case* | Execution output | Runs the first case that equals Value. |
+| Default | Execution output | Runs when no case matches. |
+
+## Route a zone number
+
+Set Details → Cases to `10, 20` and press Enter. Connect each exit to a different zone action. With `20` on Value, only 20 runs. With `30` on Value, Default runs.
+
+## Change cases safely
+
+Enter up to 64 distinct comma-separated values in Cases. Each value must parse as the input type. Disconnect an affected exit before changing or reordering its case, then reconnect it. A matched case with an unwired exit ends the path. Default is for unmatched values.
+
+For named alternatives that belong to one declared state type, use [Switch on Enum](/visual-scripting/nodes/flow/switch-on-enum).

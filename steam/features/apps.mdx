@@ -1,0 +1,81 @@
+---
+title: "Read app information and install DLC"
+description: "Read Steam's language and build information, then request and verify a DLC download."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Steam Apps information to choose a translation at startup, label an internal test build, or show downloadable content (DLC) that the current account can access. Keep `_steam` from the connected [Steam tutorial](/steam/connect). You can read metadata with Spacewar. For installation, use [your own AppID](/steam/your-app) and a DLC AppID associated with your game and owned by the test account. Configure a downloadable depot for the DLC so there is an actual install to observe. [Valve's DLC setup guide](https://partner.steamgames.com/doc/store/application/dlc)
+
+## 1. Print the game language and build
+
+Append this function to `steam_room.gd` and call `_read_steam_app()` at the end of your successful `_ready()` path. Your game can map Steam's language name to its own Godot locale. When Steam supplies an empty language name, keep the game's current locale. [Current language](/api/classes/SteamApps/methods/current_language) · [Build ID](/api/classes/SteamApps/methods/build_id) · [Beta branch](/api/classes/SteamApps/methods/beta_branch)
+
+```gdscript steam_room.gd
+func _read_steam_app() -> void:
+    var apps: SteamApps = _steam.apps()
+    if apps == null or not apps.is_available():
+        push_warning("Steam Apps is unavailable.")
+        return
+    print("Steam game language: ", apps.current_language())
+    print("Steam app build: ", apps.build_id())
+    var branch: String = apps.beta_branch()
+    print("Steam branch: ", "default or unspecified" if branch.is_empty() else branch)
+```
+
+Run the scene and read the launch console. You should see the language selected for the game. A named branch is available when Steam reports one for the installed build. Opt your test account into a [private branch](https://partner.steamgames.com/doc/store/application/branches) from Steam's game properties, relaunch that installed build, and compare the branch label.
+
+## 2. Show the DLC catalog and ownership
+
+Switch to your own AppID and launch the connected tutorial with the DLC configured. Add a Button named `CheckSteamDlc` under `CanvasLayer/Menu` with the label Check Steam DLC. In `_ready()` connect it using `$CanvasLayer/Menu/CheckSteamDlc.pressed.connect(_show_steam_dlc)`, then append the function below. The row is store metadata. Check the account's license and local installation separately. [List the DLC catalog](/api/classes/SteamApps/methods/dlc) · [Check ownership](/api/classes/SteamApps/methods/owns_dlc) · [Check installation](/api/classes/SteamApps/methods/is_dlc_installed)
+
+```gdscript steam_room.gd
+func _show_steam_dlc() -> void:
+    var apps: SteamApps = _steam.apps()
+    if apps == null:
+        push_warning("Steam Apps is unavailable.")
+        return
+    var catalog: SteamDlcListResult = apps.dlc()
+    if not catalog.ok:
+        push_warning(catalog.message)
+        return
+    for addon: SteamDlcInfo in catalog.value:
+        print("%s (%d) - owned=%s, installed=%s" % [
+            addon.display_name, addon.app_id, apps.owns_dlc(addon.app_id),
+            apps.is_dlc_installed(addon.app_id)
+        ])
+```
+
+Press Check Steam DLC and find the DLC's name and ID. On an entitled test account with the depot uninstalled, look for `owned=true, installed=false`. Disable installation of that DLC in the game's Steam properties before running this check if Steam installed it automatically.
+
+## 3. Request installation and wait for confirmation
+
+Add an Install Steam DLC Button named `InstallSteamDlc` under the menu. Connect it with `$CanvasLayer/Menu/InstallSteamDlc.pressed.connect(_install_steam_dlc)` in `_ready()`. Append this fragment and set DLC App ID on the scene root to the ID shown in the catalog. [Request an install](/api/classes/SteamApps/methods/install_dlc) · [Observe dlc_installed](/api/classes/SteamApps#dlc_installed)
+
+```gdscript steam_room.gd
+@export var dlc_app_id: int
+
+
+func _install_steam_dlc() -> void:
+    var apps: SteamApps = _steam.apps()
+    if apps == null or not apps.owns_dlc(dlc_app_id):
+        push_warning("This account does not own the selected DLC.")
+        return
+    if apps.is_dlc_installed(dlc_app_id):
+        _show_steam_dlc()
+        return
+    if not apps.dlc_installed.is_connected(_on_steam_dlc_installed):
+        apps.dlc_installed.connect(_on_steam_dlc_installed)
+    var requested: Error = apps.install_dlc(dlc_app_id)
+    if requested == OK:
+        print("Asked Steam to install DLC.")
+    else:
+        push_warning(error_string(requested))
+
+
+func _on_steam_dlc_installed(installed_app_id: int) -> void:
+    if installed_app_id == dlc_app_id:
+        _show_steam_dlc()
+```
+
+Press Install Steam DLC. The first message confirms the request. Wait for Steam's download to finish and verify the catalog now says `installed=true`. You can use [download_progress()](/api/classes/SteamApps/methods/download_progress) while Steam transfers the depot and check the relevant files before making the content playable.

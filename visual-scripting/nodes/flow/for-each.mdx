@@ -1,0 +1,36 @@
+---
+title: "For Each"
+description: "Run a graph path for each item of an array or entry of a dictionary."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use For Each to visit an array or dictionary when the collection supplies the number of iterations. The card appears as Foreach on the canvas.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/for-each.png" alt="Foreach card showing its collection input and Body, Completed, Index, and Item pins" />
+</Frame>
+
+## Pins
+
+| Pin | Type | Purpose |
+| --- | --- | --- |
+| In | Execution input | Takes a snapshot of the collection and starts the loop. |
+| Collection, Array, or Dictionary | Data input | Accepts an array or dictionary. The label reflects the connected shape when known. |
+| Body | Execution output | Runs once per entry. |
+| Index | `int` output | The zero-based position of the current entry in this pass. |
+| Item | Data output | The current array item or dictionary value. |
+| Key | Data output | The current key when the collection shape is known to be a dictionary. |
+| Completed | Execution output | Runs after the collection is exhausted, including an empty collection, or after Break. |
+
+When the editor knows the collection's types, the input socket uses their colors and Item and Key show their corresponding types. For example, connect Make Dictionary with `String` keys and `float` values through a reroute. Key shows `String` and Item shows `float`. The snapshot preserves the entries visited by this pass even if you modify the original collection. Objects inside it remain references to the same objects.
+
+## Print the checkpoints in a route
+
+Connect an `Array[String]` containing `Hangar`, `Operations`, and `Exit` to the collection input. Wire Body to Debug → Print and Item to its Message. A second Print on Completed reports `Route checked` after the three names.
+
+<Frame caption="Body receives the current entry each time. Completed reports once after the loop ends.">
+  <img src="/images/visual-scripting/reference/for-each.png" alt="A typed checkpoints array wired into Foreach with separate Print cards for Body and Completed" />
+</Frame>
+
+Use Key to identify a dictionary entry. Index only records its encounter position. Store values needed after Completed in a variable inside Body. [Break and Continue](/visual-scripting/nodes/flow/break-and-continue)

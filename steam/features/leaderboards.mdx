@@ -1,0 +1,113 @@
+---
+title: "Show and submit leaderboard scores"
+description: "Read a Spacewar ranking, then submit a training score under your own AppID."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A Steam leaderboard ranks one score per Steam account for a single challenge. A timed route ranks smaller times first. A points challenge ranks larger scores first. You'll read a sample ranking on Spacewar, then save one finish time for your own game. Keep the connected `_steam` and `CanvasLayer/Menu` from the [Steam tutorial](/steam/connect).
+
+## 1. Show three Spacewar ranks
+
+In `steam_room.tscn`, add a Button named `SteamRanks` under `CanvasLayer/Menu` with the label Show Steam ranks. In `steam_room.gd`, after Steam is ready in `_ready()`, add `$CanvasLayer/Menu/SteamRanks.pressed.connect(_show_steam_ranks)`. Append the following constant and function. Await the result before populating the table. An empty page is a valid response. [Read the global top ranks](/api/classes/SteamLeaderboards/methods/top) · [Leaderboard entry fields](/api/classes/SteamLeaderboardEntry)
+
+```gdscript steam_room.gd
+const TRAINING_BOARD: String = "Quickest Win"
+const RANKS_TO_SHOW: int = 3
+
+
+func _show_steam_ranks() -> void:
+    var boards: SteamLeaderboards = _steam.leaderboards()
+    if boards == null:
+        push_warning("Steam leaderboards are unavailable.")
+        return
+    var page: SteamLeaderboardPageResult = await boards.top(TRAINING_BOARD, RANKS_TO_SHOW)
+    if not page.ok:
+        push_warning(page.message)
+        return
+    if page.value.entries.is_empty():
+        print("No leaderboard entries yet.")
+        return
+    for entry: SteamLeaderboardEntry in page.value.entries:
+        print("%d. %s - %d" % [entry.rank, entry.steam_id, entry.score])
+```
+
+Launch as Spacewar and press Show Steam ranks. Check Godot's Output or the launch console for up to three rows from `Quickest Win`, in rank order. Scores are integers and Steam IDs are decimal strings. Spacewar's scores come from a shared test app, so the values may look unusual. [Valve's leaderboards guide](https://partner.steamgames.com/doc/features/leaderboards)
+
+## 2. Save a timed run on your AppID
+
+In the Steamworks settings for [your own app](/steam/your-app), create a leaderboard with API name `training_route_ms`, Ascending sort, Milliseconds display, and client score writes enabled for this exercise. Publish the configuration, switch from Spacewar, and replace `TRAINING_BOARD` with `"training_route_ms"`. Read the new board first. A newly created board reports `No leaderboard entries yet.`
+
+Add a Button named `SteamFinish` with the label Finish test run and connect it in `_ready()` using `$CanvasLayer/Menu/SteamFinish.pressed.connect(_finish_test_run)`. Append this fragment. The button simulates the finish line. Once the route exists, replace the sample time with your timer's elapsed milliseconds when the player crosses it. [Submit a score](/api/classes/SteamLeaderboards/methods/submit_score) · [Read the upload outcome](/api/classes/SteamScoreUpload)
+
+```gdscript steam_room.gd
+const TEST_FINISH_MS: int = 42600
+
+
+func _finish_test_run() -> void:
+    var boards: SteamLeaderboards = _steam.leaderboards()
+    if boards == null:
+        push_warning("Steam leaderboards are unavailable.")
+        return
+    var result: SteamLeaderboardSubmissionResult = await boards.submit_score(
+        TRAINING_BOARD, TEST_FINISH_MS
+    )
+    if not result.ok:
+        push_warning(result.message)
+        return
+    var upload: SteamScoreUpload = result.value.upload
+    if upload.changed:
+        print("New best time: %d ms, rank %d" % [upload.score, upload.rank])
+    else:
+        print("Existing best time kept at rank %d." % upload.rank)
+```
+
+Press Finish test run and wait for the first score to appear. Show Steam ranks again and look for `42600` beside your Steam ID. Relaunch after changing `TEST_FINISH_MS` to `45000`. A successful submission can keep the previous best time, so confirm the visible entry still reads `42600`.
+
+## 3. Switch the same panel to friends
+
+In `_show_steam_ranks()` replace `boards.top(TRAINING_BOARD, RANKS_TO_SHOW)` with `boards.friends(TRAINING_BOARD, RANKS_TO_SHOW)`. Run it with two Steam friends who have submitted scores for the same test AppID. The panel now shows scores from the local user and their Steam friends. [Read friend ranks](/api/classes/SteamLeaderboards/methods/friends)
+
+Use [rank filters](/api/classes/SteamLeaderboardQuery) for pages and positions near the player. Use [score options](/api/classes/SteamScoreOptions) for small integer details or a shared replay handle from [Steam Cloud](/steam/features/cloud). Store rankings from a trusted server if your game needs to prevent the client from choosing its own score. [Trusted writes in Steamworks](https://partner.steamgames.com/doc/features/leaderboards)
+
+## Add a replay to a new best time
+
+A leaderboard entry can carry a shared file handle. This lets a player select a top time and download the corresponding replay. For this test, pass the time and replay bytes from the same completed route. The replay file should contain only data you intend other players to receive. [Share a Cloud file](/api/classes/SteamCloud/methods/share) · [Add replay options](/api/classes/SteamScoreOptions/methods/with_replay)
+
+Append this code and replace `_finish_test_run` in the test button connection with `_finish_test_run_with_replay`. Change `TEST_REPLAY_TIME_MS` if needed so the time is better than the current result on your own test board.
+
+```gdscript steam_room.gd
+const SHARED_TRAINING_REPLAY: String = "crimson-training-replay-v1.bin"
+const TEST_REPLAY_TIME_MS: int = 41000
+
+
+func _finish_test_run_with_replay() -> void:
+    await _finish_with_replay(TEST_REPLAY_TIME_MS, "example route replay".to_utf8_buffer())
+
+
+func _finish_with_replay(time_ms: int, replay_bytes: PackedByteArray) -> void:
+    var cloud: SteamCloud = _steam.cloud()
+    var boards: SteamLeaderboards = _steam.leaderboards()
+    if cloud == null or boards == null:
+        push_warning("Enable Cloud and leaderboards before sharing a replay.")
+        return
+    var written: SteamResult = await cloud.write(SHARED_TRAINING_REPLAY, replay_bytes)
+    if not written.ok:
+        push_warning(written.message)
+        return
+    var shared: SteamStringResult = await cloud.share(SHARED_TRAINING_REPLAY)
+    if not shared.ok:
+        push_warning(shared.message)
+        return
+    var score: SteamLeaderboardSubmissionResult = await boards.with_replay(
+        shared.value
+    ).submit_score(TRAINING_BOARD, time_ms)
+    if not score.ok:
+        push_warning(score.message)
+    elif score.value.replay_state == SteamLeaderboardSubmission.ATTACHED:
+        print("Replay attached to the new best time.")
+    else:
+        print("Existing best time and replay kept.")
+```
+
+Add `print("Shared replay: ", entry.ugc_handle)` inside the loop in `_show_steam_ranks()`. Press Finish test run. Once Steam confirms the upload, press Show Steam ranks and find your row with its new time and shared replay handle. The handle identifies the shared replay. A slower run leaves the existing row intact. If the upload succeeds and replay attachment fails, the result can still contain the accepted score receipt. Fetch a row's replay with [download_shared()](/api/classes/SteamCloud/methods/download_shared). [Read a row's handle](/api/classes/SteamLeaderboardEntry/properties/ugc_handle) · [Attachment outcomes](/api/classes/SteamLeaderboardSubmission#replaystate)

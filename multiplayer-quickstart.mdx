@@ -1,0 +1,86 @@
+---
+title: "Host and join a multiplayer game"
+description: "Build a small LAN example and connect two copies of your Godot project on one computer."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Run two copies of one Godot project. The host opens a LAN session and plays in it. The guest joins that same session. Each copy shows its local player's camera and the other player's mesh. You can use this workflow with one computer and an installed copy of Crimson. [Install Crimson](/installation)
+
+## Build the level and player
+
+Create these two scenes in your Godot project. You choose their filenames and locations. Both running copies will use the same scene assets.
+
+| Scene | Set up in the editor |
+| --- | --- |
+| Level | Add a `Node3D` root and a direct `Node3D` child named `SpawnPoints`. Add two `Marker3D` children under `SpawnPoints`. Put the first at `(0, 0, 5)` with zero rotation, and the second at `(2, 0, 2)` with Y rotation `180°`. Add two `DirectionalLight3D` nodes under the level root, one rotated `(-30°, -25°, 0°)` and the other `(-30°, 155°, 0°)`. This lights the player mesh from both viewpoints. |
+| Player | Add a `Node3D` root with one `Camera3D` at `(0, 1, 0)`. Add a direct child `MeshInstance3D` at `(0, 1, 0)` and give it a new `CapsuleMesh`. In the mesh node's Groups dock, add it to the group `crimson_local_hidden`. This hides the mesh from its own camera and leaves it visible to the other player. |
+
+Keep the two markers at distinct positions. Their rotations point the players toward each other. [Godot scenes](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/nodes_and_scenes.html#creating-your-first-scene) · [Godot groups](https://docs.godotengine.org/en/4.7/tutorials/scripting/groups.html)
+
+## Add the entry script
+
+Create a third scene with a plain `Node` root. Attach this script to it and save the scene. In the root's Inspector assign Level Scene and Player Scene to the two files you just made.
+
+[`lan()`](/api/classes/GameConfig/methods/lan) configures two seats, including the host, and uses UDP port `7000` by default. The loopback address `127.0.0.1` keeps both copies on this computer. The host starts when you press H. The guest connects when you press J.
+
+```gdscript
+extends Node
+
+const LOOPBACK_ADDRESS: String = "127.0.0.1"
+
+@export var level_scene: PackedScene
+@export var player_scene: PackedScene
+
+var _game: Game
+var _booted: bool = false
+var _connecting: bool = false
+
+
+func _ready() -> void:
+    _game = Game.configure(level_scene, player_scene).lan().boot(self)
+    var result: GameResult = _game.boot_result()
+    _booted = result.ok
+    if not _booted:
+        push_error(result.message)
+        return
+
+    print("Press H to host or J to join.")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    var key: InputEventKey = event as InputEventKey
+    if not _booted or _connecting or key == null or not key.pressed or key.echo:
+        return
+    if _game.get_phase() != Game.IDLE or key.keycode not in [KEY_H, KEY_J]:
+        return
+
+    _connecting = true
+    var hosting: bool = key.keycode == KEY_H
+    var result: GameResult
+    if hosting:
+        result = await _game.host(LOOPBACK_ADDRESS)
+    else:
+        result = await _game.join(LOOPBACK_ADDRESS)
+
+    _connecting = false
+    if not result.ok:
+        push_error(result.message)
+        return
+
+    print("Host ready." if hosting else "Guest ready.")
+```
+
+## Connect two copies of the game
+
+1. Set the entry scene as the project's main scene. In Debug → Customize Run Instances, enable multiple instances and set the count to two. Run the project with F5. [Run multiple instances in Godot](https://docs.godotengine.org/en/4.7/tutorials/scripting/debug/overview_of_debugging_tools.html#customize-run-instances)
+2. Focus the first game and press H. Wait for `Host ready.` in its Output.
+3. Focus the second game and press J. Wait for `Guest ready.` Both cameras now face the other player's capsule. Neither player can move in this example.
+
+<Frame caption="The host sees the guest's capsule after the second instance joins.">
+  <img src="/images/getting-started/multiplayer-host.png" alt="The host view after the guest joins, with the guest's capsule visible from the host camera." />
+</Frame>
+
+If hosting fails because the port is occupied, stop other instances using UDP port `7000` or configure both copies with the same free port. If the guest fails to join, confirm that the host reached `Host ready.` before retrying. Check both Output panels for the `GameResult` message.
+
+[Multiplayer models](/multiplayer) · [Start from a lobby](/coordinated-lan) · [Run a dedicated LAN server](/dedicated-lan)

@@ -1,0 +1,32 @@
+---
+title: "Make Dictionary"
+description: "Build a Dictionary from key and value pairs, with separate types for keys and values."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Make Dictionary to group values by identifier, such as the radio callsign for each pilot role. Find it under Collections → Dictionaries.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/make-dictionary.png" alt="Make Dictionary node with paired Key and Value inputs, a Dictionary output, and the Add Pin action" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| Key 1, Key 2, … | Input · inferred key type | Address for one entry. Starts as `Variant`. A `null` key skips its pair. |
+| Value 1, Value 2, … | Input · inferred value type | Payload for the key on the matching row. Starts as `Variant`. |
+| Dictionary | Output · `Dictionary` | Pairs in input order. A later pair with an equal key replaces the earlier value. |
+
+The first concrete wire or literal on each side establishes its type. New pins and the result carry the established types. Choose a stable value key such as `String` or `int`. Object and collection keys are unsupported. A dynamically supplied input that violates an established type can stop evaluation with an error.
+
+## Build a callsign table
+
+1. Connect String literals `pilot` and `Falcon` to Key 1 and Value 1.
+2. Feed Dictionary into [Get Dictionary Value](/visual-scripting/nodes/values/get-dictionary-value) and connect `pilot` to its Key.
+3. Feed the lookup's Value to Debug → Print → Message. Run Print from On Ready to see `Falcon`.
+
+## Add or remove a pair
+
+The card starts with one pair and supports up to 32 pairs through Add Pin. Right-click a key or value input and choose Remove Pin to remove its pair together. Wires and defaults on the remaining pairs follow their entries. Removing a pair preserves established types. To build an empty dictionary, remove all pairs.

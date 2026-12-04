@@ -1,0 +1,56 @@
+---
+title: "API Reference"
+description: "Find the Crimson classes, methods, properties, signals, and types used in your Godot project."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use this reference to check what a Crimson call takes, returns, or changes. Start with the module that owns the feature, then open the class and the member you need. Follow Inherits on a class page to look up behavior it gets from a base class.
+
+If you are building a feature for the first time, start with a complete setup in Docs. [Start a solo game](/quickstart) · [Host and join on one computer](/multiplayer-quickstart) · [Build an inventory](/inventory/quickstart)
+
+## Game sessions and state
+
+| Module | Use it to |
+| --- | --- |
+| [Game runtime](/api/modules/game-runtime) | Boot a game scope, configure services, and start or retire game sessions. |
+| [Scene Manager](/api/modules/scene-loading) | Prepare scenes and coordinate when they become active. |
+| [Save and restore](/api/modules/save-and-restore) | Store, inspect, and restore checkpoint generations. |
+| [World sessions](/api/modules/world-sessions) | Use the standalone fixed-world API in an existing integration. |
+| [Match runtime](/api/modules/match-runtime) | Bind players to characters and apply authoritative gameplay changes. |
+| [Network](/api/modules/replication) | Distribute committed state and encode compact custom messages. |
+| [Sessions and transport](/api/modules/sessions-and-transport) | Work with lower-level transport and admission. |
+
+## Gameplay and authoring
+
+| Module | Use it to |
+| --- | --- |
+| [Player controls](/api/modules/player-controls) | Give a local character movement and look controls. |
+| [Input](/api/modules/input) | Author input maps, read local actions, and let players rebind controls. |
+| [Mover](/api/modules/mover) | Move actors using steering and game-specific motion rules. |
+| [Inventory](/api/modules/inventory) | Place items in a grid, pick up items during coordinated play, and manage equipment and trades. |
+| [Gameplay Tags](/api/modules/gameplay-tags) | Name gameplay states, assign tags in the Inspector, and evaluate tag rules. |
+| [Gameplay Attributes](/api/modules/gameplay-attributes) | Author numeric gameplay state, apply committed changes, and observe permitted character values. |
+| [Gameplay Abilities](/api/modules/gameplay-abilities) | Grant an actor scripted actions and manage when they start, end, or cancel. |
+| [Visual scripting](/api/modules/visual-scripting) | Attach a graph to a scene node and run behavior in response to events. |
+
+## Steam
+
+| Module | Use it to |
+| --- | --- |
+| [Steamworks](/api/modules/steamworks) | Use player services such as achievements, Cloud, Input, and Workshop. |
+| [Steam multiplayer](/api/modules/steam-multiplayer) | Connect a Crimson game to Steam lobbies, invites, and dedicated servers. |
+| [Steam publisher](/api/modules/steam-publisher) | Verify player ownership and run authorized publisher operations from a trusted backend. |
+
+Steamworks classes require the Steam runtime. The separate trusted publisher addon runs in the backend project that holds the publisher credentials. [Steam runtime setup](/steam/setup) · [Publisher backend](/steam/publisher)
+
+## Find a signature or example
+
+| Looking for | Where to find it |
+| --- | --- |
+| A method's arguments and defaults | Open the method from its class, such as [`GameConfig.boot()`](/api/classes/GameConfig/methods/boot). The signature shows the Godot binding and Return value explains what the caller receives. |
+| A property's type or whether you can set it | Open the property page, such as [`GameResult.ok`](/api/classes/GameResult/properties/ok). |
+| A signal, enum, or constant | Open the declaring class. For example, [`Game.Phase`](/api/classes/Game#phase) is listed on `Game`. |
+| Code that uses several members together | Follow the Example link on a member page, or open the example index on the owning class. [Start and leave a session](/api/classes/Game#examples) |
+
+Await actions such as `game.play()` directly to receive a `GameResult`. Lower-level methods that return a `GameOperation` expose their own `wait()` method. [`Game.play()`](/api/classes/Game/methods/play) · [`GameOperation.wait()`](/api/classes/GameOperation/methods/wait)

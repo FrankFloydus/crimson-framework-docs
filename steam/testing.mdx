@@ -1,0 +1,54 @@
+---
+title: Steam testing and troubleshooting
+description: "Find the cause of a Steam integration failure and check a release candidate."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use this page when the integration behaves differently from your first development test or when you need evidence that an exported build works. For initial setup, follow the [connection check](/steam/connect).
+
+## Diagnose common failures
+
+| What you see | What to check |
+| --- | --- |
+| Godot cannot find the Crimson classes | Confirm the addon installation and the supported Godot version, platform, and precision. [Install Crimson](/installation) |
+| Steamworks fails to initialize | Read [`boot_result().message`](/api/classes/Steamworks/methods/boot_result). A missing-runtime message points to `steam_api64.dll`. An AppID mismatch points to the launch context. Use the same Windows account and elevation for Steam and the game. [Launch with an AppID](/steam/setup#launch-with-an-appid) |
+| Startup succeeds but online actions fail | Check [`is_online()`](/api/classes/Steamworks/methods/is_online). Startup confirms the local attachment. Some cached features continue to work in Offline Mode. |
+| Overlay actions return `OverlayBusy` or `ERR_BUSY` | Use a rendered window and enable the Overlay in Steam. Check [Overlay readiness](/api/classes/SteamOverlay/methods/is_ready) before retrying. For a direct development launch, verify the Overlay bootstrap flag. [Steam setup](/steam/setup) |
+| The client cannot find a listen server | Wait for host readiness. Check the build, AppID, an open seat, and the test group if one is configured. Use a public lobby for search or an invitation for a private lobby. [Test a listen server](/steam/listen-servers) |
+| The packaged Steam dedicated SDK could not be loaded | Restore `steam_api64.dll` in the server's addon `bin` directory for a Godot development launch or next to the exported server executable. [Steam runtime setup](/steam/setup#add-the-steam-runtime) |
+| The server joins by locator but nobody sees its listing | Check that it requested advertisement. Confirm that Steam has the intended product metadata and can reach the query port. Verify from a separate client. [List the server in Steam](/steam/dedicated-servers#list-the-server-in-steam) |
+| A service handle stops working after its owner closes | Get a fresh service handle from the new Steamworks attachment. [Client service lifetime](/steam/client-services) |
+
+## Verify Steam startup
+
+Test the Windows debug and release exports for the intended AppID. Check that `steam_api64.dll` is next to the executable. Install the release candidate from a private branch and launch it through the Steam Library using an account with access to that branch and app. Repeat the feature checks for that installed build. [Export and verify on Windows](/steam/setup#export-and-verify-on-windows) · [Valve Steam branches](https://partner.steamgames.com/doc/store/application/branches)
+
+If you offer offline play, repeat the startup check in Steam Offline Mode. Verify that your game keeps offline actions available and disables those that need an online connection.
+
+## Match each feature to its proof
+
+| Feature | What to observe |
+| --- | --- |
+| Client startup | Correct AppID and a successful startup result. Check the online state separately. |
+| Overlay | The pane opens in a rendered session and input returns when it closes. |
+| Achievements | Steam acknowledges storage, the popup appears, and the unlocked state survives relaunch. |
+| Cloud | A second device signed into the same account can read the written save. |
+| Multiplayer | The intended guest reaches the world and can leave and rejoin. Discovery additionally needs its own listing check. |
+| Publisher backend | A licensed account opens a session. Invalid tickets and ineligible accounts leave the session closed. |
+
+### Check the Overlay and achievements
+
+Use a rendered export with the Overlay enabled. For achievements on your app, start with a test account that has not earned the published achievement. Trigger it once, watch the callback and popup, then restart for readback. [Steam app services](/steam/client-services)
+
+### Verify Steam Cloud sync
+
+Write a test save, close the game, and let Steam sync. Read the same test save on a second device under the same account. [Save a profile to Cloud](/steam/client-services#save-a-profile-to-cloud)
+
+### Verify multiplayer
+
+Use two Steam accounts and compatible builds. For a private listen server, confirm the guest sees the in-game offer after accepting in Steam. For public discovery, confirm that a search finds the host. On a dedicated server, prove the locator route first and then test the advertised listing. [Listen servers](/steam/listen-servers) · [Dedicated server verification](/steam/dedicated-servers#join-an-exact-server)
+
+### Verify publisher operations
+
+Check license verification and confirm that a wrong audience or expired ticket cannot open a session. For Wallet, complete and retry one sandbox checkout with the same checkout ID. Confirm the retry creates a single entitlement, then run reconciliation and compare the order and entitlement records. [Verify a player and their license](/steam/publisher#verify-a-player-and-their-license) · [Process Steam Wallet orders](/steam/publisher#process-steam-wallet-orders)

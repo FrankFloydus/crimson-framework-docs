@@ -1,0 +1,84 @@
+---
+title: "Troubleshoot a visual script"
+description: "Check script attachment, graph wiring, saving, and runtime behavior when the game differs from what the graph shows."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Start by checking which script and scene instance are running. Several nodes can share a graph file while keeping different variable values and scene references. Godot's Output shows runtime errors, and the graph Debugger can pause before a card runs. [Debug a running graph](/visual-scripting/debugging)
+
+## Find the first point that fails
+
+1. Run the scene that uses the graph. In Output, find the first GDScript or Crimson error from that run. A message beginning Could not prepare Visual Script identifies a script that failed validation or setup before its first event could run. Open the named file and fix that error before testing downstream actions.
+2. If the scene launches without an error, break on the event or first action and reproduce the trigger. The debugger's scene path identifies the instance that reached it. If it stays running, verify that the correct scene is open and that the event, signal, or input reaches the intended node.
+3. Once paused, check Inputs to see whether each argument came from a wire, an editable field, or the script owner. Step to the next action and check the return value or changed variable. If the next action is never reached, inspect the execution pins and any Failure branch.
+
+For a quick check, attach a graph to an asset-free Node scene and run On Ready → Debug → Print with the message `Scene reached.` If the message appears in Output, reuse the same approach on the event you are investigating. Add Print to one execution output at a time and give each card a unique message such as `Trigger reached` or `Failure reached`. Remove the temporary cards once you have found the failing path. [Create your first graph](/visual-scripting/first-graph)
+
+## The graph does not open or run
+
+| What you see | What to check |
+| --- | --- |
+| Crimson Visual Script is missing from Attach Script. | Check that the addon is installed in the project you have open and matches your Godot version. Look in Output for an extension load error. [Install Crimson Framework](/installation) |
+| Godot rejects a `.crimsonscript` drop onto a scene node. | Compare the script's base class with the target node's type. A `Node3D` script can attach to a `Node3D` or a subclass such as `MeshInstance3D`. Choose a node compatible with the script's declared base. [Base class and attachment](/visual-scripting/scripts-and-scenes#base-class-and-attachment) |
+| F6 opens the scene but the first action never happens. | Save the attached script in the scene with Scene → Save Scene, open the scene you intend to run, and check the execution path from the event card. A data wire supplies a value and an execution wire starts an action. Add a breakpoint on the first action to see whether it is reached. [Read a graph](/visual-scripting/graph-language) |
+| The graph stopped on a breakpoint before a message printed. | Use Continue or Step Over. A breakpoint pauses before that message card runs. [Debug a running graph](/visual-scripting/debugging) |
+| The debugger never pauses on a card. | Start the scene from the Godot editor using the Debug build and check that the breakpoint marker is present on a card with execution pins. Put an earlier breakpoint on the event or action feeding it to confirm the path reaches it. Data-only producers show their values in Computed when an action reads them. [Trace a function call](/visual-scripting/debugging#trace-an-input-through-a-function) |
+| A reused graph changes the wrong instance. | Hover the debugger's location line to see the full scene path. Select that instance in Godot's Remote scene tree and check its Inspector overrides and relative node paths. Two scene nodes can refer to the same graph while holding different values and child references. [Use scene references](/visual-scripting/godot-integration) |
+| The graph works in the editor but fails in the exported game. | Check that the scene and its assets were included and that the export has the Crimson DLL for its target. Reproduce the same trigger in a debug export to read the first error. [Verify a graph in an exported game](/visual-scripting/export) |
+
+## A node, connection, or value is missing
+
+| What you see | What to check |
+| --- | --- |
+| The picker does not show the method you expect. | Drag from a typed object or value pin. Your own type's entries appear first. Expand its declaring class for inherited members. Turn off Context Sensitive to check if the member is hidden by that pin's constraints. [Call Godot from a graph](/visual-scripting/godot-integration) |
+| The wire will not connect. | Hover both pins to compare types and directions. Connect an execution output to an execution input, or a matching data output to a data input. For a generic object that might be a more specific type, use Cast and handle the failure path. [Godot integration](/visual-scripting/godot-integration) |
+| A scene reference is empty on a different scene instance. | The reference path is relative to the script's owner. Verify the referenced child exists at that path in this scene, or export a typed node variable and assign it on each instance in Godot's Inspector. [Scene references and properties](/visual-scripting/godot-integration) |
+| A scene node you created does not appear in Remote. | Check that execution reaches Add Child with the created node as its Node input. For resources or packed scenes, instantiate the scene first. [Work with Godot scenes and resources](/visual-scripting/godot-integration) |
+| Changing a variable default has no effect on one node. | Inspect that scene node for an override on the exported property. Revert the property in Godot's Inspector if that node should follow the shared default, and save the scene. [Variables and exported defaults](/visual-scripting/graph-language) |
+| A disabled card's downstream input reverted to its default. | Right-click the card and choose Enable Compile if the producer should run again. [Bypass a card temporarily](/visual-scripting/debugging#bypass-a-card-temporarily) |
+| Execution exceeded its step limit appears in Output. | Look for an execution cycle or a loop that never completes. Check that each iteration updates the condition or reaches a valid Break. Schedule repeated game work across events or frames. [Execution and loops](/visual-scripting/graph-language) |
+
+### Trace a value that never arrives
+
+Use the centered Search to find the card that supplies the value, or follow the wire back to it. Hover both ends to check the expected types. When a card supplies a value by running an action, verify that execution reaches it earlier in the same path. For example, Instantiate makes its Result available after it runs. Add Child needs an execution wire from Instantiate and a data wire from Result to Node. If two branches produce different values, use a variable, function return, or macro output to pass the chosen value to the shared action. [Follow execution and data](/visual-scripting/graph-language#follow-an-execution-path)
+
+If Input … is unavailable or incompatible appears in Output, read the named input and pause before the action. A missing connection can leave a required input unset. A connected value can still be unavailable if its producing action has not run. If Inputs shows `null` for an object, the graph has a value and the receiving action may need a live object. Check whether the sender was freed or a scene reference resolved under the wrong owner. [Interpret a watch](/visual-scripting/debugging#interpret-a-watch)
+
+### Recover a stale method or asset
+
+| Symptom | How to recover |
+| --- | --- |
+| A method or property card says Member unavailable | Hover its warning to read the cause. If a script's method name or signature changed, drag from the current receiver and add the updated member. Move the execution and argument wires to the new card after checking its pins. |
+| A scene reference points at the wrong child after reparenting | Drag the desired node from the Scene dock again and reconnect the consumer to the new reference. If the script is reused in different scene layouts, consider exposing a typed variable or input for the receiver. |
+| Could not prepare Visual Script names Preload Resource | Open the preload card, choose the asset at its current path, then check the output type. Update downstream wires if the replacement is a different type. |
+| Load Resource reaches Failure | Inspect Path and the resource type expected by the card. Confirm the file exists and is included in your export preset when it is selected by a path at runtime. Place a visible fallback or a clear message on Failure. |
+| A project singleton is unavailable | Check that the singleton's name still matches its registration. For a GDScript or scene singleton, verify the entry under Project → Project Settings → Globals → Autoload and rerun the scene. |
+
+See [Godot objects, signals, and assets](/visual-scripting/godot-integration) for the picker and resource workflows.
+
+### A path stops at a wait
+
+- If Delay fails, check Seconds. It must be finite and at least zero. Test with a fixed value such as `0.25` to isolate an input calculation.
+- If Await Signal never resumes, check that the emitter is live and can emit after the card runs. A signal that fired earlier has already passed. If the signal declaration changed, add a fresh await card from the typed receiver and reconnect the current arguments.
+- Place Delay or Await Signal in the Event Graph outside a loop body, function, or macro. Break on the action after the wait to see whether execution resumes. Inspect the wait itself if it never reaches that action. [Inspect a path that resumes later](/visual-scripting/debugging#inspect-a-path-that-resumes-later)
+
+For a controlled test, make a new Node scene and connect On Ready → Delay → Debug → Print. Give the delay `0.25` seconds and the message `Wait ended.`. If that works, set the same duration in the failing graph and check the first action on the other side of the wait. Restore the variable duration after locating the failing input or path.
+
+## A change did not save
+
+Completed graph edits autosave to `.crimsonscript`. Click Apply to commit a Custom Script editor draft. For text and value fields that commit on Enter, confirm the field before leaving it. Godot saves separate scene changes such as script attachments and Inspector overrides with Scene → Save Scene.
+
+If Crimson reports Autosave paused, hover Graph Tools or read Output for the reason. If the path is temporarily unwritable, fix access and use Graph Tools → Retry Autosave. When the file changed on disk, keep a record of any in-memory edits you need before choosing Graph Tools → Reload from Disk. Discard and Reload replaces unsaved graph edits with the disk version. If opening another script prompts for a decision, Cancel keeps you with the current graph so you can review it.
+
+If an Inspector value changed after reopening a scene, check both save locations. The graph holds the exported variable and its default, while the `.tscn` holds the node's assigned override. Save the scene after changing or reverting that override. If a Custom Script dialog reports that its card changed while the code was open, copy your draft, cancel, reopen Edit Code, and merge your changes into the current card. [Save and reload](/visual-scripting/editor#save-and-reload)
+
+## Custom Script has a problem
+
+1. Open the card with Edit Code. Open GDScript diagnostics from the upper-right icon and check the first error in the visible source.
+2. For source-declared pins, check that the directive and typed declaration occupy adjacent, unindented lines. For an error about a name collision, check the card's Details as well as the source. Disconnect a wire before applying a change that would invalidate it.
+3. Click Apply. Run the scene from the editor and check Output for runtime errors. Pause one card before or after the custom code to verify the incoming and outgoing values. [Add GDScript to a graph](/visual-scripting/custom-script)
+
+## Preserve a reproducible case
+
+Make a copy before simplifying a failing scene. Keep one script owner, the trigger, the affected card, any scene overrides involved, and the wires needed to reach the problem. Reopen that scene and confirm it still fails. Record the Godot and Crimson versions, whether it failed in the editor or an exported build, the exact steps, the expected result, and the first relevant message from Output or the export console.

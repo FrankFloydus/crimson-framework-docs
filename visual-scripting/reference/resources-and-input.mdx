@@ -1,0 +1,95 @@
+---
+title: "Load assets and read Godot input"
+sidebarTitle: "Resources and input"
+description: "Choose preloaded or runtime assets, instantiate scenes, and connect actions or input events to graph behavior."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+A graph can use assets assigned when you author the scene, load assets from a path that changes while the game runs, or decide what to do from a Godot input action. The important difference for wiring is when each value becomes available. A fixed resource can feed any action that reads it. A runtime load provides its value to the path started by Success.
+
+## Choose when to look up an asset
+
+| Operation | Choose it when | Where the value comes from |
+| --- | --- | --- |
+| Resource field on an action or graph variable | The asset belongs to one field, such as the sound on Set Stream or an exported pickup scene. | Select or drag a saved compatible resource. You can set exported variable overrides per scene instance. |
+| Preload Resource | The graph needs a known, saved project asset. | Select the asset on the card. Crimson prepares it before the graph runs and includes it in the graph's resource dependencies. |
+| Load Resource | A configuration choice or runtime state supplies the asset path. | Connect a `String` to Path or enter the path directly. Execution follows Success or Failure after Godot tries to load it. |
+| Instantiate | You have a `PackedScene` and need a new scene node. | Target holds the scene resource. Result holds the new root node. Use Add Child to put the root in the running scene tree. |
+| Get Resource Path | You already have a resource and need its stored path, for example for a diagnostic. | Connect the resource to Target. The getter supplies the path in Value. A resource created in memory can have an empty path. |
+
+Use a saved Godot resource like a scene, texture, audio stream, script, or material. Godot needs a registered resource loader for that file type. For plain text files, use Godot's `FileAccess` instead. [Godot ResourceLoader](https://docs.godotengine.org/en/4.7/classes/class_resourceloader.html) · [Godot Resource.resource_path](https://docs.godotengine.org/en/4.7/classes/class_resource.html#class-resource-property-resource-path)
+
+### Preload Resource
+
+Add Resources → Preload Resource from blank canvas and choose Browse Files on its asset field, or drag a saved asset from the FileSystem dock to the card. You can also drop the asset on empty canvas and choose Preload Resource. Once assigned, the Resource output carries its concrete asset class when available. It takes no execution wire. To constrain the type before picking the file, drag from a typed input such as an `AudioStream` or `PackedScene` field and select Preload Resource.
+
+A missing asset selection, deleted file, or replacement with an incompatible resource type prevents the graph from preparing. Check Output and choose a compatible file again. The saved reference can follow an asset move when Godot still registers the same resource UID. A UID is Godot's persistent identifier for a project asset. Verify dependent graphs when an asset is relocated or reimported. [Godot resource UIDs](https://docs.godotengine.org/en/4.7/classes/class_resourceuid.html)
+
+References saved directly in the graph, including Preload Resource, travel with the graph's dependencies when exporting selected scenes or resources. Export options still decide which scenes are included. [Godot export filters](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html#resource-options)
+
+### Load Resource
+
+| Pin | Type and behavior |
+| --- | --- |
+| Incoming execution arrow | Start this synchronous load when the path arrives here. |
+| Path | `String`, empty by default. Supply a resource path such as `res://beacons/service_beacon.tscn` or a Godot resource UID known to the project. |
+| Success | Execution arrow when Godot returns a resource compatible with the output type. |
+| Failure | Execution arrow when the path is empty, unknown, missing, unrecognized, or resolves to the wrong class. |
+| Resource | The loaded object on Success. An untyped placement from blank canvas exposes a general `Resource`. Placement from a typed input uses that input's Resource class. |
+
+Read Resource on Success. Use Failure to display a message, try a known fallback, or leave the scene as it was. A path computed at runtime does not add a dependency. Include those assets explicitly when you export selected resources. If you know which assets the graph can choose among while you author it, assign those choices as resources or preload them so their references are visible to the exporter.
+
+For large assets or loads that must not block a frame, use Godot's threaded resource loading process through the `ResourceLoader` singleton. The Load Resource card finishes its lookup before taking either arrow. [Godot threaded loading](https://docs.godotengine.org/en/4.7/tutorials/io/background_loading.html)
+
+### Instantiate a loaded scene
+
+A scene loaded as a `PackedScene` can feed Instantiate → Target. Wire the success path through Instantiate and then [Add Child](/visual-scripting/nodes/godot/add-child). Pass Instantiate → Result to Add Child → Node. If loading fails, its Failure exit can report the missing asset or start a fallback path. [Load Resource](/visual-scripting/nodes/godot/load-resource) · [Instantiate pins](/visual-scripting/nodes/godot/instantiate)
+
+## Choose an input entry or a state query
+
+Input Actions cards read the current state of Godot's Project → Project Settings → Input Map. They use the same global state as Godot's `Input` singleton. Use a state query for behavior such as a charge meter that changes while a key is held. Queries do not start paths or receive UI propagation. Add On Process, On Physics Process, or another event and consume the query's output within that path.
+
+On Input, On Shortcut Input, On Unhandled Key Input, and On Unhandled Input are event entries. They run for individual events and expose an Input Event object. Use On Unhandled Input for a gameplay action that should run only after Godot gives the UI its chance to handle the event. If you poll the action's global state instead, UI handling alone won't suppress the query result. [Godot Input](https://docs.godotengine.org/en/4.7/classes/class_input.html) · [Godot input event propagation](https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html#how-does-it-work)
+
+### Choose the input source
+
+| Source | Configure it in | Read it from a graph | Scope |
+| --- | --- | --- | --- |
+| Godot Input Map | Project Settings → Input Map | Use an Input Actions card such as Is Action Just Pressed. An input event can also query an action through `InputEvent.is_action_pressed()`. | Godot's input state. Polling can still see a press consumed by UI. |
+| Crimson Input Maps | Project → Tools → Input Maps | Read the running player's [Controls](/api/classes/Controls) object, for example through [pressed](/api/classes/Controls/methods/pressed) for a button or [axis](/api/classes/Controls/methods/axis) for a signed value. | One Controls scope with its active maps, device assignment, and admitted input. |
+
+For an existing Crimson player, use the Controls instance that the player setup provides. A graph can also call the native static [Controls.for_node](/api/classes/Controls/methods/for_node) on the player or one of its children. That lookup returns `null` if no scope is attached, so check it before calling a method. Read player action state on a physics tick and use the action ID from that player's map.
+
+An action ID defined only in a Crimson map does not appear in the Godot Input Map selector. For example, the standalone Is Action Just Pressed card returns `false` for `interact` when that name exists only in a Crimson map. Read `interact` through the player's Controls to use its local binding, rebinding, and active-map rules. [Crimson Input Maps](/input-maps) · [Is Action Just Pressed](/visual-scripting/nodes/godot/is-action-just-pressed)
+
+### State query pins and defaults
+
+Each card has a data-only Result. Choose a project action in an unwired action field or wire in its name as a `StringName`. An unset or missing action makes the card return its neutral value. For a two- or four-action query, all required action names need to exist.
+
+| Card | Inputs | Result |
+| --- | --- | --- |
+| Is Action Pressed | Action, Exact Match off by default | `bool`. True while the action is held. |
+| Is Action Just Pressed | Action, Exact Match off by default | `bool`. True on the frame or physics tick of the press. Holding continues to report pressed, while the just-pressed result is tied to the transition. |
+| Is Action Just Released | Action, Exact Match off by default | `bool`. True on the frame or physics tick of the release. |
+| Get Action Strength | Action, Exact Match off by default | `float`, from `0.0` to `1.0`. Keyboard actions normally produce zero or one. Analog actions can produce intermediate strength. |
+| Get Axis | Negative, Positive | `float`. The positive action's strength minus the negative action's strength. |
+| Get Vector | Negative X, Positive X, Negative Y, Positive Y, Deadzone | `Vector2` with a circular deadzone and length capped at one. `-1.0` uses the average of the actions' deadzones. Other values from `0.0` to `1.0` override it. |
+
+Neutral results are `false`, `0.0`, and `Vector2.ZERO`. A non-finite Deadzone also yields a zero vector. For the individual queries, enable Exact Match if the event must match the binding's additional key or mouse-button modifiers or a joypad motion's direction. [Godot Input.get_vector](https://docs.godotengine.org/en/4.7/classes/class_input.html#class-input-method-get-vector) · [Godot Input.is_action_pressed](https://docs.godotengine.org/en/4.7/classes/class_input.html#class-input-method-is-action-pressed)
+
+Choose the event for the rate at which you want to consume the query. Use On Process for display changes and On Physics Process for behavior that follows physics ticks. A just-pressed or just-released query can return true to multiple consumers in its current frame or physics tick. Use a single event path to own a one-shot gameplay action.
+
+### React after the UI sees a keyboard event
+
+On Unhandled Input receives a Godot `InputEvent` after UI propagation. Use the event's `is_action_pressed()` method for the intended action. Leave Allow Echo off to ignore keyboard repeat, and branch on its result. If this handler owns the matched action, call `Viewport.set_input_as_handled()` on the success path to stop further propagation. [Godot InputEvent](https://docs.godotengine.org/en/4.7/classes/class_inputevent.html#class-inputevent-method-is-action-pressed) · [Godot Viewport](https://docs.godotengine.org/en/4.7/classes/class_viewport.html#class-viewport-method-set-input-as-handled)
+### Check the trigger when nothing changes
+
+| What you see | What to inspect |
+| --- | --- |
+| The control reports its neutral value | Confirm Action is spelled the same as in the active project's Godot Input Map, all directional action fields are set, and the running game receives keyboard input. |
+| A single press acts repeatedly | Use Is Action Just Pressed instead of Is Action Pressed for polling. For an event method, check Allow Echo and ensure the graph subscribes through only one event entry for that action. |
+| A key still toggles a HUD while editing a text field | Use On Unhandled Input and test its Input Event. A polling card still reads global input state when the UI handles the event. |
+| The scene loads in the editor but fails after export | Include paths addressed only by Load Resource in the preset. Check asset type and path case on the target platform. |
+
+To see the value reaching a branch or setter in a live run, pause on that action and inspect its data input in the [graph debugger](/visual-scripting/debugging).

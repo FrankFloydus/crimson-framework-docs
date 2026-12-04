@@ -1,0 +1,64 @@
+---
+title: Connect to Steam
+sidebarTitle: 2. Connect to Steam
+description: "Build the training room menu and confirm that Godot can connect to Steam under AppID 480."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Build the menu for a small training room. In this step the menu shows the signed-in client's Steam connection. You'll add a room, invites, and a training objective to the same scene in later steps. First, complete [Prepare a Spacewar test project](/steam/setup).
+
+## Make the menu
+
+Create the following tree and save the scene as `res://steam_room.tscn`. The `CanvasLayer` keeps your menu visible when Crimson adds a 3D world and switches to the player's camera. Set the Menu's X and Y positions to `24` and the Status label's text to `Connecting to Steam…`.
+
+```text
+Main                  Node
+└── CanvasLayer       CanvasLayer
+    └── Menu          VBoxContainer
+        └── Status    Label
+```
+
+Run the scene using the [local launch command](/steam/setup#launch-a-local-connection-check). You should see the label at the top left. At this point it is the text you entered in the Inspector.
+
+## Start the Steam client attachment
+
+Attach `steam_room.gd` to Main. Give it this script.
+
+```gdscript steam_room.gd
+extends Node
+
+## A short, unique group for the copies of this test project.
+@export var test_group: String = "my-training-room"
+
+@onready var _status: Label = $CanvasLayer/Menu/Status
+
+var _steam: Steamworks
+
+
+func _ready() -> void:
+    var settings: SteamConfig = _settings()
+    _steam = Steamworks.boot(self, settings)
+    var startup: SteamResult = _steam.boot_result()
+    if not startup.ok:
+        _status.text = startup.message
+        return
+    _status.text = "Steam AppID %d ready. Online: %s" % [_steam.get_app_id(), _steam.is_online()]
+    print(_status.text)
+
+
+func _settings() -> SteamConfig:
+    return SteamConfig.spacewar(test_group)
+```
+
+In Main's Inspector, choose a Test Group unique to this project, for example `mystudio-training-01` with your own studio name. Use 1 to 64 letters from A to Z, digits, hyphens, or underscores. Both copies will use this value to identify each other among the projects sharing Spacewar. [`SteamConfig.spacewar()`](/api/classes/SteamConfig/methods/spacewar)
+
+`Steamworks.boot()` attaches Steam to Main for the lifetime of the menu. The AppID in `_settings()` is the expected ID. The local executable gets its actual ID from `steam_appid.txt`. A successful startup means the attachment is usable. `is_online()` checks the Steam connection separately. [Boot Steamworks](/api/classes/Steamworks/methods/boot) · [Check whether Steam is online](/api/classes/Steamworks/methods/is_online)
+
+**Check.** Relaunch the scene. The menu and terminal should report `Steam AppID 480 ready. Online: true`. If the result is `false`, go online in the Steam client before continuing. If you see a startup error, check the AppID file, the runtime DLL, and that Steam is signed in under the same Windows user as the game. [Troubleshoot connection and launch](/steam/testing#diagnose-common-failures)
+
+<Frame caption="The training room menu confirms that the running game is connected under Spacewar's AppID.">
+  <img src="/images/steam/connect.png" alt="The training room menu reads Steam AppID 480 ready. Online: true." />
+</Frame>
+
+[Previous · Prepare the test project](/steam/setup) · [Next · Host and join a lobby](/steam/listen-servers)

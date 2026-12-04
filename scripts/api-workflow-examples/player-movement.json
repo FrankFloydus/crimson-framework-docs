@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Face a practice target and circle it",
+    "setup": "Use the walking test room with its capsule, FPS layout, and camera named Camera3D. Position the camera so you can see the player, set the Mover's Controller Style to Lock-On, and assign a visible node to Practice Target. Press L to face it and A or D to circle it. Press L again to release the target. [Set up the practice target](/player-controls#face-a-practice-target)",
+    "code": "extends CharacterBody3D\n\nconst CAMERA_PATH: NodePath = ^\"Camera3D\"\nconst LOCK_KEY: Key = KEY_L\n\n## Visible target used for this practice room.\n@export var practice_target: Node3D\n\nvar _player: PlayerControl\nvar _target_locked: bool = false\n\n\nfunc _ready() -> void:\n    var setup: ControlsComponent = ControlsComponent.for_body(self)\n    var view: Camera3D = get_node_or_null(CAMERA_PATH) as Camera3D\n    if setup == null or view == null or practice_target == null:\n        push_error(\"Assign Practice Target and add local Controls and Camera3D.\")\n        return\n\n    _player = setup.boot(view)\n    if _player == null:\n        push_error(\"Could not attach the local player controller.\")\n        return\n    if not _player.is_ready():\n        push_error(_player.get_message())\n\n\nfunc _unhandled_key_input(event: InputEvent) -> void:\n    var key: InputEventKey = event as InputEventKey\n    if key == null or not key.pressed or key.echo or key.keycode != LOCK_KEY:\n        return\n    if _player == null or not _player.is_ready():\n        return\n\n    if _target_locked:\n        _player.clear_lock_on()\n        _target_locked = false\n        return\n\n    var result: Error = _player.lock_on(practice_target)\n    if result != OK:\n        push_warning(\"Could not face the practice target: %s\" % error_string(result))\n        return\n\n    _target_locked = true\n",
+    "members": [
+      "ControlsComponent.methods.for_body",
+      "ControlsComponent.methods.boot",
+      "PlayerControl.methods.is_ready",
+      "PlayerControl.methods.lock_on",
+      "PlayerControl.methods.clear_lock_on"
+    ]
+  },
+  {
+    "title": "Watch movement corrections on a LAN guest",
+    "setup": "Put the label under the persistent game owner and move around as a predicting LAN guest. It shows outstanding inputs and the most recent correction in metres. [Synchronize player movement](/networked-movement)",
+    "code": "extends Label\n\nfunc _process(_delta: float) -> void:\n    var game: Game = Game.for_node(self)\n    if game == null:\n        text = \"Waiting for the game.\"\n        return\n\n    var sample: GameNetworkDiagnostics = game.network_diagnostics()\n    if sample.player_number == 0:\n        text = \"Waiting for a local player.\"\n        return\n\n    if sample.movement_mode != GameNetworkDiagnostics.GUEST_PREDICTED:\n        text = \"Player %d: %s\" % [sample.player_number, sample.authority_position]\n        return\n\n    text = \"Player %d: %d pending inputs, last correction %.2f m.\" % [\n        sample.player_number, sample.pending_inputs, sample.correction_distance\n    ]\n",
+    "members": [
+      "Game.methods.network_diagnostics",
+      "GameNetworkDiagnostics.properties.player_number",
+      "GameNetworkDiagnostics.properties.authority_position",
+      "GameNetworkDiagnostics.properties.movement_mode",
+      "GameNetworkDiagnostics.properties.pending_inputs",
+      "GameNetworkDiagnostics.properties.correction_distance"
+    ]
+  }
+]

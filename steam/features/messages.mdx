@@ -1,0 +1,80 @@
+---
+title: "Send a Steam side-channel message"
+description: "Authorize a known peer, send a small ready signal, and withdraw the permission."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Steam Networking Messages lets tools send small packets with channel names. A channel tells your code what kind of data to expect, such as a ready signal from a practice partner. This exercise exchanges a single marker using two Steam accounts. Use the connected practice project from [Connect to Steam](/steam/connect) on both PCs, under the same AppID. [Valve's Networking Messages API](https://partner.steamgames.com/doc/api/ISteamNetworkingMessages)
+
+## 1. Allow only the partner and channel
+
+Add Authorize Ready Signal and Send Ready Signal buttons to the room menu. Append this code to `steam_room.gd` and wire the first button to `_authorize_ready_partner`. On each PC assign the other account's decimal SteamID64 to Ready Partner Steam Id. The standalone attachment shares the signed-in client with the game, and its permissions are scoped to the partner and named channel. The other PC will grant the same permission in reverse. [Steamworks.boot()](/api/classes/Steamworks/methods/boot) · [SteamMessages.authorize()](/api/classes/SteamMessages/methods/authorize)
+
+```gdscript steam_room.gd
+const READY_CHANNEL: StringName = &"practice.ready"
+const READY_MARKER: String = "ready"
+
+@export var ready_partner_steam_id: String
+
+var _message_steam: Steamworks
+var _ready_partner: SteamMessagePeer
+
+
+func _authorize_ready_partner() -> void:
+    if _ready_partner != null:
+        return
+    if _message_steam == null:
+        _message_steam = Steamworks.boot(self, _settings())
+    if not _message_steam.is_ready():
+        _status.text = _message_steam.boot_result().message
+        return
+    var channels: Array[StringName] = [READY_CHANNEL]
+    var allowed: SteamMessagePeerResult = _message_steam.messages().authorize(
+        ready_partner_steam_id, channels
+    )
+    if not allowed.ok:
+        _status.text = allowed.message
+        return
+    _ready_partner = allowed.value
+    _ready_partner.received.connect(_receive_ready_signal)
+    _ready_partner.closed.connect(_ready_permission_closed)
+    _status.text = "Practice partner allowed."
+
+
+func _receive_ready_signal(channel: StringName, packet: PackedByteArray, _mode: SteamDelivery.Mode) -> void:
+    if channel == READY_CHANNEL and packet.get_string_from_utf8() == READY_MARKER:
+        _status.text = "Practice partner is ready."
+
+
+func _ready_permission_closed(_reason: Error) -> void:
+    _ready_partner = null
+    _status.text = "Ready signal permission closed."
+```
+
+**Check.** Click Authorize Ready Signal on both PCs. Each copy should report `Practice partner allowed.` Both receivers can now recognize a signal from the configured account.
+
+## 2. Send a ready signal and retire the channel
+
+Connect Send Ready Signal to `_send_ready_signal` and add a Stop Ready Signals Button wired to `_stop_ready_signals`. Use reliable delivery for this discrete message. The first reliable packet may wait while Steam verifies that the matching channel is active on the other side. A queued result gives the local outcome. The other player's status shows delivery. [SteamMessagePeer.send()](/api/classes/SteamMessagePeer/methods/send) · [SteamMessagePeer.received](/api/classes/SteamMessagePeer#received)
+
+```gdscript steam_room.gd
+func _send_ready_signal() -> void:
+    if _ready_partner == null:
+        _status.text = "Authorize the practice partner first."
+        return
+    var queued: Error = _ready_partner.send(READY_CHANNEL, READY_MARKER.to_utf8_buffer())
+    _status.text = "Ready signal queued." if queued == OK else error_string(queued)
+
+
+func _stop_ready_signals() -> void:
+    if _ready_partner == null:
+        return
+    var closed: Error = _ready_partner.close()
+    if closed != OK:
+        _status.text = error_string(closed)
+```
+
+**Check.** Click Send Ready Signal on the first PC and watch `Practice partner is ready.` appear on the other one. On the receiver, click Stop Ready Signals and confirm the permission closes. A later signal should no longer update it.
+
+For messages bound to an actual Game session, configure the channel names through `SteamProvider.with_message_channels()` and acquire the handle through `game.steam().messages().for_peer(peer_id)` after the peer is world-ready. That handle expires when the peer leaves or the world epoch changes. Use the same receive pattern and keep game-state changes behind the authority. [Configure Game channels](/api/classes/SteamProvider/methods/with_message_channels) · [Resolve a verified Game peer](/api/classes/SteamMessages/methods/for_peer)

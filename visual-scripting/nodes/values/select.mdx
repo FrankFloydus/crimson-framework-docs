@@ -1,0 +1,32 @@
+---
+title: "Select"
+description: "Choose which of two values a downstream node reads from a Boolean condition."
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Use Select when the same action needs one of two values, such as the text on a shield indicator. Find it under Logic in the picker.
+
+<Frame>
+  <img src="/images/visual-scripting/nodes/select.png" alt="Select node with Condition, True, and False data inputs and a Result output" />
+</Frame>
+
+## Pins
+
+| Pin | Direction and type | Behavior |
+| --- | --- | --- |
+| Condition | Input · `bool` | Defaults to `false`. Picks True when checked and False otherwise. |
+| True | Input · `Variant` | Value to return when Condition is true. The default on a new untyped card is `null`. |
+| False | Input · `Variant` | Value to return when Condition is false. The default on a new untyped card is `null`. |
+| Result | Output · `Variant` | The selected input value. A card with an explicitly typed value pin uses that type for both choices and the result. |
+
+## Show shield status
+
+1. Connect `Shield online` and `Shield offline` String literals to True and False.
+2. Feed Result into Print → Message and run Debug → Print from On Ready.
+
+The default condition prints `Shield offline`. Check Condition and run again to see `Shield online`.
+
+## Choose between values and actions
+
+Select has only data pins. Reading Result evaluates both inputs before picking a value. If one input depends on a guarded action or could fail when evaluated, route execution with [Branch](/visual-scripting/nodes/flow/branch) first.

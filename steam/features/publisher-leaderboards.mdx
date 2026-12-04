@@ -1,0 +1,33 @@
+---
+title: Submit a server-verified score
+description: Publish a score calculated by your server and verify it on a Steam leaderboard.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Rank a timed training course using the elapsed time recorded by your own server. Steam displays the ranking. The game server measures and validates the run. Use your own AppID, the [publisher backend](/steam/publisher), and a test account verified by that publisher. [Valve's leaderboard setup](https://partner.steamgames.com/doc/features/leaderboards) · [Valve's publisher leaderboard API](https://partner.steamgames.com/doc/webapi/ISteamLeaderboards)
+
+## 1. Prepare the test board and a valid run
+
+Add a leaderboard under your app's Stats & Achievements settings. Set its order to ascending so shorter times rank higher. Use a trusted write policy, publish the configuration, and save its numerical board ID in your backend configuration. Use the board name when reading from the game client. [Read a Steam leaderboard](/api/classes/SteamLeaderboards)
+
+Start the timer on the server and stop it after the players cross the finish under your game rules. Store the finish time in milliseconds and the verified player on the server. **Check.** Complete a practice run and read the saved time from your operator test view. Check an abandoned run has no finished record.
+
+## 2. Submit the saved result and read it back
+
+Append this excerpt to `steam_backend.gd`. Call it with the board ID, verified account, and milliseconds from the completed server record. Use a positive time and ship only after your own match rules have accepted the result. [Submit a trusted score](/api/classes/SteamPublisherLeaderboards/methods/submit_score)
+
+```gdscript steam_backend.gd
+func publish_course_time(player: SteamIdentity, board_id: int, elapsed_ms: int) -> void:
+    if elapsed_ms <= 0:
+        return
+    var result: SteamLeaderboardSubmissionResult = await _publisher.leaderboards().submit_score(
+        player, board_id, elapsed_ms
+    )
+    if not result.ok:
+        print(result.message)
+        return
+    print("Submitted course time: ", result.value.submitted_score, " ms")
+```
+
+**Check.** Complete a second course run and look for the submitted milliseconds in backend Output. Read the board using the same app and verify the account and score on its entry. The publisher submission acknowledges the value. Rank comes from reading the board after Steam applies the update.

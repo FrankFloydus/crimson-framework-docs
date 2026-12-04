@@ -1,0 +1,75 @@
+---
+title: Run a sandbox Wallet checkout
+description: Follow a test purchase from the in-game cart through Steam approval, fulfillment, and recovery.
+---
+
+{/* Copyright Francesco Di Blasi 2026 - All Rights Reserved */}
+
+Offer one training badge through Steam Wallet. The game shows a quote from your shop, Steam asks the player for approval, and your backend confirms and delivers the purchase. Enable microtransactions on your own AppID and run the [publisher backend](/steam/publisher) with a licensed test account. Valve's sandbox exercises the order flow without charging the player. [Valve's microtransaction implementation guide](https://partner.steamgames.com/doc/features/microtransactions/implementation)
+
+## 1. Set up one item and a sandbox price
+
+In your backend catalog, give the training badge a SKU of `training_badge` and an item ID and price for the test currency. Before publisher boot, set `settings.environment = SteamPublisherSettings.SANDBOX` and assign your app's [SteamPurchaseStore](/api/classes/SteamPurchaseStore) to `settings.purchase_store`. The store keeps the order and its revisions in your database.
+
+Start by implementing [_reserve_checkout()](/api/classes/SteamPurchaseStore/methods/_reserve_checkout) to validate the SKU and quantity, pick the price on the backend, and persist an immutable [order](/api/classes/SteamPublisherPurchaseOrder/methods/create). Within the same transaction, look up the checkout ID and return the existing quote on an exact retry. [_load_order()](/api/classes/SteamPurchaseStore/methods/_load_order) reads that order. [_compare_and_commit()](/api/classes/SteamPurchaseStore/methods/_compare_and_commit) applies the order transition and entitlement change once or writes both to a durable outbox. [Sandbox setting](/api/classes/SteamPublisherSettings/properties/environment) · [Purchase line](/api/classes/SteamPublisherPurchaseLine/methods/create)
+
+**Check.** From the backend, await [buyer_info(player)](/api/classes/SteamPublisherPurchases/methods/buyer_info) for the identity from your sign-in handler. See the buyer's currency and region in the result. Display the quote from your own catalog in the test shop.
+
+## 2. Open approval from the client
+
+Use this function in the backend's authenticated checkout route. Pass the verified identity from the server session, and the cart and checkout ID from the client request. The publisher asks your store to reserve the quote before it starts Steam approval. [Backend begin](/api/classes/SteamPublisherPurchases/methods/begin)
+
+```gdscript steam_backend.gd
+func start_badge_order(
+    buyer: SteamIdentity, cart: SteamPurchaseCart, checkout_id: String
+) -> SteamPurchaseOutcomeResult:
+    var orders: SteamPublisherPurchases = _publisher.purchases()
+    var receipt: SteamPurchaseOutcomeResult = await orders.begin(buyer, cart, checkout_id)
+    return receipt
+```
+
+Use a [SteamCommerceBackend](/api/classes/SteamCommerceBackend) adapter in the game to call that route. Add this small begin hook to your adapter. Set `submit_order` to the authenticated HTTPS function that sends the cart and ID to the backend and builds a typed receipt from the response. Echo the same checkout ID in the receipt. Bind the adapter with `provider.with_commerce_backend(adapter)` before passing that provider to [GameDefinition.with_provider()](/api/classes/GameDefinition/methods/with_provider) and booting. [Adapter binding](/api/classes/SteamProvider/methods/with_commerce_backend) · [Receipt constructor](/api/classes/SteamPurchaseOutcomeResult/methods/create)
+
+```gdscript shop_backend.gd
+extends SteamCommerceBackend
+
+var submit_order: Callable
+
+func _begin(cart: SteamPurchaseCart, checkout_id: String, request: SteamCommerceRequest) -> void:
+    var receipt: SteamPurchaseOutcomeResult = (
+        await submit_order.call(cart, checkout_id) as SteamPurchaseOutcomeResult
+    )
+    if receipt == null:
+        receipt = SteamPurchaseOutcomeResult.create(ERR_CANT_CONNECT, null, checkout_id)
+    request.complete_order(receipt)
+```
+
+To list offers in the client, use the same request and reply pattern for the [_catalog()](/api/classes/SteamCommerceBackend/methods/_catalog) hook and read them with [catalog()](/api/classes/SteamPurchases/methods/catalog).
+
+Append this excerpt to your shop script and call it from the Buy training badge button, passing the purchases service from your [SteamScope](/api/classes/SteamScope/methods/purchases). Keep the cart on the shop scene so a retry submits the same selection and checkout ID. Store the original selection and checkout ID in your own pending purchase record if you need to restore it after exit. [Client checkout](/api/classes/SteamPurchases/methods/checkout) · [Restore a checkout ID](/api/classes/SteamPurchaseCart/methods/with_checkout_id)
+
+```gdscript shop.gd
+const TRAINING_BADGE: StringName = &"training_badge"
+const SINGLE_BADGE: int = 1
+
+var _badge_cart: SteamPurchaseCart
+
+func buy_training_badge(shop: SteamPurchases) -> void:
+    if _badge_cart == null:
+        _badge_cart = SteamPurchaseCart.new().with_item(TRAINING_BADGE, SINGLE_BADGE)
+    var receipt: SteamPurchaseOutcomeResult = await shop.checkout(_badge_cart)
+    if not receipt.ok:
+        print(receipt.message)
+        return
+    print("Order ", receipt.value.order_id, " · state ", receipt.value.state)
+```
+
+**Check.** Click Buy training badge. In a rendered client with the Overlay enabled, look for Steam's approval dialog and the awaiting-approval order in the backend. The account has no badge yet. If the response drops, retry the original cart and check that the backend has one order.
+
+## 3. Confirm fulfillment and recover missed replies
+
+The adapter's [_observe_authorization()](/api/classes/SteamCommerceBackend/methods/_observe_authorization) hook receives Steam's hint. Have it ask the backend to refresh that known order. The backend checks the order belongs to the signed-in buyer, then calls [finalize()](/api/classes/SteamPublisherPurchases/methods/finalize). Finalize verifies the Steam transaction before capturing it. Show the new badge once the returned state is `SteamPurchaseOutcome.FULFILLED`, which means the store confirmed durable fulfillment. Wire the adapter's [_order()](/api/classes/SteamCommerceBackend/methods/_order) hook to the authenticated order lookup for [order()](/api/classes/SteamPurchases/methods/order), so the shop can refresh the UI after restart. [Purchase states](/api/classes/SteamPurchaseOutcome#state)
+
+**Check.** Approve the order and look for one durable grant. Cancel a separate sandbox order and confirm it grants nothing. Reopen the shop and refresh the first order to verify that its badge is still present.
+
+To recover a missed callback or process a refund, run [reconcile()](/api/classes/SteamPublisherPurchases/methods/reconcile) with your backend's persisted Unix UTC cursor. Advance to `next_since_unix` after success and repeat from the previous cursor on failure. Repeated pages must leave the entitlement count unchanged. Verify in the sandbox that a reversal removes only the affected entitlement. [Reconciliation cursor](/api/classes/SteamPurchaseReconciliation/properties/next_since_unix) · [Request a refund](/api/classes/SteamPublisherPurchases/methods/refund)
